@@ -181,17 +181,7 @@ const CONFIG = {
       {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
       {id:"gocity", label:"Go City", type:"nombre", aide:"Nombre de clients Go City, 0 si aucun"}
     ]},
-    {titre:"🛒 Ventes clés", champs:[
-      {id:"aperitifs", label:"Apéritifs", type:"nombre", demi:true},
-      {id:"eaux", label:"Eaux", type:"nombre", demi:true},
-      {id:"pintes", label:"Doubles / pintes", type:"nombre", demi:true},
-      {id:"desserts", label:"Desserts", type:"nombre", demi:true},
-      {id:"champagne", label:"Champagne", type:"nombre", demi:true},
-      {id:"digestifs", label:"Digestifs", type:"nombre", demi:true},
-      {id:"pdj_nb", label:"Plats du jour vendus", type:"nombre"},
-      {id:"pdj_nom", label:"Plat du jour (nom + prix)", type:"texte", placeholder:"Ex. Blanquette de veau 19 €"},
-      {id:"phare", label:"Produit phare du resto", type:"texte"}
-    ]},
+    {titre:"🛒 Ventes clés", ventes:true, champs:[]},  /* la liste vient de ventesCles ci-dessous */
     {titre:"📝 Service", champs:[
       {id:"midi", label:"Midi (2 phrases max)", type:"zone", max:250},
       {id:"soir", label:"Soir (2 phrases max)", type:"zone", max:250},
@@ -218,8 +208,37 @@ const CONFIG = {
       {id:"h_fermeture", label:"Fermeture", type:"heure", demi:true},
       {id:"fermeture", label:"Fermeture", type:"boutons", options:["RAS","Problème"], detailSi:"Problème", detailLabel:"Quel problème"}
     ]}
-  ]
+  ],
+
+  /* Ventes clés : une liste par défaut, et une liste propre à certains restaurants.
+     Chaque ligne : id (unique, sans espace), emoji, label.
+     type "pdj"   = plat du jour (nombre vendus + nom et prix)
+     type "texte" = réponse écrite (ex. produit phare) ; sans type = un nombre */
+  ventesCles: {
+    defaut: [
+      {id:"aperitifs", emoji:"🫒", label:"Apéritifs"},
+      {id:"eaux", emoji:"💧", label:"Eaux"},
+      {id:"pintes", emoji:"🍻", label:"Doubles / pintes"},
+      {id:"desserts", emoji:"🍰", label:"Desserts"},
+      {id:"champagne", emoji:"🥂", label:"Champagne"},
+      {id:"digestifs", emoji:"🥃", label:"Digestifs"},
+      {id:"pdj", emoji:"🥘", label:"Plat du jour", type:"pdj"},
+      {id:"phare", emoji:"⭐", label:"Produit phare du resto", type:"texte"}
+    ],
+    "Les Turbines": [
+      {id:"aperitifs", emoji:"🫒", label:"Apéritifs"},
+      {id:"eaux_plates", emoji:"💧", label:"Eaux plates"},
+      {id:"doubles", emoji:"🍻", label:"Doubles"},
+      {id:"crepes", emoji:"🥞", label:"Crêpes"},
+      {id:"desserts", emoji:"🍰", label:"Desserts"},
+      {id:"digestifs", emoji:"🥃", label:"Digestifs"},
+      {id:"tapas", emoji:"🧆", label:"Tapas"},
+      {id:"cocktail_xl", emoji:"🍸", label:"Cocktail XL"},
+      {id:"vin_chaud", emoji:"🍷", label:"Vin chaud"}
+    ]
+  }
 };
+function ventesDe(resto){ return CONFIG.ventesCles[resto] || CONFIG.ventesCles.defaut; }
 
 /* Texte envoyé dans le groupe WhatsApp. v = les réponses, c = les calculs. */
 function construireMessage(v, c){
@@ -241,14 +260,9 @@ function construireMessage(v, c){
     `🚎 Groupes : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
     `🎟️ Go City : ${v.gocity}`,
     L, `🛒 *VENTES CLÉS*`, L,
-    `🫒 Apéritifs : ${v.aperitifs}`,
-    `💧 Eaux : ${v.eaux}`,
-    `🍻 Doubles / pintes : ${v.pintes}`,
-    `🍰 Desserts : ${v.desserts}`,
-    `🥂 Champagne : ${v.champagne}`,
-    `🥃 Digestifs : ${v.digestifs}`,
-    `🥘 Plat du jour : ${v.pdj_nb} vendus (${v.pdj_nom})`,
-    `⭐ Produit phare du resto : ${v.phare}`,
+    ...ventesDe(v.restaurant).map(it => it.type === "pdj"
+      ? `${it.emoji} ${it.label} : ${v.pdj_nb} vendus (${v.pdj_nom})`
+      : `${it.emoji} ${it.label} : ${v[it.id]}`),
     L, `📝 *SERVICE*`, L,
     `🕛 Midi : ${v.midi}`,
     `🕗 Soir : ${v.soir}`,
@@ -273,7 +287,14 @@ function construireMessage(v, c){
 {
 const $ = s => document.querySelector(s);
 const app = $("#app");
-const champs = CONFIG.sections.flatMap(s => s.champs);
+let champs = [];
+function champsVentes(resto){
+  return ventesDe(resto).flatMap(it => it.type === "pdj"
+    ? [{id:"pdj_nb", label:`${it.label} : nombre vendus`, type:"nombre"}, {id:"pdj_nom", label:`${it.label} : nom + prix`, type:"texte", placeholder:"Ex. Blanquette de veau 19 €"}]
+    : it.type === "texte" ? [{id:it.id, label:it.label, type:"texte"}]
+    : [{id:it.id, label:it.label, type:"nombre", demi:true}]);
+}
+function sectionsActives(){ return CONFIG.sections.map(s => s.ventes ? {...s, champs: champsVentes(v.restaurant)} : s); }
 const KEY = "flash-jbg-brouillon-v2";
 let v = {};
 try { v = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) { v = {}; }
@@ -287,7 +308,9 @@ function dateParDefaut(){
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 
 function rendu(){
-  app.innerHTML = CONFIG.sections.map(s => `
+  const sections = sectionsActives();
+  champs = sections.flatMap(s => s.champs);
+  app.innerHTML = sections.map(s => `
     <section class="card"><h2>${esc(s.titre)}</h2>
       <div class="grid">${s.champs.map(champ).join("")}</div>
       ${s.calc ? `<div class="calc" id="calc" style="margin-top:14px"></div>` : ""}
@@ -315,7 +338,7 @@ function champ(f){
 
 function lier(){
   app.querySelectorAll("input[data-id],select[data-id],textarea[data-id]").forEach(el =>
-    el.addEventListener("input", () => { v[el.dataset.id] = el.value; maj(); }));
+    el.addEventListener("input", () => { v[el.dataset.id] = el.value; if (el.dataset.id === "restaurant") rendu(); else maj(); }));
   app.querySelectorAll(".seg").forEach(seg => seg.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     const id = seg.dataset.id, f = champs.find(x => x.id === id);
