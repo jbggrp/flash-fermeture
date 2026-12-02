@@ -170,6 +170,8 @@ body.connexion .bar,body.accueil .bar{display:none}
   <div class="wa-fond"><div class="bulle"><pre id="apercu"></pre></div></div>
   <div class="stack">
     <a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">Envoyer le message sur WhatsApp</a>
+    <button class="btn wa" id="tout" type="button" hidden>Envoyer les photos + le message</button>
+    <div class="note" id="ou" hidden>Si ça ne marche pas, envoie en 2 fois :</div>
     <button class="btn wa" id="envoyer-photo" type="button" hidden>Envoyer la capture Traqfood</button>
     <div class="note" id="rappel" hidden></div>
     <button class="btn sec" id="copier" type="button">Copier le message</button>
@@ -700,6 +702,9 @@ $("#valider").addEventListener("click", () => {
   $("#envoyer-photo").style.order = avant ? -1 : 0;
   $("#envoyer-photo").textContent = (avant ? "1. " : "") + (n > 1 ? `Envoyer les ${n} photos` : "Envoyer la photo");
   $("#wa").textContent = avant ? "2. Puis envoyer le message" : "Envoyer le message sur WhatsApp";
+  const unClic = type === "start" && n > 0 && partageTout(ph, msg);
+  $("#tout").hidden = $("#ou").hidden = !unClic;
+  $("#tout").style.order = $("#ou").style.order = -2;
   $("#rappel").hidden = !n;
   $("#rappel").textContent = avant ? "📸 Envoie d'abord les photos dans le groupe, puis le message : il arrivera juste sous la dernière photo."
     : `📸 Envoie d'abord le message, puis ${n > 1 ? "les photos" : "la photo"} dans le même groupe.`;
@@ -719,6 +724,22 @@ $("#wa").addEventListener("click", async e => {
     catch(err) { if (err.name === "AbortError") return; }
   }
   location.href = "whatsapp://send?text=" + encodeURIComponent(msg);
+});
+
+function partageTout(files, text){ try { return !!(navigator.canShare && navigator.canShare({files, text})); } catch(e) { return false; } }
+// Let's start : photos + message en un seul envoi (le message devient la légende des photos)
+$("#tout").addEventListener("click", async () => {
+  const files = photosJointes(), text = $("#apercu").textContent;
+  try { navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {}); } catch(e) {}
+  try {
+    await navigator.share({files, text});
+    $("#rappel").hidden = false;
+    $("#rappel").textContent = "✅ Envoyé. Si le texte n'apparaît pas sous les photos dans le groupe, colle-le : il est déjà copié.";
+  } catch(e) {
+    if (e.name === "AbortError") return;
+    $("#rappel").hidden = false;
+    $("#rappel").textContent = "L'envoi groupé n'a pas marché sur ce téléphone : utilise les 2 boutons ci-dessous.";
+  }
 });
 
 function partageFichiers(files){ try { return !!(navigator.canShare && navigator.canShare({files})); } catch(e) { return false; } }
