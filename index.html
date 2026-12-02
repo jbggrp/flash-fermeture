@@ -441,7 +441,7 @@ async function chargerObjectifs(){
   if (!session || !CONFIG.urlScript) return;
   try {
     const r = await fetch(CONFIG.urlScript + "?objectifs=" + encodeURIComponent(session.c)).then(r => r.json());
-    if (!r.ok) return;
+    if (!r.ok){ if (r.erreur === "code") deconnecter(); return; }   // code changé : on redemande le code
     objectifs = r.objectifs;
     try { localStorage.setItem("flash-jbg-objectifs", JSON.stringify(objectifs)); } catch(e) {}
     if (type === "fermeture") rendu();
@@ -477,9 +477,9 @@ function ecranConnexion(msg){
   document.documentElement.style.setProperty("--c", "#212221");
   enTete("Flash JBG", "Groupe JBG", "", false);
   app.innerHTML = `<section class="card login"><h2>🔑 Code du restaurant</h2>
-    <p>Entre le code de ton restaurant. Tu ne le tapes qu'une fois sur ce téléphone.</p>
+    <p>Entre le code à 4 chiffres de ton restaurant. Tu ne le tapes qu'une fois sur ce téléphone.</p>
     <form id="form-login" class="stack">
-      <input type="text" id="code-resto" autocomplete="off" autocapitalize="characters" placeholder="Ex. ABCD-1234" aria-label="Code du restaurant">
+      <input type="text" id="code-resto" autocomplete="off" autocapitalize="characters" placeholder="Code à 4 chiffres" aria-label="Code du restaurant" maxlength="12">
       <div class="statut ko" id="login-err" ${msg?"":"hidden"}>${esc(msg||"")}</div>
       <button class="btn" type="submit">Entrer</button>
     </form></section>`;
