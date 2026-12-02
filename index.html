@@ -31,7 +31,7 @@ main{max-width:640px;margin:-34px auto 0;padding:0 12px 170px;position:relative}
 .card h2{margin:0 0 14px;font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
 .cpt{margin-left:auto;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--champ);color:var(--mute);white-space:nowrap}
 .cpt.fini{background:var(--okf);color:var(--ok)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;align-items:end}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;align-items:start}
 .f{grid-column:1/-1}.f.demi{grid-column:auto}.f.cache{display:none}
 label.l{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
 label.l .req{color:var(--ko);white-space:nowrap}
@@ -40,6 +40,8 @@ label.l .req{color:var(--ko);white-space:nowrap}
 /* Champs */
 input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],select,textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid transparent;border-radius:12px;background:var(--champ);color:var(--ink);min-height:48px;transition:border-color .15s,background .15s}
 textarea{min-height:84px;resize:vertical}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;height:48px;max-width:100%;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);background:#fff}
 .done input,.done textarea{background:#fff;border-color:#cfe6d8}
 .u{position:relative}.u input{padding-right:42px}
@@ -250,8 +252,8 @@ const CONFIG = {
   ],
 
   envois: {
-    /* ensemble:true = le message part avec les photos, en un seul envoi (texte en légende) */
-    start: {titre:"Let's start", emoji:"🚀", resume:"À l'ouverture : 3 photos", message: msgStart, ensemble:true, sections:[
+    /* photosAvant:true = on envoie d'abord les photos, puis le message, qui arrive juste sous la dernière photo */
+    start: {titre:"Let's start", emoji:"🚀", resume:"À l'ouverture : 3 photos", message: msgStart, photosAvant:true, sections:[
       {titre:"📸 Photos", champs:[
         {id:"ph_match", label:"Feuille de match", type:"photo"},
         {id:"ph_ardoise", label:"Ardoise plat du jour", type:"photo"},
@@ -664,15 +666,15 @@ $("#valider").addEventListener("click", () => {
   const msg = envoi().message(v, calculs());
   $("#apercu").textContent = msg;
   $("#wa").href = "https://wa.me/?text=" + encodeURIComponent(msg);
-  const ph = photosJointes();
-  const ensemble = envoi().ensemble && ph.length && partageFichiers(ph);
-  $("#wa").hidden = !!ensemble;
-  $("#envoyer-photo").hidden = !ph.length;
-  $("#envoyer-photo").textContent = ensemble ? `Envoyer sur WhatsApp (message + ${ph.length} photo${ph.length>1?"s":""})`
-    : ph.length > 1 ? `Envoyer les ${ph.length} photos` : "Envoyer la photo";
-  $("#rappel").hidden = !ph.length;
-  $("#rappel").textContent = ensemble ? "📲 Choisis WhatsApp puis le groupe : le message part avec les photos. S'il n'apparaît pas sous les photos, appuie sur « Copier le message » et colle-le."
-    : `📸 Envoie d'abord le message, puis ${ph.length > 1 ? "les photos" : "la photo"} dans le même groupe.`;
+  const ph = photosJointes(), avant = !!(envoi().photosAvant && ph.length), n = ph.length;
+  $("#wa").hidden = false;
+  $("#envoyer-photo").hidden = !n;
+  $("#envoyer-photo").style.order = avant ? -1 : 0;
+  $("#envoyer-photo").textContent = (avant ? "1. " : "") + (n > 1 ? `Envoyer les ${n} photos` : "Envoyer la photo");
+  $("#wa").textContent = avant ? "2. Puis envoyer le message" : "Envoyer le message sur WhatsApp";
+  $("#rappel").hidden = !n;
+  $("#rappel").textContent = avant ? "📸 Envoie d'abord les photos dans le groupe, puis le message : il arrivera juste sous la dernière photo."
+    : `📸 Envoie d'abord le message, puis ${n > 1 ? "les photos" : "la photo"} dans le même groupe.`;
   $("#modal").classList.add("open");
   enregistrer(msg);
 });
@@ -680,9 +682,12 @@ $("#valider").addEventListener("click", () => {
 function partageFichiers(files){ try { return !!(navigator.canShare && navigator.canShare({files})); } catch(e) { return false; } }
 $("#envoyer-photo").addEventListener("click", async () => {
   const files = photosJointes();
-  const donnees = envoi().ensemble ? {files, text: $("#apercu").textContent} : {files};
   try {
-    if (partageFichiers(files)) { await navigator.share(donnees); return; }
+    if (partageFichiers(files)) {
+      await navigator.share({files});
+      if (envoi().photosAvant) $("#rappel").textContent = "✅ Photos envoyées. Appuie maintenant sur « 2. Puis envoyer le message ».";
+      return;
+    }
   } catch(e) { if (e.name === "AbortError") return; }
   $("#wa").hidden = false;
   $("#rappel").textContent = "Ton téléphone ne permet pas l'envoi direct : dans WhatsApp, joins les photos depuis ta galerie.";
