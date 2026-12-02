@@ -9,88 +9,144 @@
 <meta name="apple-mobile-web-app-title" content="Flash JBG">
 <title>Flash fermeture JBG</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--c:#212221;--bg:#f4f3f0;--card:#fff;--ink:#1c1c1c;--mute:#6b6b6b;--line:#e2e0db;--ok:#1f7a4d;--err:#b3262d}
+:root{--c:#212221;--bg:#f2f1ee;--card:#fff;--ink:#17181a;--mute:#6f6f72;--line:#e6e4df;--champ:#f6f5f2;--ok:#1d7a4c;--okf:#e4f4ea;--ko:#b3262d;--kof:#fbe7e8;--r:16px}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
-header{background:var(--c);color:#fff;padding:22px 18px 18px;transition:background .3s}
-header h1{margin:0;font-size:26px;line-height:1.1;font-weight:700}
-header p{margin:4px 0 0;opacity:.8;font-size:14px}
-main{max-width:620px;margin:0 auto;padding:16px 14px 140px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-.card h2{margin:0 0 12px;font-size:17px;font-weight:600;color:var(--c)}
-.f{margin-bottom:14px}.f:last-child{margin-bottom:0}
-label.l{display:block;font-weight:500;font-size:15px;margin-bottom:6px}
-label.l .req{color:var(--err);white-space:nowrap}
-input[type=text],input[type=number],input[type=date],select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:46px}
-textarea{min-height:80px;resize:vertical}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 20%,transparent)}
-.done input,.done select,.done textarea{border-color:#b9d8c7}
-.seg{display:flex;gap:8px;flex-wrap:wrap}
-.seg button{flex:1 1 0;min-height:46px;font:inherit;font-weight:500;border:1.5px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;color:var(--ink);padding:0 10px}
-.seg button.on{background:var(--c);border-color:var(--c);color:#fff}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit}
+
+/* En-tête aux couleurs du restaurant */
+header{background:var(--c);color:#fff;padding:26px 18px 54px;transition:background .3s}
+.hd-in{max-width:640px;margin:0 auto}
+.sur{margin:0;font-size:13px;font-weight:600;opacity:.75}
+header h1{margin:2px 0 0;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+#sub{margin:6px 0 0;font-size:15px;opacity:.85}#sub::first-letter{text-transform:uppercase}
+main{max-width:640px;margin:-34px auto 0;padding:0 12px 170px;position:relative}
+
+/* Cartes */
+.card{background:var(--card);border-radius:var(--r);padding:18px 16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05)}
+.card h2{margin:0 0 14px;font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
+.cpt{margin-left:auto;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--champ);color:var(--mute);white-space:nowrap}
+.cpt.fini{background:var(--okf);color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;align-items:end}
+.f{grid-column:1/-1}.f.demi{grid-column:auto}.f.cache{display:none}
+label.l{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+label.l .req{color:var(--ko);white-space:nowrap}
+.aide{font-size:12.5px;color:var(--mute);margin-top:5px}
+
+/* Champs */
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],select,textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid transparent;border-radius:12px;background:var(--champ);color:var(--ink);min-height:48px;transition:border-color .15s,background .15s}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);background:#fff}
+.done input,.done textarea{background:#fff;border-color:#cfe6d8}
+.u{position:relative}.u input{padding-right:42px}
+.u span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--mute);font-weight:600;pointer-events:none}
+
+/* Boutons à choix */
+.seg{display:flex;gap:4px;background:var(--champ);padding:4px;border-radius:13px}
+.seg button{flex:1 1 0;min-height:42px;border:0;background:none;border-radius:10px;cursor:pointer;font-weight:600;font-size:15px;color:var(--mute);padding:0 8px}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg button.on.ok{background:var(--okf);color:var(--ok);box-shadow:none}
+.seg button.on.ko{background:var(--kof);color:var(--ko);box-shadow:none}
 .detail{margin-top:8px}
-.chk{display:flex;align-items:center;gap:12px;min-height:46px;padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
-.chk:last-child{border-bottom:0}
-.chk input{width:24px;height:24px;accent-color:var(--c);flex:none}
-.calc{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
-.calc div{flex:1 1 120px;background:var(--bg);border-radius:10px;padding:10px 12px}
-.calc b{display:block;font-size:20px;white-space:nowrap}.calc span{font-size:13px;color:var(--mute)}
-.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
-.bar .in{max-width:620px;margin:0 auto}
-.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:8px}
+
+/* Choix du restaurant */
+.tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tuile{min-height:52px;border:0;border-radius:12px;background:var(--t);color:#fff;font-weight:700;font-size:15px;cursor:pointer;padding:6px 10px;text-align:left;line-height:1.2}
+.tuile.on{outline:3px solid var(--ink);outline-offset:2px}
+.resto-choisi{display:flex;align-items:center;gap:10px;background:var(--champ);border-radius:12px;padding:8px 8px 8px 14px;min-height:52px}
+.pastille{width:14px;height:14px;border-radius:50%;flex:none}
+.resto-choisi b{flex:1}
+.lien{border:0;background:#fff;border-radius:9px;padding:0 14px;min-height:38px;font-weight:600;font-size:14px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+
+/* Capture */
+.photo{display:flex;align-items:center;gap:12px;min-height:56px;border:1.5px dashed #c9c6bf;border-radius:12px;padding:8px 14px;cursor:pointer;font-weight:600;color:var(--mute);background:var(--champ)}
+.photo.a{border-style:solid;border-color:#cfe6d8;background:#fff;color:var(--ok)}
+.photo img{width:54px;height:54px;object-fit:cover;border-radius:8px;flex:none}
+
+/* Calculs */
+.calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.calc div{background:var(--champ);border-radius:12px;padding:10px 12px}
+.calc b{display:block;font-size:19px;font-weight:800;white-space:nowrap}.calc span{font-size:12.5px;color:var(--mute)}
+
+/* Barre du bas */
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom));z-index:5}
+.bar .in{max-width:640px;margin:0 auto}
+.lp{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:7px;gap:10px}
+.lp b{color:var(--ink);white-space:nowrap}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:10px}
 .prog i{display:block;height:100%;background:var(--c);width:0;transition:width .25s}
-.reste{font-size:13px;color:var(--mute);margin-bottom:8px}
-.btn{width:100%;min-height:52px;font:inherit;font-size:17px;font-weight:600;border:0;border-radius:12px;background:var(--c);color:#fff;cursor:pointer}
-.btn:disabled{background:#c9c7c2;cursor:not-allowed}
-.btn.wa{background:#1f9e55}.btn.sec{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn{width:100%;min-height:52px;font-size:17px;font-weight:700;border:0;border-radius:14px;background:var(--c);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;gap:8px}
+.btn:disabled{background:#cfcdc8;cursor:not-allowed}
+.btn.wa{background:#1fa855}.btn.sec{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.lien-siege{display:block;margin:10px auto 0;background:none;border:0;color:var(--mute);font-size:14px;text-decoration:underline;cursor:pointer;min-height:44px}
+.miss{color:var(--ko);font-size:12.5px;margin-top:5px;display:none;font-weight:600}
+.show-miss .f:not(.done):not(.cache) .miss{display:block}
+
+/* Fenêtres */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:10}
 .modal.open{display:flex}
-.sheet{background:#fff;width:100%;max-width:620px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
-.sheet h3{margin:0 0 10px;font-size:19px}
-pre{white-space:pre-wrap;word-break:break-word;background:#e7f6ea;border-radius:12px;padding:14px;font:14px/1.45 Inter,system-ui,sans-serif;margin:0 0 12px}
+.sheet{background:#fff;width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 12px;font-size:20px;font-weight:800}
+.wa-fond{background:#efe7dd;border-radius:14px;padding:12px;margin-bottom:12px}
+.bulle{background:#d9fdd3;border-radius:10px 10px 10px 2px;padding:10px 12px;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 .stack{display:grid;gap:8px}
-.miss{color:var(--err);font-size:13px;margin-top:4px;display:none}
-.show-miss .f:not(.done) .miss{display:block}
-.grid{display:grid;align-items:end;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.grid .f{grid-column:1/-1;margin:0}.grid .f.demi{grid-column:auto}
-.aide{font-size:13px;color:var(--mute);margin-top:4px}
-.note{background:#fff7e0;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
-.statut{font-size:14px;font-weight:500;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--bg)}
-.statut.ok{background:#e3f3ea;color:var(--ok)}.statut.ko{background:#fbe6e7;color:var(--err)}
-.lien-siege{display:block;margin:8px auto 0;background:none;border:0;color:var(--mute);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;min-height:44px}
+.statut{font-size:14px;font-weight:600;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--champ)}
+.statut.ok{background:var(--okf);color:var(--ok)}.statut.ko{background:var(--kof);color:var(--ko)}
+.note{background:#fff5dc;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+
+/* Accès siège */
 #siege{display:none}body.mode-siege #siege{display:block}body.mode-siege #app,body.mode-siege .bar,body.mode-siege .lien-siege{display:none}
-.filtres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.filtres .plein{grid-column:1/-1}
-.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.kpis div{background:var(--bg);border-radius:10px;padding:10px 12px}.kpis b{display:block;font-size:20px;white-space:nowrap}.kpis span{font-size:13px;color:var(--mute)}
-.manque{font-size:14px}.manque b{color:var(--err)}
-.ligne{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff}
+.filtres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.filtres .plein{grid-column:1/-1}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kpis div{background:var(--champ);border-radius:12px;padding:10px 12px}.kpis b{display:block;font-size:19px;font-weight:800;white-space:nowrap}.kpis span{font-size:12.5px;color:var(--mute)}
+.manque{font-size:14px}.manque p{margin:0 0 6px}.manque b{color:var(--ko)}
+.ligne{border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
 .ligne summary{list-style:none;cursor:pointer;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
 .ligne summary::-webkit-details-marker{display:none}
-.ligne .t{font-weight:600}.ligne .s{font-size:13px;color:var(--mute)}.ligne .m{font-weight:600;white-space:nowrap;text-align:right}
-.ligne pre{margin:0 10px 10px}
+.ligne .t{font-weight:700}.ligne .s{font-size:13px;color:var(--mute)}.ligne .m{font-weight:700;white-space:nowrap;text-align:right}
+.ligne .wa-fond{margin:0 10px 10px}
 .vide{color:var(--mute);text-align:center;padding:20px}
+body.connexion .bar,body.accueil .bar{display:none}
+.retour{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:99px;padding:0 14px;min-height:36px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:12px}
+.envois{display:grid;gap:10px}
+.envoi{display:flex;align-items:center;gap:14px;text-align:left;border:0;background:var(--champ);border-radius:14px;padding:12px 14px;min-height:76px;cursor:pointer;width:100%}
+.envoi:active{background:#ebe9e4}
+.envoi .e{font-size:26px;width:50px;height:50px;border-radius:13px;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.envoi b{display:block;font-size:17px;font-weight:700}.envoi small{color:var(--mute);font-size:13.5px}
+.opt{color:var(--mute);font-weight:500;font-size:12.5px}
+.login p{margin:0 0 14px;color:var(--mute);font-size:15px}
+.login input{text-transform:uppercase;letter-spacing:.04em}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header id="hd"><h1>Flash fermeture</h1><p id="sub">Groupe JBG · récap du soir</p></header>
+<header id="hd"><div class="hd-in">
+  <button type="button" class="retour" id="retour" hidden>← Autres envois</button>
+  <p class="sur" id="sur">Flash JBG</p>
+  <h1 id="titre">Groupe JBG</h1>
+  <p id="sub"></p>
+</div></header>
+
 <main>
   <div id="app"></div>
   <button class="lien-siege" id="ouvrir-siege" type="button">Accès siège</button>
   <div id="siege">
     <section class="card">
-      <h2>Historique des flashs</h2>
+      <h2>Filtres</h2>
       <div class="filtres">
+        <div class="plein"><label class="l" for="h-type">Type d'envoi</label><select id="h-type"></select></div>
         <div class="plein"><label class="l" for="h-resto">Restaurant</label><select id="h-resto"><option value="">Tous les restaurants</option></select></div>
         <div><label class="l" for="h-du">Du</label><input type="date" id="h-du"></div>
         <div><label class="l" for="h-au">Au</label><input type="date" id="h-au"></div>
       </div>
     </section>
     <section class="card"><h2>Sur la période</h2><div class="kpis" id="h-kpis"></div></section>
-    <section class="card"><h2>Flashs manquants</h2><div class="manque" id="h-manque"></div></section>
+    <section class="card"><h2>Envois manquants</h2><div class="manque" id="h-manque"></div></section>
     <section class="card"><h2>Détail</h2><div id="h-liste"></div></section>
     <div class="stack">
       <button class="btn sec" id="h-maj" type="button">Actualiser</button>
@@ -100,21 +156,22 @@ pre{white-space:pre-wrap;word-break:break-word;background:#e7f6ea;border-radius:
 </main>
 
 <div class="bar"><div class="in">
+  <div class="lp"><span id="reste"></span><b id="compte"></b></div>
   <div class="prog"><i id="pg"></i></div>
-  <div class="reste" id="reste"></div>
   <button class="btn" id="valider" disabled>Valider le flash</button>
 </div></div>
 
 <div class="modal" id="modal"><div class="sheet">
-  <h3>Message prêt à envoyer</h3>
+  <h3>Prêt à envoyer</h3>
   <div class="statut" id="statut" hidden></div>
-  <pre id="apercu"></pre>
-  <div class="note" id="rappel" hidden>📸 Pense à joindre la capture Traqfood dans WhatsApp juste après le message.</div>
+  <div class="wa-fond"><div class="bulle"><pre id="apercu"></pre></div></div>
   <div class="stack">
-    <a class="btn wa" id="wa" href="#" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Envoyer sur WhatsApp</a>
-    <button class="btn sec" id="copier">Copier le message</button>
-    <button class="btn sec" id="nouveau">C'est envoyé : nouveau flash</button>
-    <button class="btn sec" id="fermer">Revenir au formulaire</button>
+    <a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">Envoyer le message sur WhatsApp</a>
+    <button class="btn wa" id="envoyer-photo" type="button" hidden>Envoyer la capture Traqfood</button>
+    <div class="note" id="rappel" hidden></div>
+    <button class="btn sec" id="copier" type="button">Copier le message</button>
+    <button class="btn sec" id="nouveau" type="button">C'est envoyé : nouveau flash</button>
+    <button class="btn sec" id="fermer" type="button">Revenir au formulaire</button>
   </div>
 </div></div>
 
@@ -133,20 +190,42 @@ pre{white-space:pre-wrap;word-break:break-word;background:#e7f6ea;border-radius:
 /* =====================================================================
    CONFIGURATION — c'est ici qu'on modifie l'appli
    - restaurants : nom + couleur (la couleur change l'en-tête)
-   - sections / champs : les questions du soir. Types possibles :
+   - envois : les 4 types d'envoi (Let's start, Avant midi, Flash 16h, Flash fermeture),
+     chacun avec ses rubriques, ses questions et son message WhatsApp.
+   - Types de questions :
        "texte"  : réponse courte          "zone"   : réponse longue (max: nb de caractères)
-       "nombre" : chiffre (min / max)     "heure"  : heure    "date" : date
-       "liste"  : menu déroulant (restaurants)
+       "nombre" : chiffre (min / max, unite:"€" ou "%")
+       "heure"  : heure    "date" : date   "photo" : photo / capture d'écran
+       "liste"  : choix du restaurant
        "boutons": boutons à choisir (options:[...]) ; si la réponse vaut
                   detailSi, un détail devient obligatoire
-     demi:true  = le champ prend une demi-largeur (2 par ligne)
-     aide:"..." = petite phrase d'aide sous le champ
-   - Tous les champs sont obligatoires : on ne peut pas valider avant.
-   - Le texte envoyé sur WhatsApp se règle dans construireMessage().
+     demi:true       = demi-largeur (2 par ligne)
+     aide:"..."      = petite phrase d'aide sous la question
+     optionnel:true  = la question n'est pas obligatoire
+     si: v => …      = la question n'apparaît (et n'est obligatoire) que si la condition est vraie
+   - Toutes les questions affichées sont obligatoires (sauf optionnel) : on ne peut pas valider avant.
    ===================================================================== */
 const CONFIG = {
   /* Adresse du script Google (Déployer > Application Web > URL). Vide = pas d'historique. */
   urlScript: "https://script.google.com/macros/s/AKfycbx-yDm6S8iKo4OuMTIEJ0Z9W-LdEjSEbvphQORXYPnu8N2_HruP92tSlvK_9dIdnHjZ/exec",
+  /* Codes d'accès : chaque code ouvre l'appli sur un seul restaurant ("*" = siège, tous les restaurants).
+     Les codes ne sont pas écrits en clair : seule leur empreinte est ici. Pour changer un code, demander à Claude. */
+  codes: {
+    "6218c7e334e364c952493c9fbbdc15c22c2ac4c930d9b9033ac42b185f7f38d8": "Les Romantiques",
+    "24f1901ca7f76ac8ba3ebbfcca6e97c3aa88d8fdfd4a7140a4c8ed032485aac8": "Maison Saint-Honoré",
+    "cc9891bdeb82a51fa6a5bc0e09acf3c245adaa453c0611eab9e5fe434f0a6647": "Les Turbines",
+    "c8b776fdd8b851523e25ec9de8ca54d859493b3fa32b1d67c14dd6390d842571": "La Java",
+    "d9a9a02a6533ed1bae7b451294aaccc430282e57021548315a3a21dabccf6d28": "Féria Café",
+    "b7a7ba3bb9684bb6816335eab114e9a30a1e99644fbea94bd4a59733126934a4": "Le Marguerite",
+    "a9f16922c9b0e7a60c83be7fe7d2112b6e3e24cac1321689eac71d3383eb8117": "La Casa di Alfio",
+    "5dabe6b39f288d61d7bc77f100af27a42a64d2031793c5bb55a2db25ace3c063": "Le Soleil d'Or",
+    "d9a6aff7c5f03896a7667adb2d31ac395c1bd9b1996f306f54ce5a9a1821558c": "Café Ribe",
+    "255ec53c64e4c74092a7c8d6529244f9b49ac015f727a0d015e1b010d6bc70e5": "Les Parisiennes",
+    "43671d4b557ae198abe57a20460da36bd55e5f3e92e1199077bf1c4186c9fa1c": "L'Apostrophe",
+    "ce2041dec9ed3ce6759db337a43bb7f32e22702e99b96f89717d100befa688c9": "Le Grand Bleu",
+    "c98b78e6c78f070c25d76cdeee3f020c8297b48cdd30fb51367688939a199d9f": "Chez Lulu",
+    "1633d7402c4de33d0fbffbd22f7e8414821c950cf48c98fc72539b9486dbce48": "*"
+  },
   restaurants: [
     {nom:"Les Romantiques", couleur:"#1B3022"},
     {nom:"Maison Saint-Honoré", couleur:"#212221"},
@@ -162,55 +241,95 @@ const CONFIG = {
     {nom:"Le Grand Bleu", couleur:"#07133B"},
     {nom:"Chez Lulu", couleur:"#075373"}
   ],
-  sections: [
-    {titre:"Le service", champs:[
-      {id:"restaurant", label:"Restaurant", type:"liste"},
-      {id:"date", label:"Date", type:"date", demi:true},
-      {id:"manager", label:"Manager", type:"texte", placeholder:"Prénom", demi:true}
-    ]},
-    {titre:"💰 Chiffres", calc:true, champs:[
-      {id:"ca_midi", label:"CA midi (€)", type:"nombre", demi:true},
-      {id:"ca_soir", label:"CA soir (€)", type:"nombre", demi:true},
-      {id:"objectif", label:"Objectif CA du jour (€)", type:"nombre"},
-      {id:"ms", label:"Masse salariale (%)", type:"nombre", max:100, demi:true},
-      {id:"obj_ms", label:"Objectif MS (%)", type:"nombre", max:100, demi:true},
-      {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
-      {id:"cv_soir", label:"Couverts soir", type:"nombre", demi:true},
-      {id:"ticket", label:"Ticket moyen (€)", type:"nombre", aide:"Celui indiqué dans Cashpad"},
-      {id:"grp_ca", label:"Groupes (€)", type:"nombre", demi:true, aide:"0 si aucun"},
-      {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
-      {id:"gocity", label:"Go City", type:"nombre", aide:"Nombre de clients Go City, 0 si aucun"}
-    ]},
-    {titre:"🛒 Ventes clés", ventes:true, champs:[]},  /* la liste vient de ventesCles ci-dessous */
-    {titre:"📝 Service", champs:[
-      {id:"midi", label:"Midi (2 phrases max)", type:"zone", max:250},
-      {id:"soir", label:"Soir (2 phrases max)", type:"zone", max:250},
-      {id:"event", label:"Événement / météo", type:"texte"},
-      {id:"absences", label:"Absences", type:"nombre", demi:true},
-      {id:"retards", label:"Retards", type:"nombre", demi:true},
-      {id:"brief_themes", label:"Briefing : 3 thèmes", type:"texte"},
-      {id:"brief_focus", label:"Briefing : focus vente", type:"texte"},
-      {id:"ruptures", label:"Ruptures", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quels produits"},
-      {id:"reclam", label:"Réclamations", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Que s'est-il passé"},
-      {id:"maint", label:"Maintenance", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quel problème"},
-      {id:"g_nb", label:"Avis Google", type:"nombre", demi:true},
-      {id:"g_note", label:"Note Google ★", type:"nombre", max:5, demi:true},
-      {id:"t_nb", label:"Avis Trip", type:"nombre", demi:true},
-      {id:"t_note", label:"Note Trip ★", type:"nombre", max:5, demi:true}
-    ]},
-    {titre:"✅ Contrôles", champs:[
-      {id:"combo", label:"Combo", type:"boutons", options:["✅","❌"], detailSi:"❌", detailLabel:"Pourquoi"},
-      {id:"caisse", label:"Caisse", type:"boutons", options:["✅","❌"], detailSi:"❌", detailLabel:"Pourquoi"},
-      {id:"ecart", label:"Écart de caisse (€)", type:"nombre", min:-100000, aide:"0 si aucun écart"},
-      {id:"annul", label:"Annulations / offerts (raison)", type:"texte", placeholder:"RAS ou montant + raison"},
-      {id:"traqfood", label:"Traqfood", type:"boutons", options:["✅","❌"], detailSi:"❌", detailLabel:"Pourquoi", aide:"Capture à joindre dans WhatsApp"},
-      {id:"fin_cuisine", label:"Fin cuisine", type:"heure", demi:true},
-      {id:"h_fermeture", label:"Fermeture", type:"heure", demi:true},
-      {id:"fermeture", label:"Fermeture", type:"boutons", options:["RAS","Problème"], detailSi:"Problème", detailLabel:"Quel problème"}
-    ]}
+
+  /* Questions posées en haut de chaque envoi */
+  infos: [
+    {id:"restaurant", label:"Restaurant", type:"liste"},
+    {id:"date", label:"Date", type:"date", demi:true},
+    {id:"manager", label:"Manager", type:"texte", placeholder:"Prénom", demi:true}
   ],
 
-  /* Ventes clés : une liste par défaut, et une liste propre à certains restaurants.
+  envois: {
+    start: {titre:"Let's start", emoji:"🚀", resume:"À l'ouverture : 3 photos", message: msgStart, sections:[
+      {titre:"📸 Photos", champs:[
+        {id:"ph_match", label:"Feuille de match", type:"photo"},
+        {id:"ph_ardoise", label:"Ardoise plat du jour", type:"photo"},
+        {id:"ph_exterieur", label:"Présentation extérieure", type:"photo"}
+      ]}
+    ]},
+
+    midi: {titre:"Avant midi", emoji:"☀️", resume:"Le CA de 7h à 12h", message: msgMidi, sections:[
+      {titre:"💰 Chiffres", champs:[
+        {id:"ca_matin", label:"CA de 7h à 12h", type:"nombre", unite:"€"}
+      ]}
+    ]},
+
+    flash16: {titre:"Flash 16h", emoji:"🕓", resume:"Le condensé du midi", message: msg16, sections:[
+      {titre:"💰 Le midi", calc:true, champs:[
+        {id:"ca_midi", label:"CA midi TTC", type:"nombre", unite:"€"},
+        {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
+        {id:"ticket", label:"Ticket moyen", type:"nombre", unite:"€", demi:true},
+        {id:"grp_ca", label:"Groupes", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
+        {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
+        {id:"event", label:"Événement", type:"texte", optionnel:true}
+      ]}
+    ]},
+
+    fermeture: {titre:"Flash fermeture", emoji:"🔒", resume:"Le récap complet du soir", message: msgFermeture, sections:[
+      {titre:"💰 Chiffres", calc:true, champs:[
+        {id:"ca_midi", label:"CA midi", type:"nombre", unite:"€", demi:true},
+        {id:"ca_soir", label:"CA soir", type:"nombre", unite:"€", demi:true},
+        {id:"objectif", label:"Objectif CA du jour", type:"nombre", unite:"€"},
+        {id:"obj_pourquoi", label:"Pourquoi l'objectif n'est pas atteint", type:"zone", max:250, placeholder:"Météo, groupe annulé, manque de personnel…",
+          si: v => String(v.objectif ?? "").trim() !== "" && (+v.ca_midi || 0) + (+v.ca_soir || 0) < +v.objectif},
+        {id:"ms", label:"Masse salariale", type:"nombre", unite:"%", max:100, demi:true},
+        {id:"obj_ms", label:"Objectif MS", type:"nombre", unite:"%", max:100, demi:true},
+        {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
+        {id:"cv_soir", label:"Couverts soir", type:"nombre", demi:true},
+        {id:"ticket", label:"Ticket moyen", type:"nombre", unite:"€", aide:"Celui indiqué dans Cashpad"},
+        {id:"grp_ca", label:"Groupes", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
+        {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
+        {id:"gocity", label:"Go City", type:"nombre", aide:"Nombre de clients Go City, 0 si aucun"}
+      ]},
+      {titre:"🛒 Ventes clés", ventes:true, champs:[]},  /* la liste vient de ventesCles ci-dessous */
+      {titre:"📝 Service", champs:[
+        {id:"midi", label:"Midi (2 phrases max)", type:"zone", max:250},
+        {id:"soir", label:"Soir (2 phrases max)", type:"zone", max:250},
+        {id:"event", label:"Événement / météo", type:"texte"},
+        {id:"ruptures", label:"Ruptures", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quels produits"},
+        {id:"reclam", label:"Réclamations", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Que s'est-il passé"},
+        {id:"maint", label:"Maintenance", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quel problème"},
+        {id:"g_nb", label:"Nombre d'avis Google", type:"nombre", demi:true},
+        {id:"g_note", label:"Note Google ★", type:"nombre", max:5, demi:true},
+        {id:"t_nb", label:"Nombre d'avis Trip", type:"nombre", demi:true},
+        {id:"t_note", label:"Note Trip ★", type:"nombre", max:5, demi:true}
+      ]},
+      {titre:"👥 Social", champs:[
+        {id:"retards", label:"Retards", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Prénoms des retardataires"},
+        {id:"absences", label:"Absences", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Prénoms des absents"},
+        {id:"brief_1", label:"Briefing : point 1", type:"texte"},
+        {id:"brief_2", label:"Briefing : point 2", type:"texte"},
+        {id:"brief_3", label:"Briefing : point 3", type:"texte"},
+        {id:"brief_focus", label:"Briefing : focus vente", type:"texte"},
+        {id:"nettoyage", label:"Nettoyage du jour", type:"texte", placeholder:"Ce qui a été nettoyé aujourd'hui"}
+      ]},
+      {titre:"✅ Contrôles", champs:[
+        {id:"combo", label:"Combo", type:"boutons", options:["✅","❌"], detailSi:"❌", detailLabel:"Pourquoi"},
+        {id:"caisse", label:"Caisse", type:"boutons", options:["✅","❌"], detailSi:"❌", detailLabel:"Pourquoi"},
+        {id:"ecart", label:"Écart de caisse", type:"nombre", unite:"€", min:-100000, aide:"0 si aucun écart"},
+        {id:"ecart_just", label:"Justification de l'écart", type:"texte", placeholder:"D'où vient l'écart", si: v => String(v.ecart ?? "").trim() !== "" && +v.ecart !== 0},
+        {id:"annul", label:"Annulations / offerts", type:"nombre", unite:"€", aide:"Montant total, 0 si aucun"},
+        {id:"annul_just", label:"Justification des annulations / offerts", type:"texte", placeholder:"Quoi et pourquoi", si: v => +v.annul > 0},
+        {id:"traqfood", label:"Traqfood", type:"boutons", options:["✅","❌"], detailSi:"❌", detailLabel:"Pourquoi"},
+        {id:"traqfood_photo", label:"Capture Traqfood", type:"photo", si: v => v.traqfood?.r === "✅"},
+        {id:"fin_cuisine", label:"Fin cuisine", type:"heure", demi:true},
+        {id:"h_fermeture", label:"Fermeture", type:"heure", demi:true},
+        {id:"fermeture", label:"Fermeture", type:"boutons", options:["RAS","Problème"], detailSi:"Problème", detailLabel:"Quel problème"}
+      ]}
+    ]}
+  },
+
+  /* Ventes clés du flash fermeture : une liste par défaut, et une liste propre à certains restaurants.
      Chaque ligne : id (unique, sans espace), emoji, label.
      type "pdj"   = plat du jour (nombre vendus + nom et prix)
      type "texte" = réponse écrite (ex. produit phare) ; sans type = un nombre */
@@ -240,9 +359,32 @@ const CONFIG = {
 };
 function ventesDe(resto){ return CONFIG.ventesCles[resto] || CONFIG.ventesCles.defaut; }
 
-/* Texte envoyé dans le groupe WhatsApp. v = les réponses, c = les calculs. */
-function construireMessage(v, c){
-  const L = "━━━━━━━━━━━━━━";
+/* ---------- Messages WhatsApp (v = les réponses, c = les calculs) ---------- */
+const L = "━━━━━━━━━━━━━━";
+function entete(v, emoji, titre){
+  return [`${emoji} *${titre.toUpperCase()} – ${v.restaurant.toUpperCase()}*`, `📆 Date : ${dateLongue(v.date)}`, `👤 Manager : ${v.manager}`];
+}
+function msgStart(v){
+  return [...entete(v, "🚀", "Let's start"), L,
+    `📸 En photo : feuille de match, ardoise plat du jour, présentation extérieure`].join("\n");
+}
+function msgMidi(v){
+  return [...entete(v, "☀️", "Avant midi"), L,
+    `💰 CA de 7h à 12h : ${eur(v.ca_matin)}`].join("\n");
+}
+function msg16(v, c){
+  return [...entete(v, "🕓", "Flash 16h"), L, `💰 *LE MIDI*`, L,
+    `📈 CA midi TTC : ${eur(v.ca_midi)}`,
+    `👥 Couverts : ${v.cv_midi}`,
+    `🎫 Ticket moyen : ${eur(v.ticket, 2)}`,
+    `🥄 Couvert moyen : ${eur(c.cm, 2)}`,
+    `🚎 Groupes : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
+    ...(String(v.event || "").trim() ? [`🎡 Événement : ${v.event}`] : [])
+  ].join("\n");
+}
+function msgFermeture(v, c){
+  const ecart = +v.ecart ? `${num(v.ecart)} € (${v.ecart_just})` : "0 €";
+  const annul = +v.annul ? `${num(v.annul)} € (${v.annul_just})` : "RAS";
   return [
     `🍽️ *FLASH FERMETURE – ${v.restaurant.toUpperCase()}*`,
     `📆 Date : ${dateLongue(v.date)}`,
@@ -250,6 +392,7 @@ function construireMessage(v, c){
     L, `💰 *CHIFFRES*`, L,
     `📈 CA total : ${eur(c.ca)} (midi ${eur(v.ca_midi)} / soir ${eur(v.ca_soir)})`,
     `🎯 Objectif : ${eur(v.objectif)} → ${c.ecart >= 0 ? "✅" : "❌"} (écart ${signe(c.ecart)} €)`,
+    ...(c.ecart < 0 ? [`❓ Pourquoi : ${v.obj_pourquoi}`] : []),
     `➗Masse Salariale : ${pct(v.ms)}`,
     `🧳 Objectif MS : ${pct(v.obj_ms)}`,
     ``,
@@ -267,16 +410,19 @@ function construireMessage(v, c){
     `🕛 Midi : ${v.midi}`,
     `🕗 Soir : ${v.soir}`,
     `🎡 Événement / météo : ${v.event}`,
-    `👥 Équipe : absences ${v.absences} / retards ${v.retards}`,
-    `🗣️ Briefing : 3 thèmes ${v.brief_themes} / focus vente ${v.brief_focus}`,
     `📦 Ruptures : ${btn(v.ruptures)}`,
     `😡 Réclamations : ${btn(v.reclam)}`,
     `🔨 Maintenance : ${btn(v.maint)}`,
     `📱 Avis Google : ${v.g_nb} (note ${num(v.g_note)} ★)`,
     `📱 Avis Trip : ${v.t_nb} (note ${num(v.t_note)} ★)`,
+    L, `👥 *SOCIAL*`, L,
+    `⏰ Retards : ${btn(v.retards)}`,
+    `🚫 Absences : ${btn(v.absences)}`,
+    `🗣️ Briefing : 1) ${v.brief_1} 2) ${v.brief_2} 3) ${v.brief_3} / focus vente ${v.brief_focus}`,
+    `🧽 Nettoyage du jour : ${v.nettoyage}`,
     L, `✅ *CONTRÔLES*`, L,
     `COMBO : ${btn(v.combo)}`,
-    `CAISSE : ${btn(v.caisse)} écart ${num(v.ecart)} € / annulations-offerts : ${v.annul}`,
+    `CAISSE : ${btn(v.caisse)} écart ${ecart} / annulations-offerts : ${annul}`,
     `TRAQFOOD : ${btn(v.traqfood)}${v.traqfood.r === "✅" ? " (capture jointe)" : ""}`,
     `🔪 Fin cuisine : ${heure(v.fin_cuisine)}`,
     `🔐 Fermeture : ${heure(v.h_fermeture)} → ${btn(v.fermeture)}`
@@ -287,58 +433,151 @@ function construireMessage(v, c){
 {
 const $ = s => document.querySelector(s);
 const app = $("#app");
-let champs = [];
+const KEY = "flash-jbg-brouillons";
+let champs = [], sections = [], choixResto = false, type = null, v = {};
+const photos = {};   // photos : gardées le temps de la saisie (pas dans le brouillon)
+let brouillons = {};
+try {
+  brouillons = JSON.parse(localStorage.getItem(KEY)) || {};
+  if (!brouillons.fermeture){ const o = JSON.parse(localStorage.getItem("flash-jbg-brouillon-v3")); if (o) brouillons.fermeture = o; }
+} catch(e) { brouillons = {}; }
+
+let session = null;   // {h, resto} : restaurant ouvert par le code
+try { session = JSON.parse(localStorage.getItem("flash-jbg-session")); } catch(e) {}
+if (!session || CONFIG.codes[session.h] !== session.resto) session = null;
+const verrouille = () => session && session.resto !== "*";
+const envoi = () => CONFIG.envois[type];
+
+function dateParDefaut(){
+  const d = new Date(); if (d.getHours() < 6) d.setDate(d.getDate()-1); // fermeture après minuit = service de la veille
+  return iso(d);
+}
+const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const visible = f => !f.si || !!f.si(v);
+function sauver(){ try { localStorage.setItem(KEY, JSON.stringify(brouillons)); } catch(e) {} }
+function couleur(nom){ const r = CONFIG.restaurants.find(x => x.nom === nom); return r ? r.couleur : "#212221"; }
+function enTete(sur, titre, sub, retour){
+  $("#sur").textContent = sur; $("#titre").textContent = titre; $("#sub").textContent = sub || "";
+  $("#retour").hidden = !retour;
+}
+
+async function empreinte(code){
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("jbg-flash|" + code.trim().toUpperCase()));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,"0")).join("");
+}
+
+/* ---------- Écran 1 : code du restaurant ---------- */
+function ecranConnexion(msg){
+  document.body.className = "connexion";
+  document.documentElement.style.setProperty("--c", "#212221");
+  enTete("Flash JBG", "Groupe JBG", "", false);
+  app.innerHTML = `<section class="card login"><h2>🔑 Code du restaurant</h2>
+    <p>Entre le code de ton restaurant. Tu ne le tapes qu'une fois sur ce téléphone.</p>
+    <form id="form-login" class="stack">
+      <input type="text" id="code-resto" autocomplete="off" autocapitalize="characters" placeholder="Ex. ABCD-1234" aria-label="Code du restaurant">
+      <div class="statut ko" id="login-err" ${msg?"":"hidden"}>${esc(msg||"")}</div>
+      <button class="btn" type="submit">Entrer</button>
+    </form></section>`;
+  $("#form-login").addEventListener("submit", async e => {
+    e.preventDefault();
+    const code = $("#code-resto").value; if (!code.trim()) return;
+    let h = ""; try { h = await empreinte(code); } catch(err) { return ecranConnexion("Ce navigateur ne permet pas la connexion. Ouvre le lien dans Safari ou Chrome."); }
+    const r = CONFIG.codes[h];
+    if (!r) return ecranConnexion("Code incorrect.");
+    session = {h, resto: r};
+    try { localStorage.setItem("flash-jbg-session", JSON.stringify(session)); } catch(err) {}
+    accueil();
+  });
+}
+function deconnecter(){ session = null; try { localStorage.removeItem("flash-jbg-session"); } catch(e) {} type = null; ecranConnexion(); }
+
+/* ---------- Écran 2 : choix de l'envoi ---------- */
+function accueil(){
+  if (!session) return ecranConnexion();
+  type = null; document.body.className = "accueil";
+  const resto = verrouille() ? session.resto : "";
+  document.documentElement.style.setProperty("--c", couleur(resto));
+  enTete("Flash JBG", resto || "Groupe JBG", dateLongue(dateParDefaut()), false);
+  app.innerHTML = `<section class="card"><h2>Que veux-tu envoyer ?</h2><div class="envois">
+    ${Object.entries(CONFIG.envois).map(([k,e]) => `<button type="button" class="envoi" data-envoi="${k}">
+      <span class="e">${e.emoji}</span><span><b>${esc(e.titre)}</b><small>${esc(e.resume)}</small></span></button>`).join("")}
+    </div></section>
+    <div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>`;
+  app.querySelectorAll("[data-envoi]").forEach(b => b.addEventListener("click", () => ouvrir(b.dataset.envoi)));
+  $("#changer-code").addEventListener("click", deconnecter);
+  scrollTo(0,0);
+}
+
+/* ---------- Écran 3 : le formulaire ---------- */
+function ouvrir(t){
+  type = t;
+  v = brouillons[t] = brouillons[t] || {};
+  if (!v.date) v.date = dateParDefaut();
+  const autres = Object.values(brouillons);
+  if (!v.manager){ const m = autres.find(b => b && b.manager); if (m) v.manager = m.manager; }
+  if (verrouille()) v.restaurant = session.resto;
+  else if (!v.restaurant){ const r = autres.find(b => b && b.restaurant); if (r) v.restaurant = r.restaurant; }
+  choixResto = !v.restaurant;
+  rendu(); scrollTo(0,0);
+}
+
 function champsVentes(resto){
   return ventesDe(resto).flatMap(it => it.type === "pdj"
     ? [{id:"pdj_nb", label:`${it.label} : nombre vendus`, type:"nombre"}, {id:"pdj_nom", label:`${it.label} : nom + prix`, type:"texte", placeholder:"Ex. Blanquette de veau 19 €"}]
     : it.type === "texte" ? [{id:it.id, label:it.label, type:"texte"}]
-    : [{id:it.id, label:it.label, type:"nombre", demi:true}]);
+    : [{id:it.id, label:`${it.emoji} ${it.label}`, type:"nombre", demi:true}]);
 }
-function sectionsActives(){ return CONFIG.sections.map(s => s.ventes ? {...s, champs: champsVentes(v.restaurant)} : s); }
-const KEY = "flash-jbg-brouillon-v2";
-let v = {};
-try { v = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) { v = {}; }
-if (!v.date) v.date = dateParDefaut();
-
-function dateParDefaut(){
-  const d = new Date(); if (d.getHours() < 6) d.setDate(d.getDate()-1); // fermeture après minuit = service de la veille
-  const p = n => String(n).padStart(2,"0");
-  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
-}
-const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 
 function rendu(){
-  const sections = sectionsActives();
+  if (!session) return ecranConnexion();
+  if (!type) return accueil();
+  document.body.className = "formulaire";
+  const y = scrollY;
+  sections = [{titre:"🍽️ Infos", champs: CONFIG.infos}, ...envoi().sections.map(s => s.ventes ? {...s, champs: champsVentes(v.restaurant)} : s)];
   champs = sections.flatMap(s => s.champs);
-  app.innerHTML = sections.map(s => `
-    <section class="card"><h2>${esc(s.titre)}</h2>
+  app.innerHTML = sections.map((s,i) => `
+    <section class="card"><h2>${esc(s.titre)}<span class="cpt" id="cpt-${i}"></span></h2>
       <div class="grid">${s.champs.map(champ).join("")}</div>
-      ${s.calc ? `<div class="calc" id="calc" style="margin-top:14px"></div>` : ""}
+      ${s.calc ? `<div class="calc" id="calc"></div>` : ""}
     </section>`).join("");
-  lier(); maj();
+  lier(); maj(); scrollTo(0, y);
 }
 
 function champ(f){
   const val = v[f.id];
   let html = "";
   if (f.type === "liste"){
-    html = `<select id="${f.id}" data-id="${f.id}"><option value="">Choisir…</option>${CONFIG.restaurants.map(r => `<option ${val===r.nom?"selected":""}>${esc(r.nom)}</option>`).join("")}</select>`;
+    const r = CONFIG.restaurants.find(x => x.nom === val);
+    html = r && !choixResto
+      ? `<div class="resto-choisi"><span class="pastille" style="background:${r.couleur}"></span><b>${esc(r.nom)}</b>${verrouille() ? "" : `<button type="button" class="lien" id="changer-resto">Changer</button>`}</div>`
+      : `<div class="tuiles">${CONFIG.restaurants.map(x => `<button type="button" class="tuile${val===x.nom?" on":""}" data-resto="${esc(x.nom)}" style="--t:${x.couleur}">${esc(x.nom)}</button>`).join("")}</div>`;
   } else if (f.type === "boutons"){
     const r = val?.r;
-    html = `<div class="seg" data-id="${f.id}">${f.options.map(o => `<button type="button" data-v="${esc(o)}" class="${r===o?"on":""}">${esc(o)}</button>`).join("")}</div>`
+    html = `<div class="seg" data-id="${f.id}">${f.options.map(o => {
+        const ton = f.detailSi ? (o === f.detailSi ? " ko" : " ok") : "";
+        return `<button type="button" data-v="${esc(o)}" class="${r===o?"on":""}${ton}">${esc(o)}</button>`; }).join("")}</div>`
       + (f.detailSi ? `<div class="detail" ${r===f.detailSi?"":"hidden"}><input type="text" data-det="${f.id}" placeholder="${esc(f.detailLabel)}" value="${esc(val?.d)}"></div>` : "");
+  } else if (f.type === "photo"){
+    const p = photos[f.id];
+    html = `<label class="photo${p?" a":""}" for="${f.id}">${p?`<img src="${p.url}" alt="">`:""}<span>${p?"✓ Photo ajoutée · changer":"📸 Ajouter la photo"}</span></label>
+      <input type="file" accept="image/*" id="${f.id}" data-photo="${f.id}" hidden>`;
   } else if (f.type === "zone"){
     html = `<textarea id="${f.id}" data-id="${f.id}" ${f.max?`maxlength="${f.max}"`:""} placeholder="${esc(f.placeholder||"")}">${esc(val)}</textarea>`;
   } else {
     const t = {nombre:`number" inputmode="decimal" step="any`, date:"date", heure:"time"}[f.type] || "text";
-    html = `<input id="${f.id}" data-id="${f.id}" type="${t}" placeholder="${esc(f.placeholder||"")}" value="${esc(val)}">`;
+    const inp = `<input id="${f.id}" data-id="${f.id}" type="${t}" placeholder="${esc(f.placeholder||"")}" value="${esc(val)}">`;
+    html = f.unite ? `<div class="u">${inp}<span>${esc(f.unite)}</span></div>` : inp;
   }
-  return `<div class="f${f.demi?" demi":""}" id="f-${f.id}"><label class="l" for="${f.id}">${esc(f.label)} <span class="req">*</span></label>${html}${f.aide?`<div class="aide">${esc(f.aide)}</div>`:""}<div class="miss">À remplir</div></div>`;
+  const marque = f.optionnel ? `<span class="opt">(facultatif)</span>` : `<span class="req">*</span>`;
+  return `<div class="f${f.demi?" demi":""}${visible(f)?"":" cache"}" id="f-${f.id}"><label class="l" ${f.type==="liste"||f.type==="boutons"?"":`for="${f.id}"`}>${esc(f.label)} ${marque}</label>${html}${f.aide?`<div class="aide">${esc(f.aide)}</div>`:""}<div class="miss">À remplir</div></div>`;
 }
 
 function lier(){
-  app.querySelectorAll("input[data-id],select[data-id],textarea[data-id]").forEach(el =>
-    el.addEventListener("input", () => { v[el.dataset.id] = el.value; if (el.dataset.id === "restaurant") rendu(); else maj(); }));
+  app.querySelectorAll("input[data-id],textarea[data-id]").forEach(el =>
+    el.addEventListener("input", () => { v[el.dataset.id] = el.value; maj(); }));
+  app.querySelectorAll("[data-resto]").forEach(b => b.addEventListener("click", () => {
+    v.restaurant = b.dataset.resto; choixResto = false; rendu(); }));
+  const ch = $("#changer-resto"); if (ch) ch.addEventListener("click", () => { choixResto = true; rendu(); });
   app.querySelectorAll(".seg").forEach(seg => seg.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     const id = seg.dataset.id, f = champs.find(x => x.id === id);
@@ -350,10 +589,31 @@ function lier(){
   }));
   app.querySelectorAll("[data-det]").forEach(el => el.addEventListener("input", () => {
     v[el.dataset.det] = {...(v[el.dataset.det]||{}), d:el.value}; maj(); }));
+  app.querySelectorAll("[data-photo]").forEach(el => el.addEventListener("change", async () => {
+    const fichier = el.files && el.files[0]; if (!fichier) return;
+    const id = el.dataset.photo, file = await compresser(fichier, id);
+    if (photos[id]) URL.revokeObjectURL(photos[id].url);
+    photos[id] = {file, url: URL.createObjectURL(file)};
+    rendu();
+  }));
+}
+
+async function compresser(file, nom){
+  try {
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const cv = document.createElement("canvas"); cv.width = Math.round(img.width*k); cv.height = Math.round(img.height*k);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", 0.85));
+    return blob ? new File([blob], nom + ".jpg", {type:"image/jpeg"}) : file;
+  } catch(e) { return file; }
 }
 
 function rempli(f){
+  if (!visible(f) || f.optionnel) return true;
   const x = v[f.id];
+  if (f.type === "photo") return !!photos[f.id];
+  if (f.type === "liste") return !!x && !choixResto;
   if (f.type === "boutons") return !!x?.r && (x.r !== f.detailSi || !!x.d?.trim());
   if (f.type === "nombre"){
     if (x === undefined || String(x).trim() === "" || isNaN(+x)) return false;
@@ -361,114 +621,97 @@ function rempli(f){
   }
   return !!String(x ?? "").trim();
 }
+const compte = f => visible(f) && !f.optionnel;
 
 function calculs(){
-  const n = k => +v[k] || 0, ca = n("ca_midi") + n("ca_soir"), cv = n("cv_midi") + n("cv_soir");
+  const n = k => +v[k] || 0, ca = n("ca_matin") + n("ca_midi") + n("ca_soir"), cv = n("cv_midi") + n("cv_soir");
   return {ca, cv, cm: cv ? ca/cv : 0, ecart: ca - n("objectif")};
 }
 
 function maj(){
-  try { localStorage.setItem(KEY, JSON.stringify(v)); } catch(e) {}
+  sauver();
   const r = CONFIG.restaurants.find(x => x.nom === v.restaurant);
   document.documentElement.style.setProperty("--c", r ? r.couleur : "#212221");
-  $("#sub").textContent = r ? `${r.nom} · récap du soir` : "Groupe JBG · récap du soir";
-  let ok = 0;
-  champs.forEach(f => { const d = rempli(f); if (d) ok++; $("#f-"+f.id).classList.toggle("done", d); });
-  const reste = champs.length - ok;
-  $("#pg").style.width = (ok / champs.length * 100) + "%";
-  $("#reste").textContent = reste ? `Encore ${reste} élément${reste>1?"s":""} à remplir avant de valider` : "Tout est rempli 👍";
+  enTete(`${envoi().emoji} ${envoi().titre}`, r ? r.nom : "Groupe JBG", v.date ? dateLongue(v.date) : "", true);
+  let ok = 0, total = 0;
+  champs.forEach(f => {
+    const vis = visible(f), d = rempli(f), el = $("#f-"+f.id);
+    el.classList.toggle("cache", !vis); el.classList.toggle("done", vis && d && !f.optionnel);
+    if (compte(f)){ total++; if (d) ok++; }
+  });
+  sections.forEach((s,i) => {
+    const vs = s.champs.filter(compte), fait = vs.filter(rempli).length, el = $("#cpt-"+i);
+    el.textContent = fait === vs.length ? "✓ Complet" : `${fait} / ${vs.length}`; el.classList.toggle("fini", fait === vs.length);
+  });
+  const reste = total - ok;
+  $("#pg").style.width = (total ? ok / total * 100 : 0) + "%";
+  $("#compte").textContent = `${ok} / ${total}`;
+  $("#reste").textContent = reste ? `Encore ${reste} élément${reste>1?"s":""} à remplir` : "Tout est rempli 👍";
   $("#valider").disabled = reste > 0;
+  $("#valider").textContent = `Valider : ${envoi().titre}`;
   const c = calculs(), el = $("#calc");
   if (el) el.innerHTML = `<div><b>${eur(c.ca)}</b><span>CA total</span></div>`
-    + (String(v.objectif??"").trim() ? `<div><b>${c.ecart>=0?"✅":"❌"} ${signe(c.ecart)} €</b><span>Écart à l'objectif</span></div>` : "")
+    + (champs.some(f => f.id === "objectif") ? `<div><b>${String(v.objectif??"").trim() ? (c.ecart>=0?"✅ ":"❌ ") + signe(c.ecart) + " €" : "—"}</b><span>Écart à l'objectif</span></div>` : "")
     + `<div><b>${c.cv}</b><span>Couverts</span></div><div><b>${c.cv ? eur(c.cm,2) : "—"}</b><span>Couvert moyen</span></div>`;
 }
 
+const photosJointes = () => champs.filter(f => f.type === "photo" && visible(f) && photos[f.id]).map(f => photos[f.id].file);
+
+$("#retour").addEventListener("click", accueil);
 $("#valider").addEventListener("click", () => {
   if (champs.some(f => !rempli(f))) { document.body.classList.add("show-miss"); return; }
-  const msg = construireMessage(v, calculs());
+  const msg = envoi().message(v, calculs());
   $("#apercu").textContent = msg;
   $("#wa").href = "https://wa.me/?text=" + encodeURIComponent(msg);
-  $("#rappel").hidden = v.traqfood?.r !== "✅";
+  const ph = photosJointes();
+  $("#envoyer-photo").hidden = !ph.length;
+  $("#envoyer-photo").textContent = ph.length > 1 ? `Envoyer les ${ph.length} photos` : "Envoyer la photo";
+  $("#rappel").hidden = !ph.length;
+  $("#rappel").textContent = `📸 Envoie d'abord le message, puis ${ph.length > 1 ? "les photos" : "la photo"} dans le même groupe.`;
   $("#modal").classList.add("open");
   enregistrer(msg);
 });
 
+$("#envoyer-photo").addEventListener("click", async () => {
+  const files = photosJointes();
+  try {
+    if (navigator.canShare && navigator.canShare({files})) { await navigator.share({files}); return; }
+  } catch(e) { if (e.name === "AbortError") return; }
+  $("#rappel").textContent = "Ton téléphone ne permet pas l'envoi direct : dans WhatsApp, joins les photos depuis ta galerie.";
+});
+
 /* ---------- Enregistrement dans l'historique (Google Sheet) ---------- */
-let envoi = null;
+let envoiEnCours = null;
 function enregistrer(msg){
   const st = $("#statut");
   if (!CONFIG.urlScript){ st.hidden = true; return; }
   const c = calculs();
-  if (!envoi || envoi.message !== msg){
-    envoi = {id: Date.now().toString(36) + Math.random().toString(36).slice(2,7), message: msg,
+  if (!envoiEnCours || envoiEnCours.message !== msg){
+    const e = {id: Date.now().toString(36) + Math.random().toString(36).slice(2,7), type: envoi().titre, message: msg,
       restaurant: v.restaurant, date: v.date, manager: v.manager,
-      ca_total: c.ca, couverts: c.cv, couvert_moyen: Math.round(c.cm*100)/100, ecart_objectif: Math.round(c.ecart)};
-    champs.forEach(f => { if (!(f.id in envoi)) { const x = v[f.id]; envoi[f.id] = x && typeof x === "object" ? (x.r + (x.d && x.r === f.detailSi ? " : " + x.d : "")) : x; } });
+      ca_total: c.ca, couverts: c.cv, couvert_moyen: Math.round(c.cm*100)/100,
+      ecart_objectif: champs.some(f => f.id === "objectif") ? Math.round(c.ecart) : ""};
+    champs.forEach(f => {
+      if (f.id in e) return;
+      if (!visible(f)) { e[f.id] = ""; return; }
+      if (f.type === "photo") { e[f.id] = "photo jointe"; return; }
+      const x = v[f.id];
+      e[f.id] = x && typeof x === "object" ? (x.r + (x.d && x.r === f.detailSi ? " : " + x.d : "")) : x;
+    });
+    envoiEnCours = e;
   }
   st.hidden = false; st.className = "statut"; st.textContent = "⏳ Enregistrement dans l'historique…";
-  fetch(CONFIG.urlScript, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(envoi)})
+  fetch(CONFIG.urlScript, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(envoiEnCours)})
     .then(r => r.json()).then(r => {
       if (!r.ok) throw new Error(r.erreur || "refus");
       st.className = "statut ok"; st.textContent = "✅ Enregistré dans l'historique";
     }).catch(() => {
-      st.className = "statut ko"; st.innerHTML = "⚠️ Pas encore enregistré (connexion ?). ";
+      st.className = "statut ko"; st.textContent = "⚠️ Pas encore enregistré (connexion ?). ";
       const b = document.createElement("button"); b.className = "btn sec"; b.style.marginTop = "8px"; b.textContent = "Réessayer";
       b.onclick = () => enregistrer(msg); st.appendChild(b);
     });
 }
 
-/* ---------- Accès siège : historique ---------- */
-let codeSiege = "", historique = [];
-try { codeSiege = localStorage.getItem("flash-jbg-code") || ""; } catch(e) {}
-$("#h-resto").innerHTML += CONFIG.restaurants.map(r => `<option>${esc(r.nom)}</option>`).join("");
-$("#ouvrir-siege").addEventListener("click", () => {
-  if (!CONFIG.urlScript){ alerteCode("L'historique n'est pas encore branché (urlScript vide dans la configuration)."); $("#modal-code").classList.add("open"); return; }
-  if (codeSiege) chargerHistorique(true); else { $("#code-err").hidden = true; $("#modal-code").classList.add("open"); $("#code").focus(); }
-});
-$("#annuler-code").addEventListener("click", () => $("#modal-code").classList.remove("open"));
-$("#form-code").addEventListener("submit", e => { e.preventDefault(); codeSiege = $("#code").value.trim(); chargerHistorique(true); });
-$("#quitter-siege").addEventListener("click", () => { document.body.classList.remove("mode-siege"); maj(); scrollTo(0,0); });
-$("#h-maj").addEventListener("click", () => chargerHistorique(false));
-["#h-resto","#h-du","#h-au"].forEach(s => $(s).addEventListener("input", afficherHistorique));
-function alerteCode(t){ const e = $("#code-err"); e.hidden = false; e.textContent = t; }
-
-function chargerHistorique(ouvrir){
-  if (!$("#h-du").value){ const d = new Date(); d.setDate(d.getDate()-6); $("#h-du").value = iso(d); $("#h-au").value = iso(new Date()); }
-  $("#h-liste").innerHTML = `<div class="vide">Chargement…</div>`;
-  fetch(CONFIG.urlScript + "?code=" + encodeURIComponent(codeSiege)).then(r => r.json()).then(r => {
-    if (!r.ok){ try { localStorage.removeItem("flash-jbg-code"); } catch(e) {} codeSiege = "";
-      $("#modal-code").classList.add("open"); alerteCode("Code incorrect."); return; }
-    try { localStorage.setItem("flash-jbg-code", codeSiege); } catch(e) {}
-    historique = r.flashs || [];
-    $("#modal-code").classList.remove("open"); $("#code").value = "";
-    document.body.classList.add("mode-siege"); if (ouvrir) scrollTo(0,0);
-    document.documentElement.style.setProperty("--c", "#212221"); $("#sub").textContent = "Accès siège · historique";
-    afficherHistorique();
-  }).catch(() => { $("#modal-code").classList.add("open"); alerteCode("Impossible de joindre l'historique. Vérifie la connexion."); });
-}
-
-function afficherHistorique(){
-  const resto = $("#h-resto").value, du = $("#h-du").value, au = $("#h-au").value;
-  const liste = historique.filter(f => (!resto || f.restaurant === resto) && (!du || f.date >= du) && (!au || f.date <= au))
-    .sort((a,b) => (b.date + b.horodatage).localeCompare(a.date + a.horodatage));
-  const ca = liste.reduce((s,f) => s + (+f.ca_total||0), 0), cv = liste.reduce((s,f) => s + (+f.couverts||0), 0);
-  const atteint = liste.filter(f => +f.ecart_objectif >= 0).length;
-  $("#h-kpis").innerHTML = `<div><b>${liste.length}</b><span>Flashs reçus</span></div><div><b>${eur(ca)}</b><span>CA cumulé</span></div>`
-    + `<div><b>${cv ? eur(ca/cv,2) : "—"}</b><span>Couvert moyen</span></div><div><b>${liste.length ? Math.round(atteint/liste.length*100) + " %" : "—"}</b><span>Jours objectif atteint</span></div>`;
-  // Flashs manquants : pour chaque jour de la période, les restaurants (filtrés) qui n'ont rien envoyé
-  const restos = resto ? [resto] : [...new Set(historique.map(f => f.restaurant))];
-  const jours = []; if (du && au) for (let d = new Date(du+"T12:00"); iso(d) <= au && jours.length < 62; d.setDate(d.getDate()+1)) jours.push(iso(d));
-  const manques = jours.map(j => [j, restos.filter(r => !historique.some(f => f.date === j && f.restaurant === r))]).filter(x => x[1].length);
-  $("#h-manque").innerHTML = !restos.length ? "Aucun flash enregistré pour l'instant."
-    : manques.length ? manques.reverse().map(([j, rs]) => `<p><b>${esc(dateLongue(j))}</b> : ${rs.map(esc).join(", ")}</p>`).join("")
-    : "Aucun manque sur la période 👍";
-  $("#h-liste").innerHTML = liste.length ? liste.map(f => `<details class="ligne"><summary>
-      <span class="t">${esc(f.restaurant)}</span><span class="m">${esc(eur(f.ca_total))} ${+f.ecart_objectif >= 0 ? "✅" : "❌"}</span>
-      <span class="s">${esc(dateLongue(f.date))} · ${esc(f.manager)}</span><span class="s" style="text-align:right">${esc(f.couverts)} couverts</span>
-    </summary><pre>${esc(f.message)}</pre></details>`).join("") : `<div class="vide">Aucun flash sur cette période.</div>`;
-}
-function iso(d){ const p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
 $("#copier").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("#apercu").textContent); $("#copier").textContent = "Copié ✓"; }
   catch(e) { $("#copier").textContent = "Sélectionne le texte au-dessus pour le copier"; }
@@ -476,12 +719,72 @@ $("#copier").addEventListener("click", async () => {
 });
 $("#fermer").addEventListener("click", () => $("#modal").classList.remove("open"));
 $("#nouveau").addEventListener("click", () => {
-  v = {restaurant:v.restaurant, manager:v.manager, objectif:v.objectif, obj_ms:v.obj_ms, phare:v.phare, date:dateParDefaut()};
-  $("#modal").classList.remove("open"); document.body.classList.remove("show-miss"); rendu(); scrollTo(0,0);
+  const garder = {restaurant:v.restaurant, manager:v.manager};
+  if (type === "fermeture") Object.assign(garder, {objectif:v.objectif, obj_ms:v.obj_ms, phare:v.phare});
+  brouillons[type] = garder; sauver();
+  Object.keys(photos).forEach(k => { URL.revokeObjectURL(photos[k].url); delete photos[k]; });
+  envoiEnCours = null;
+  $("#modal").classList.remove("open"); accueil();
 });
+
+/* ---------- Accès siège : historique ---------- */
+let codeSiege = "", historique = [];
+try { codeSiege = localStorage.getItem("flash-jbg-code") || ""; } catch(e) {}
+$("#h-resto").innerHTML += CONFIG.restaurants.map(r => `<option>${esc(r.nom)}</option>`).join("");
+$("#h-type").innerHTML = Object.values(CONFIG.envois).map(e => `<option ${e.titre==="Flash fermeture"?"selected":""}>${esc(e.titre)}</option>`).join("");
+$("#ouvrir-siege").addEventListener("click", () => {
+  if (!CONFIG.urlScript){ alerteCode("L'historique n'est pas encore branché (urlScript vide dans la configuration)."); $("#modal-code").classList.add("open"); return; }
+  if (codeSiege) chargerHistorique(true); else { $("#code-err").hidden = true; $("#modal-code").classList.add("open"); $("#code").focus(); }
+});
+$("#annuler-code").addEventListener("click", () => $("#modal-code").classList.remove("open"));
+$("#form-code").addEventListener("submit", e => { e.preventDefault(); codeSiege = $("#code").value.trim(); chargerHistorique(true); });
+$("#quitter-siege").addEventListener("click", () => { document.body.classList.remove("mode-siege"); rendu(); scrollTo(0,0); });
+$("#h-maj").addEventListener("click", () => chargerHistorique(false));
+["#h-type","#h-resto","#h-du","#h-au"].forEach(s => $(s).addEventListener("input", afficherHistorique));
+function alerteCode(t){ const e = $("#code-err"); e.hidden = false; e.textContent = t; }
+
+function chargerHistorique(ouvrirSiege){
+  if (!$("#h-du").value){ const d = new Date(); d.setDate(d.getDate()-6); $("#h-du").value = iso(d); $("#h-au").value = iso(new Date()); }
+  $("#h-liste").innerHTML = `<div class="vide">Chargement…</div>`;
+  fetch(CONFIG.urlScript + "?code=" + encodeURIComponent(codeSiege)).then(r => r.json()).then(r => {
+    if (!r.ok){ try { localStorage.removeItem("flash-jbg-code"); } catch(e) {} codeSiege = "";
+      $("#modal-code").classList.add("open"); alerteCode("Code incorrect."); return; }
+    try { localStorage.setItem("flash-jbg-code", codeSiege); } catch(e) {}
+    historique = (r.flashs || []).map(f => ({...f, type: f.type || "Flash fermeture"}));
+    $("#modal-code").classList.remove("open"); $("#code").value = "";
+    document.body.className = "mode-siege"; if (ouvrirSiege) scrollTo(0,0);
+    document.documentElement.style.setProperty("--c", "#212221");
+    enTete("Accès siège", "Historique", "Groupe JBG", false);
+    afficherHistorique();
+  }).catch(() => { $("#modal-code").classList.add("open"); alerteCode("Impossible de joindre l'historique. Vérifie la connexion."); });
+}
+
+function afficherHistorique(){
+  const t = $("#h-type").value, resto = $("#h-resto").value, du = $("#h-du").value, au = $("#h-au").value;
+  const duType = historique.filter(f => f.type === t);
+  const liste = duType.filter(f => (!resto || f.restaurant === resto) && (!du || f.date >= du) && (!au || f.date <= au))
+    .sort((a,b) => (b.date + b.horodatage).localeCompare(a.date + a.horodatage));
+  const ca = liste.reduce((s,f) => s + (+f.ca_total||0), 0), cv = liste.reduce((s,f) => s + (+f.couverts||0), 0);
+  const avecObj = liste.filter(f => String(f.ecart_objectif ?? "") !== ""), atteint = avecObj.filter(f => +f.ecart_objectif >= 0).length;
+  $("#h-kpis").innerHTML = `<div><b>${liste.length}</b><span>Envois reçus</span></div><div><b>${eur(ca)}</b><span>CA cumulé</span></div>`
+    + `<div><b>${cv ? eur(ca/cv,2) : "—"}</b><span>Couvert moyen</span></div><div><b>${avecObj.length ? Math.round(atteint/avecObj.length*100) + " %" : "—"}</b><span>Jours objectif atteint</span></div>`;
+  // Envois manquants : pour chaque jour de la période, les restaurants (filtrés) qui n'ont rien envoyé de ce type
+  const restos = resto ? [resto] : [...new Set(historique.map(f => f.restaurant))];
+  const jours = []; if (du && au) for (let d = new Date(du+"T12:00"); iso(d) <= au && jours.length < 62; d.setDate(d.getDate()+1)) jours.push(iso(d));
+  const manques = jours.map(j => [j, restos.filter(r => !duType.some(f => f.date === j && f.restaurant === r))]).filter(x => x[1].length);
+  $("#h-manque").innerHTML = !restos.length ? "Aucun envoi enregistré pour l'instant."
+    : manques.length ? manques.reverse().map(([j, rs]) => `<p><b>${esc(dateLongue(j))}</b> : ${rs.map(esc).join(", ")}</p>`).join("")
+    : "Aucun manque sur la période 👍";
+  $("#h-liste").innerHTML = liste.length ? liste.map(f => `<details class="ligne"><summary>
+      <span class="t">${esc(f.restaurant)}</span><span class="m">${+f.ca_total ? esc(eur(f.ca_total)) : ""} ${String(f.ecart_objectif ?? "") === "" ? "" : +f.ecart_objectif >= 0 ? "✅" : "❌"}</span>
+      <span class="s">${esc(dateLongue(f.date))} · ${esc(f.manager)}</span><span class="s" style="text-align:right">${+f.couverts ? esc(f.couverts) + " couverts" : ""}</span>
+    </summary><div class="wa-fond"><div class="bulle"><pre>${esc(f.message)}</pre></div></div></details>`).join("") : `<div class="vide">Aucun envoi sur cette période.</div>`;
+}
+
 rendu();
 }
 
+function iso(d){ const p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
 function eur(n, dec){ return (+n||0).toLocaleString("fr-FR",{minimumFractionDigits:dec||0, maximumFractionDigits:dec||0}).replace(/ | /g," ") + " €"; }
 function num(n){ return String(+n||0).replace(".", ","); }
 function pct(n){ return num(n) + " %"; }
