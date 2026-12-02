@@ -237,17 +237,19 @@ const CONFIG = {
 
   envois: {
     /* photosAvant:true = on envoie d'abord les photos, puis le message, qui arrive juste sous la dernière photo */
-    start: {titre:"Let's start", emoji:"🚀", resume:"À l'ouverture : 3 photos", message: msgStart, photosAvant:true, sections:[
+    start: {titre:"Let's start", emoji:"🚀", resume:"À l'ouverture : 2 photos", message: msgStart, photosAvant:true, sections:[
       {titre:"📸 Photos", champs:[
         {id:"ph_match", label:"Feuille de match", type:"photo"},
-        {id:"ph_ardoise", label:"Ardoise plat du jour", type:"photo"},
         {id:"ph_exterieur", label:"Présentation extérieure", type:"photo"}
       ]}
     ]},
 
-    midi: {titre:"Avant midi", emoji:"☀️", resume:"Le CA de 7h à 12h", message: msgMidi, sections:[
+    midi: {titre:"Avant midi", emoji:"☀️", resume:"CA de 7h à 12h + ardoise du jour", message: msgMidi, photosAvant:true, sections:[
       {titre:"💰 Chiffres", champs:[
         {id:"ca_matin", label:"CA de 7h à 12h", type:"nombre", unite:"€"}
+      ]},
+      {titre:"📸 Photo", champs:[
+        {id:"ph_ardoise", label:"Ardoise plats du jour", type:"photo"}
       ]}
     ]},
 
@@ -256,9 +258,12 @@ const CONFIG = {
         {id:"ca_midi", label:"CA midi TTC", type:"nombre", unite:"€"},
         {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
         {id:"ticket", label:"Ticket moyen", type:"nombre", unite:"€", demi:true},
+        {id:"cm", label:"Couvert moyen", type:"nombre", unite:"€", aide:"Celui indiqué dans Cashpad"},
         {id:"grp_ca", label:"Groupes", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
         {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
-        {id:"event", label:"Événement", type:"texte", optionnel:true}
+        {id:"emp_plats", label:"🥡 Vente à emporter : plats", type:"nombre", demi:true, si: v => ["Les Turbines","La Java"].includes(v.restaurant)},
+        {id:"emp_desserts", label:"🥡 Vente à emporter : desserts", type:"nombre", demi:true, si: v => ["Les Turbines","La Java"].includes(v.restaurant)},
+        {id:"comm16", label:"Commentaire", type:"zone", max:300, placeholder:"Comment s'est passé le midi"}
       ]}
     ]},
 
@@ -273,7 +278,8 @@ const CONFIG = {
         {id:"obj_ms", label:"Objectif MS", type:"nombre", unite:"%", max:100, demi:true},
         {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
         {id:"cv_soir", label:"Couverts soir", type:"nombre", demi:true},
-        {id:"ticket", label:"Ticket moyen", type:"nombre", unite:"€", aide:"Celui indiqué dans Cashpad"},
+        {id:"ticket", label:"Ticket moyen", type:"nombre", unite:"€", demi:true},
+        {id:"cm", label:"Couvert moyen", type:"nombre", unite:"€", demi:true, aide:"Celui de Cashpad"},
         {id:"grp_ca", label:"Groupes", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
         {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
         {id:"gocity", label:"Go City", type:"nombre", aide:"Nombre de clients Go City, 0 si aucun"}
@@ -353,20 +359,22 @@ function entete(v, emoji, titre){
 }
 function msgStart(v){
   return [...entete(v, "🚀", "Let's start"), L,
-    `📸 En photo : feuille de match, ardoise plat du jour, présentation extérieure`].join("\n");
+    `📸 En photo : feuille de match, présentation extérieure`].join("\n");
 }
 function msgMidi(v){
   return [...entete(v, "☀️", "Avant midi"), L,
-    `💰 CA de 7h à 12h : ${eur(v.ca_matin)}`].join("\n");
+    `💰 CA de 7h à 12h : ${eur(v.ca_matin)}`,
+    `📸 En photo : ardoise des plats du jour`].join("\n");
 }
 function msg16(v, c){
   return [...entete(v, "🕓", "Flash 16h"), L, `💰 *LE MIDI*`, L,
     `📈 CA midi TTC : ${eur(v.ca_midi)}`,
     `👥 Couverts : ${v.cv_midi}`,
     `🎫 Ticket moyen : ${eur(v.ticket, 2)}`,
-    `🥄 Couvert moyen : ${eur(c.cm, 2)}`,
+    `🥄 Couvert moyen : ${eur(v.cm, 2)}`,
     `🚎 Groupes : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
-    ...(String(v.event || "").trim() ? [`🎡 Événement : ${v.event}`] : [])
+    ...(["Les Turbines","La Java"].includes(v.restaurant) ? [`🥡 Vente à emporter : ${v.emp_plats} plats / ${v.emp_desserts} desserts`] : []),
+    `💬 Commentaire : ${v.comm16}`
   ].join("\n");
 }
 function msgFermeture(v, c){
@@ -385,7 +393,7 @@ function msgFermeture(v, c){
     ``,
     `👥 Couverts : ${c.cv} (midi ${v.cv_midi} / soir ${v.cv_soir})`,
     `🎫 Ticket moyen : ${eur(v.ticket, 2)}`,
-    `🥄 Couvert moyen : ${eur(c.cm, 2)}`,
+    `🥄 Couvert moyen : ${eur(v.cm, 2)}`,
     ``,
     `🚎 Groupes : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
     `🎟️ Go City : ${v.gocity}`,
@@ -641,7 +649,7 @@ const compte = f => visible(f) && !f.optionnel;
 
 function calculs(){
   const n = k => +v[k] || 0, ca = n("ca_matin") + n("ca_midi") + n("ca_soir"), cv = n("cv_midi") + n("cv_soir");
-  return {ca, cv, cm: cv ? ca/cv : 0, ecart: ca - n("objectif")};
+  return {ca, cv, cm: n("cm"), ecart: ca - n("objectif")};   // couvert moyen saisi par le manager (Cashpad)
 }
 
 function maj(){
@@ -668,7 +676,7 @@ function maj(){
   const c = calculs(), el = $("#calc");
   if (el) el.innerHTML = `<div><b>${eur(c.ca)}</b><span>CA total</span></div>`
     + (champs.some(f => f.id === "objectif") ? `<div><b>${String(v.objectif??"").trim() ? (c.ecart>=0?"✅ ":"❌ ") + signe(c.ecart) + " €" : "—"}</b><span>Écart à l'objectif</span></div>` : "")
-    + `<div><b>${c.cv}</b><span>Couverts</span></div><div><b>${c.cv ? eur(c.cm,2) : "—"}</b><span>Couvert moyen</span></div>`;
+    + `<div><b>${c.cv}</b><span>Couverts</span></div>`;
 }
 
 const photosJointes = () => champs.filter(f => f.type === "photo" && visible(f) && photos[f.id]).map(f => photos[f.id].file);
@@ -791,9 +799,10 @@ function afficherHistorique(){
   const liste = duType.filter(f => (!resto || f.restaurant === resto) && (!du || f.date >= du) && (!au || f.date <= au))
     .sort((a,b) => (b.date + b.horodatage).localeCompare(a.date + a.horodatage));
   const ca = liste.reduce((s,f) => s + (+f.ca_total||0), 0), cv = liste.reduce((s,f) => s + (+f.couverts||0), 0);
+  const cms = liste.map(f => +f.couvert_moyen).filter(x => x > 0);
   const avecObj = liste.filter(f => String(f.ecart_objectif ?? "") !== ""), atteint = avecObj.filter(f => +f.ecart_objectif >= 0).length;
   $("#h-kpis").innerHTML = `<div><b>${liste.length}</b><span>Envois reçus</span></div><div><b>${eur(ca)}</b><span>CA cumulé</span></div>`
-    + `<div><b>${cv ? eur(ca/cv,2) : "—"}</b><span>Couvert moyen</span></div><div><b>${avecObj.length ? Math.round(atteint/avecObj.length*100) + " %" : "—"}</b><span>Jours objectif atteint</span></div>`;
+    + `<div><b>${cms.length ? eur(cms.reduce((x,y) => x+y, 0)/cms.length, 2) : "—"}</b><span>Couvert moyen (moyenne)</span></div><div><b>${avecObj.length ? Math.round(atteint/avecObj.length*100) + " %" : "—"}</b><span>Jours objectif atteint</span></div>`;
   // Envois manquants : pour chaque jour de la période, les restaurants (filtrés) qui n'ont rien envoyé de ce type
   const restos = resto ? [resto] : [...new Set(historique.map(f => f.restaurant))];
   const jours = []; if (du && au) for (let d = new Date(du+"T12:00"); iso(d) <= au && jours.length < 62; d.setDate(d.getDate()+1)) jours.push(iso(d));
