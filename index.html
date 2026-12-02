@@ -250,7 +250,8 @@ const CONFIG = {
   ],
 
   envois: {
-    start: {titre:"Let's start", emoji:"🚀", resume:"À l'ouverture : 3 photos", message: msgStart, sections:[
+    /* ensemble:true = le message part avec les photos, en un seul envoi (texte en légende) */
+    start: {titre:"Let's start", emoji:"🚀", resume:"À l'ouverture : 3 photos", message: msgStart, ensemble:true, sections:[
       {titre:"📸 Photos", champs:[
         {id:"ph_match", label:"Feuille de match", type:"photo"},
         {id:"ph_ardoise", label:"Ardoise plat du jour", type:"photo"},
@@ -664,19 +665,26 @@ $("#valider").addEventListener("click", () => {
   $("#apercu").textContent = msg;
   $("#wa").href = "https://wa.me/?text=" + encodeURIComponent(msg);
   const ph = photosJointes();
+  const ensemble = envoi().ensemble && ph.length && partageFichiers(ph);
+  $("#wa").hidden = !!ensemble;
   $("#envoyer-photo").hidden = !ph.length;
-  $("#envoyer-photo").textContent = ph.length > 1 ? `Envoyer les ${ph.length} photos` : "Envoyer la photo";
+  $("#envoyer-photo").textContent = ensemble ? `Envoyer sur WhatsApp (message + ${ph.length} photo${ph.length>1?"s":""})`
+    : ph.length > 1 ? `Envoyer les ${ph.length} photos` : "Envoyer la photo";
   $("#rappel").hidden = !ph.length;
-  $("#rappel").textContent = `📸 Envoie d'abord le message, puis ${ph.length > 1 ? "les photos" : "la photo"} dans le même groupe.`;
+  $("#rappel").textContent = ensemble ? "📲 Choisis WhatsApp puis le groupe : le message part avec les photos. S'il n'apparaît pas sous les photos, appuie sur « Copier le message » et colle-le."
+    : `📸 Envoie d'abord le message, puis ${ph.length > 1 ? "les photos" : "la photo"} dans le même groupe.`;
   $("#modal").classList.add("open");
   enregistrer(msg);
 });
 
+function partageFichiers(files){ try { return !!(navigator.canShare && navigator.canShare({files})); } catch(e) { return false; } }
 $("#envoyer-photo").addEventListener("click", async () => {
   const files = photosJointes();
+  const donnees = envoi().ensemble ? {files, text: $("#apercu").textContent} : {files};
   try {
-    if (navigator.canShare && navigator.canShare({files})) { await navigator.share({files}); return; }
+    if (partageFichiers(files)) { await navigator.share(donnees); return; }
   } catch(e) { if (e.name === "AbortError") return; }
+  $("#wa").hidden = false;
   $("#rappel").textContent = "Ton téléphone ne permet pas l'envoi direct : dans WhatsApp, joins les photos depuis ta galerie.";
 });
 
