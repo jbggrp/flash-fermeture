@@ -700,6 +700,20 @@ $("#valider").addEventListener("click", () => {
   enregistrer(msg);
 });
 
+// Android : le lien wa.me échoue souvent (message long, appli installée sur l'écran d'accueil).
+// On passe par le menu de partage du téléphone, sinon on ouvre WhatsApp directement.
+const ANDROID = /Android/i.test(navigator.userAgent);
+$("#wa").addEventListener("click", async e => {
+  if (!ANDROID) return;
+  e.preventDefault();
+  const msg = $("#apercu").textContent;
+  if (navigator.share) {
+    try { await navigator.share({text: msg}); return; }
+    catch(err) { if (err.name === "AbortError") return; }
+  }
+  location.href = "whatsapp://send?text=" + encodeURIComponent(msg);
+});
+
 function partageFichiers(files){ try { return !!(navigator.canShare && navigator.canShare({files})); } catch(e) { return false; } }
 $("#envoyer-photo").addEventListener("click", async () => {
   const files = photosJointes();
