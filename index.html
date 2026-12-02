@@ -42,6 +42,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 textarea{min-height:84px;resize:vertical}
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;height:48px;max-width:100%;text-align:left}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[readonly]{background:#eef4f0!important;border-color:#cfe6d8!important;font-weight:700;color:var(--ink)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);background:#fff}
 .done input,.done textarea{background:#fff;border-color:#cfe6d8}
 .u{position:relative}.u input{padding-right:42px}
@@ -210,24 +211,7 @@ body.connexion .bar,body.accueil .bar{display:none}
 const CONFIG = {
   /* Adresse du script Google (Déployer > Application Web > URL). Vide = pas d'historique. */
   urlScript: "https://script.google.com/macros/s/AKfycbx-yDm6S8iKo4OuMTIEJ0Z9W-LdEjSEbvphQORXYPnu8N2_HruP92tSlvK_9dIdnHjZ/exec",
-  /* Codes d'accès : chaque code ouvre l'appli sur un seul restaurant ("*" = siège, tous les restaurants).
-     Les codes ne sont pas écrits en clair : seule leur empreinte est ici. Pour changer un code, demander à Claude. */
-  codes: {
-    "6218c7e334e364c952493c9fbbdc15c22c2ac4c930d9b9033ac42b185f7f38d8": "Les Romantiques",
-    "24f1901ca7f76ac8ba3ebbfcca6e97c3aa88d8fdfd4a7140a4c8ed032485aac8": "Maison Saint-Honoré",
-    "cc9891bdeb82a51fa6a5bc0e09acf3c245adaa453c0611eab9e5fe434f0a6647": "Les Turbines",
-    "c8b776fdd8b851523e25ec9de8ca54d859493b3fa32b1d67c14dd6390d842571": "La Java",
-    "d9a9a02a6533ed1bae7b451294aaccc430282e57021548315a3a21dabccf6d28": "Féria Café",
-    "b7a7ba3bb9684bb6816335eab114e9a30a1e99644fbea94bd4a59733126934a4": "Le Marguerite",
-    "a9f16922c9b0e7a60c83be7fe7d2112b6e3e24cac1321689eac71d3383eb8117": "La Casa di Alfio",
-    "5dabe6b39f288d61d7bc77f100af27a42a64d2031793c5bb55a2db25ace3c063": "Le Soleil d'Or",
-    "d9a6aff7c5f03896a7667adb2d31ac395c1bd9b1996f306f54ce5a9a1821558c": "Café Ribe",
-    "255ec53c64e4c74092a7c8d6529244f9b49ac015f727a0d015e1b010d6bc70e5": "Les Parisiennes",
-    "43671d4b557ae198abe57a20460da36bd55e5f3e92e1199077bf1c4186c9fa1c": "L'Apostrophe",
-    "ce2041dec9ed3ce6759db337a43bb7f32e22702e99b96f89717d100befa688c9": "Le Grand Bleu",
-    "c98b78e6c78f070c25d76cdeee3f020c8297b48cdd30fb51367688939a199d9f": "Chez Lulu",
-    "1633d7402c4de33d0fbffbd22f7e8414821c950cf48c98fc72539b9486dbce48": "*"
-  },
+  /* Codes d'accès : vérifiés par le script Google (onglet du script « CODES_RESTO »), plus rien ici. */
   restaurants: [
     {nom:"Les Romantiques", couleur:"#1B3022"},
     {nom:"Maison Saint-Honoré", couleur:"#212221"},
@@ -284,7 +268,7 @@ const CONFIG = {
         {id:"ca_soir", label:"CA soir", type:"nombre", unite:"€", demi:true},
         {id:"objectif", label:"Objectif CA du jour", type:"nombre", unite:"€"},
         {id:"obj_pourquoi", label:"Pourquoi l'objectif n'est pas atteint", type:"zone", max:250, placeholder:"Météo, groupe annulé, manque de personnel…",
-          si: v => String(v.objectif ?? "").trim() !== "" && (+v.ca_midi || 0) + (+v.ca_soir || 0) < +v.objectif},
+          si: v => ["objectif","ca_midi","ca_soir"].every(k => String(v[k] ?? "").trim() !== "") && (+v.ca_midi || 0) + (+v.ca_soir || 0) < +v.objectif},
         {id:"ms", label:"Masse salariale", type:"nombre", unite:"%", max:100, demi:true},
         {id:"obj_ms", label:"Objectif MS", type:"nombre", unite:"%", max:100, demi:true},
         {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
@@ -447,8 +431,30 @@ try {
 
 let session = null;   // {h, resto} : restaurant ouvert par le code
 try { session = JSON.parse(localStorage.getItem("flash-jbg-session")); } catch(e) {}
-if (!session || CONFIG.codes[session.h] !== session.resto) session = null;
+if (!session || !session.c || !session.resto) session = null;   // {c: code, resto}
 const verrouille = () => session && session.resto !== "*";
+
+/* ---------- Objectifs du jour (onglet « Objectifs » du Google Sheet, via le script) ---------- */
+let objectifs = null;   // {restaurant: {ms, jours:{"2026-12-01": 4021, …}}}
+try { objectifs = JSON.parse(localStorage.getItem("flash-jbg-objectifs")); } catch(e) {}
+async function chargerObjectifs(){
+  if (!session || !CONFIG.urlScript) return;
+  try {
+    const r = await fetch(CONFIG.urlScript + "?objectifs=" + encodeURIComponent(session.c)).then(r => r.json());
+    if (!r.ok) return;
+    objectifs = r.objectifs;
+    try { localStorage.setItem("flash-jbg-objectifs", JSON.stringify(objectifs)); } catch(e) {}
+    if (type === "fermeture") rendu();
+  } catch(e) {}
+}
+function objectifDuJour(){ const o = objectifs && objectifs[v.restaurant], ca = o && o.jours[v.date]; return ca ? {ca, ms:o.ms} : null; }
+function appliquerObjectif(){
+  if (type !== "fermeture") return;
+  const o = objectifDuJour();
+  if (o){ v.objectif = String(o.ca); v.obj_ms = String(o.ms); v.objAuto = true; }
+  else if (v.objAuto){ v.objectif = ""; v.obj_ms = ""; v.objAuto = false; }   // pas d'objectif prévu ce jour-là : à saisir
+}
+const fixe = id => type === "fermeture" && (id === "objectif" || id === "obj_ms") && !!objectifDuJour();
 const envoi = () => CONFIG.envois[type];
 
 function dateParDefaut(){
@@ -464,10 +470,6 @@ function enTete(sur, titre, sub, retour){
   $("#retour").hidden = !retour;
 }
 
-async function empreinte(code){
-  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("jbg-flash|" + code.trim().toUpperCase()));
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,"0")).join("");
-}
 
 /* ---------- Écran 1 : code du restaurant ---------- */
 function ecranConnexion(msg){
@@ -484,15 +486,17 @@ function ecranConnexion(msg){
   $("#form-login").addEventListener("submit", async e => {
     e.preventDefault();
     const code = $("#code-resto").value; if (!code.trim()) return;
-    let h = ""; try { h = await empreinte(code); } catch(err) { return ecranConnexion("Ce navigateur ne permet pas la connexion. Ouvre le lien dans Safari ou Chrome."); }
-    const r = CONFIG.codes[h];
-    if (!r) return ecranConnexion("Code incorrect.");
-    session = {h, resto: r};
+    $("#form-login button").disabled = true; $("#form-login button").textContent = "Vérification…";
+    let r = null;
+    try { r = await fetch(CONFIG.urlScript + "?connexion=" + encodeURIComponent(code.trim().toUpperCase())).then(x => x.json()); }
+    catch(err) { return ecranConnexion("Pas de connexion internet. Réessaie dans un instant."); }
+    if (!r || !r.ok) return ecranConnexion("Code incorrect.");
+    session = {c: code.trim().toUpperCase(), resto: r.restaurant};
     try { localStorage.setItem("flash-jbg-session", JSON.stringify(session)); } catch(err) {}
-    accueil();
+    accueil(); chargerObjectifs();
   });
 }
-function deconnecter(){ session = null; try { localStorage.removeItem("flash-jbg-session"); } catch(e) {} type = null; ecranConnexion(); }
+function deconnecter(){ session = null; objectifs = null; try { localStorage.removeItem("flash-jbg-objectifs"); } catch(e) {} try { localStorage.removeItem("flash-jbg-session"); } catch(e) {} type = null; ecranConnexion(); }
 
 /* ---------- Écran 2 : choix de l'envoi ---------- */
 function accueil(){
@@ -535,6 +539,7 @@ function rendu(){
   if (!session) return ecranConnexion();
   if (!type) return accueil();
   document.body.className = "formulaire";
+  appliquerObjectif();
   const y = scrollY;
   sections = [{titre:"🍽️ Infos", champs: CONFIG.infos}, ...envoi().sections.map(s => s.ventes ? {...s, champs: champsVentes(v.restaurant)} : s)];
   champs = sections.flatMap(s => s.champs);
@@ -568,16 +573,24 @@ function champ(f){
     html = `<textarea id="${f.id}" data-id="${f.id}" ${f.max?`maxlength="${f.max}"`:""} placeholder="${esc(f.placeholder||"")}">${esc(val)}</textarea>`;
   } else {
     const t = {nombre:`number" inputmode="decimal" step="any`, date:"date", heure:"time"}[f.type] || "text";
-    const inp = `<input id="${f.id}" data-id="${f.id}" type="${t}" placeholder="${esc(f.placeholder||"")}" value="${esc(val)}">`;
+    const inp = `<input id="${f.id}" data-id="${f.id}" type="${t}" placeholder="${esc(f.placeholder||"")}" value="${esc(val)}"${fixe(f.id) ? " readonly" : ""}>`;
     html = f.unite ? `<div class="u">${inp}<span>${esc(f.unite)}</span></div>` : inp;
   }
   const marque = f.optionnel ? `<span class="opt">(facultatif)</span>` : `<span class="req">*</span>`;
-  return `<div class="f${f.demi?" demi":""}${visible(f)?"":" cache"}" id="f-${f.id}"><label class="l" ${f.type==="liste"||f.type==="boutons"?"":`for="${f.id}"`}>${esc(f.label)} ${marque}</label>${html}${f.aide?`<div class="aide">${esc(f.aide)}</div>`:""}<div class="miss">À remplir</div></div>`;
+  return `<div class="f${f.demi?" demi":""}${visible(f)?"":" cache"}" id="f-${f.id}"><label class="l" ${f.type==="liste"||f.type==="boutons"?"":`for="${f.id}"`}>${esc(f.label)} ${marque}</label>${html}${aideDe(f)?`<div class="aide">${esc(aideDe(f))}</div>`:""}<div class="miss">À remplir</div></div>`;
 }
 
+function aideDe(f){
+  if (fixe(f.id)) return "Fixé par le siège pour ce jour";
+  return f.aide;
+}
 function lier(){
   app.querySelectorAll("input[data-id],textarea[data-id]").forEach(el =>
-    el.addEventListener("input", () => { v[el.dataset.id] = el.value; maj(); }));
+    el.addEventListener("input", () => {
+      if (el.readOnly) return;
+      v[el.dataset.id] = el.value;
+      if (el.dataset.id === "date" && type === "fermeture") rendu(); else maj();
+    }));
   app.querySelectorAll("[data-resto]").forEach(b => b.addEventListener("click", () => {
     v.restaurant = b.dataset.resto; choixResto = false; rendu(); }));
   const ch = $("#changer-resto"); if (ch) ch.addEventListener("click", () => { choixResto = true; rendu(); });
@@ -794,7 +807,7 @@ function afficherHistorique(){
     </summary><div class="wa-fond"><div class="bulle"><pre>${esc(f.message)}</pre></div></div></details>`).join("") : `<div class="vide">Aucun envoi sur cette période.</div>`;
 }
 
-rendu();
+rendu(); chargerObjectifs();
 }
 
 function iso(d){ const p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
