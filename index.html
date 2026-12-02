@@ -263,7 +263,7 @@ const CONFIG = {
         {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
         {id:"emp_plats", label:"🥡 Vente à emporter : plats", type:"nombre", demi:true, si: v => ["Les Turbines","La Java"].includes(v.restaurant)},
         {id:"emp_desserts", label:"🥡 Vente à emporter : desserts", type:"nombre", demi:true, si: v => ["Les Turbines","La Java"].includes(v.restaurant)},
-        {id:"comm16", label:"Commentaire", type:"zone", max:300, placeholder:"Comment s'est passé le midi"}
+        {id:"comm16", label:"Commentaire", type:"zone", max:300, optionnel:true, placeholder:"Comment s'est passé le midi"}
       ]}
     ]},
 
@@ -374,7 +374,7 @@ function msg16(v, c){
     `🥄 Couvert moyen : ${eur(v.cm, 2)}`,
     `🚎 Groupes : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
     ...(["Les Turbines","La Java"].includes(v.restaurant) ? [`🥡 Vente à emporter : ${v.emp_plats} plats / ${v.emp_desserts} desserts`] : []),
-    `💬 Commentaire : ${v.comm16}`
+    ...(String(v.comm16 || "").trim() ? [`💬 Commentaire : ${v.comm16}`] : [])
   ].join("\n");
 }
 function msgFermeture(v, c){
