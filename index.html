@@ -252,7 +252,7 @@ const CONFIG = {
 
     midi: {titre:"Avant midi", emoji:"☀️", resume:"CA de 7h à 12h + ardoise du jour", message: msgMidi, photosAvant:true, sections:[
       {titre:"💰 Chiffres", champs:[
-        {id:"ca_matin", label:"CA de 7h à 12h", type:"nombre", unite:"€"}
+        {id:"ca_matin", label:"CA de 7h à 12h TTC", type:"nombre", unite:"€"}
       ]},
       {titre:"📸 Photo", champs:[
         {id:"ph_ardoise", label:"Ardoise plats du jour", type:"photo"}
@@ -263,9 +263,9 @@ const CONFIG = {
       {titre:"💰 Le midi", calc:true, champs:[
         {id:"ca_midi", label:"CA midi TTC", type:"nombre", unite:"€"},
         {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
-        {id:"ticket", label:"Ticket moyen", type:"nombre", unite:"€", demi:true},
-        {id:"cm", label:"Couvert moyen", type:"nombre", unite:"€", aide:"Celui indiqué dans Cashpad"},
-        {id:"grp_ca", label:"Groupes", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
+        {id:"ticket", label:"Ticket moyen TTC", type:"nombre", unite:"€", demi:true},
+        {id:"cm", label:"Couvert moyen TTC", type:"nombre", unite:"€", aide:"Celui indiqué dans Cashpad"},
+        {id:"grp_ca", label:"Groupes TTC", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
         {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
         {id:"emp_plats", label:"🥡 Vente à emporter : plats", type:"nombre", demi:true, si: v => ["Les Turbines","La Java"].includes(v.restaurant)},
         {id:"emp_desserts", label:"🥡 Vente à emporter : desserts", type:"nombre", demi:true, si: v => ["Les Turbines","La Java"].includes(v.restaurant)},
@@ -275,22 +275,22 @@ const CONFIG = {
 
     fermeture: {titre:"Flash fermeture", emoji:"🔒", resume:"Le récap complet du soir", message: msgFermeture, sections:[
       {titre:"💰 Chiffres", calc:true, champs:[
-        {id:"ca_midi", label:"CA midi", type:"nombre", unite:"€", demi:true},
-        {id:"ca_soir", label:"CA soir", type:"nombre", unite:"€", demi:true},
-        {id:"objectif", label:"Objectif CA du jour", type:"nombre", unite:"€"},
+        {id:"ca_midi", label:"CA midi TTC", type:"nombre", unite:"€", demi:true},
+        {id:"ca_soir", label:"CA soir TTC", type:"nombre", unite:"€", demi:true},
+        {id:"objectif", label:"Objectif CA TTC du jour", type:"nombre", unite:"€"},
         {id:"obj_pourquoi", label:"Pourquoi l'objectif n'est pas atteint", type:"zone", max:250, placeholder:"Météo, groupe annulé, manque de personnel…",
           si: v => ["objectif","ca_midi","ca_soir"].every(k => String(v[k] ?? "").trim() !== "") && (+v.ca_midi || 0) + (+v.ca_soir || 0) < +v.objectif},
-        {id:"ca_cumul", label:"CA cumulé du mois", type:"nombre", unite:"€", demi:true, aide:"Du 1er à aujourd'hui inclus (Cashpad)"},
-        {id:"obj_cumul", label:"Objectif cumulé du mois", type:"nombre", unite:"€", demi:true},
+        {id:"ca_cumul", label:"CA cumulé du mois TTC", type:"nombre", unite:"€", demi:true, aide:"Du 1er à aujourd'hui inclus (Cashpad)"},
+        {id:"obj_cumul", label:"Objectif cumulé du mois TTC", type:"nombre", unite:"€", demi:true},
         {id:"ms", label:"Masse salariale", type:"nombre", unite:"%", max:100, demi:true},
         {id:"obj_ms", label:"Objectif MS", type:"nombre", unite:"%", max:100, demi:true},
         {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
         {id:"cv_soir", label:"Couverts soir", type:"nombre", demi:true},
-        {id:"cm_midi", label:"Couvert moyen midi", type:"nombre", unite:"€", demi:true, aide:"Celui de Cashpad"},
-        {id:"cm_soir", label:"Couvert moyen soir", type:"nombre", unite:"€", demi:true, aide:"Celui de Cashpad"},
-        {id:"ticket_midi", label:"Ticket moyen midi", type:"nombre", unite:"€", demi:true},
-        {id:"ticket_soir", label:"Ticket moyen soir", type:"nombre", unite:"€", demi:true},
-        {id:"grp_ca", label:"Groupes", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
+        {id:"cm_midi", label:"Couvert moyen midi TTC", type:"nombre", unite:"€", demi:true, aide:"Celui de Cashpad"},
+        {id:"cm_soir", label:"Couvert moyen soir TTC", type:"nombre", unite:"€", demi:true, aide:"Celui de Cashpad"},
+        {id:"ticket_midi", label:"Ticket moyen midi TTC", type:"nombre", unite:"€", demi:true},
+        {id:"ticket_soir", label:"Ticket moyen soir TTC", type:"nombre", unite:"€", demi:true},
+        {id:"grp_ca", label:"Groupes TTC", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
         {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
         {id:"gocity", label:"Go City", type:"nombre", aide:"Nombre de clients Go City, 0 si aucun"}
       ]},
@@ -382,16 +382,16 @@ function msgStart(v){
 }
 function msgMidi(v){
   return [...entete(v, "☀️", "Avant midi"), L,
-    `💰 CA de 7h à 12h : ${eur(v.ca_matin)}`,
+    `💰 CA de 7h à 12h TTC : ${eur(v.ca_matin)}`,
     `📸 En photo : ardoise des plats du jour`].join("\n");
 }
 function msg16(v, c){
   return [...entete(v, "🕓", "Flash 16h"), L, `💰 *LE MIDI*`, L,
     `📈 CA midi TTC : ${eur(v.ca_midi)}`,
     `👥 Couverts : ${v.cv_midi}`,
-    `🎫 Ticket moyen : ${eur(v.ticket, 2)}`,
-    `🥄 Couvert moyen : ${eur(v.cm, 2)}`,
-    `🚎 Groupes : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
+    `🎫 Ticket moyen TTC : ${eur(v.ticket, 2)}`,
+    `🥄 Couvert moyen TTC : ${eur(v.cm, 2)}`,
+    `🚎 Groupes TTC : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
     ...(["Les Turbines","La Java"].includes(v.restaurant) ? [`🥡 Vente à emporter : ${v.emp_plats} plats / ${v.emp_desserts} desserts`] : []),
     `💬 Commentaire : ${v.comm16}`
   ].join("\n");
@@ -404,18 +404,18 @@ function msgFermeture(v, c){
     `📆 Date : ${dateLongue(v.date)}`,
     `👤 Manager : ${v.manager}`,
     L, `💰 *CHIFFRES*`, L,
-    `📈 CA total : ${eur(c.ca)} (midi ${eur(v.ca_midi)} / soir ${eur(v.ca_soir)})`,
-    `🎯 Objectif : ${eur(v.objectif)} → ${c.ecart >= 0 ? "✅" : "❌"} (écart ${signe(c.ecart)} €)`,
+    `📈 CA total TTC : ${eur(c.ca)} (midi ${eur(v.ca_midi)} / soir ${eur(v.ca_soir)})`,
+    `🎯 Objectif CA TTC : ${eur(v.objectif)} → ${c.ecart >= 0 ? "✅" : "❌"} (écart ${signe(c.ecart)} €)`,
     ...(c.ecart < 0 ? [`❓ Pourquoi : ${v.obj_pourquoi}`] : []),
-    `📊 Cumul du mois : ${eur(v.ca_cumul)} / objectif ${eur(v.obj_cumul)} → ${c.ecartCumul >= 0 ? "✅" : "❌"} (écart ${signe(c.ecartCumul)} €)`,
+    `📊 CA cumulé du mois TTC : ${eur(v.ca_cumul)} / objectif ${eur(v.obj_cumul)} → ${c.ecartCumul >= 0 ? "✅" : "❌"} (écart ${signe(c.ecartCumul)} €)`,
     `➗Masse Salariale : ${pct(v.ms)}`,
     `🧳 Objectif MS : ${pct(v.obj_ms)}`,
     ``,
     `👥 Couverts : ${c.cv} (midi ${v.cv_midi} / soir ${v.cv_soir})`,
-    `🥄 Couvert moyen : midi ${eur(v.cm_midi, 2)} / soir ${eur(v.cm_soir, 2)}`,
-    `🎫 Ticket moyen : midi ${eur(v.ticket_midi, 2)} / soir ${eur(v.ticket_soir, 2)}`,
+    `🥄 Couvert moyen TTC : midi ${eur(v.cm_midi, 2)} / soir ${eur(v.cm_soir, 2)}`,
+    `🎫 Ticket moyen TTC : midi ${eur(v.ticket_midi, 2)} / soir ${eur(v.ticket_soir, 2)}`,
     ``,
-    `🚎 Groupes : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
+    `🚎 Groupes TTC : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
     `🎟️ Go City : ${v.gocity}`,
     L, `🛒 *VENTES CLÉS*`, L,
     ...ventesDe(v.restaurant).map(it => it.type === "pdj"
@@ -729,9 +729,9 @@ function maj(){
   $("#valider").disabled = reste > 0;
   $("#valider").textContent = `Valider : ${envoi().titre}`;
   const c = calculs(), el = $("#calc");
-  if (el) el.innerHTML = `<div><b>${eur(c.ca)}</b><span>CA total</span></div>`
-    + (champs.some(f => f.id === "objectif") ? `<div><b>${String(v.objectif??"").trim() ? (c.ecart>=0?"✅ ":"❌ ") + signe(c.ecart) + " €" : "—"}</b><span>Écart à l'objectif</span></div>` : "")
-    + (champs.some(f => f.id === "ca_cumul") ? `<div><b>${String(v.ca_cumul??"").trim() && String(v.obj_cumul??"").trim() ? (c.ecartCumul>=0?"✅ ":"❌ ") + signe(c.ecartCumul) + " €" : "—"}</b><span>Écart cumulé du mois</span></div>` : "")
+  if (el) el.innerHTML = `<div><b>${eur(c.ca)}</b><span>CA total TTC</span></div>`
+    + (champs.some(f => f.id === "objectif") ? `<div><b>${String(v.objectif??"").trim() ? (c.ecart>=0?"✅ ":"❌ ") + signe(c.ecart) + " €" : "—"}</b><span>Écart à l'objectif (TTC)</span></div>` : "")
+    + (champs.some(f => f.id === "ca_cumul") ? `<div><b>${String(v.ca_cumul??"").trim() && String(v.obj_cumul??"").trim() ? (c.ecartCumul>=0?"✅ ":"❌ ") + signe(c.ecartCumul) + " €" : "—"}</b><span>Écart cumulé du mois (TTC)</span></div>` : "")
     + `<div><b>${c.cv}</b><span>Couverts</span></div>`;
 }
 
@@ -891,8 +891,8 @@ function afficherHistorique(){
   const ca = liste.reduce((s,f) => s + (+f.ca_total||0), 0), cv = liste.reduce((s,f) => s + (+f.couverts||0), 0);
   const cms = liste.map(f => +f.couvert_moyen).filter(x => x > 0);
   const avecObj = liste.filter(f => String(f.ecart_objectif ?? "") !== ""), atteint = avecObj.filter(f => +f.ecart_objectif >= 0).length;
-  $("#h-kpis").innerHTML = `<div><b>${liste.length}</b><span>Envois reçus</span></div><div><b>${eur(ca)}</b><span>CA cumulé</span></div>`
-    + `<div><b>${cms.length ? eur(cms.reduce((x,y) => x+y, 0)/cms.length, 2) : "—"}</b><span>Couvert moyen (moyenne)</span></div><div><b>${avecObj.length ? Math.round(atteint/avecObj.length*100) + " %" : "—"}</b><span>Jours objectif atteint</span></div>`;
+  $("#h-kpis").innerHTML = `<div><b>${liste.length}</b><span>Envois reçus</span></div><div><b>${eur(ca)}</b><span>CA cumulé TTC</span></div>`
+    + `<div><b>${cms.length ? eur(cms.reduce((x,y) => x+y, 0)/cms.length, 2) : "—"}</b><span>Couvert moyen TTC (moyenne)</span></div><div><b>${avecObj.length ? Math.round(atteint/avecObj.length*100) + " %" : "—"}</b><span>Jours objectif atteint</span></div>`;
   // Envois manquants : pour chaque jour de la période, les restaurants (filtrés) qui n'ont rien envoyé de ce type
   const restos = resto ? [resto] : [...new Set(historique.map(f => f.restaurant))];
   const jours = []; if (du && au) for (let d = new Date(du+"T12:00"); iso(d) <= au && jours.length < 62; d.setDate(d.getDate()+1)) jours.push(iso(d));
