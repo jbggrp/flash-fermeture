@@ -269,7 +269,7 @@ const CONFIG = {
         {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
         {id:"emp_plats", label:"🥡 Vente à emporter : plats", type:"nombre", demi:true, si: v => ["Les Turbines","La Java"].includes(v.restaurant)},
         {id:"emp_desserts", label:"🥡 Vente à emporter : desserts", type:"nombre", demi:true, si: v => ["Les Turbines","La Java"].includes(v.restaurant)},
-        {id:"comm16", label:"Commentaire", type:"zone", max:300, optionnel:true, placeholder:"Comment s'est passé le midi"}
+        {id:"comm16", label:"Commentaire", type:"zone", max:300, placeholder:"Comment s'est passé le midi"}
       ]}
     ]},
 
@@ -280,12 +280,16 @@ const CONFIG = {
         {id:"objectif", label:"Objectif CA du jour", type:"nombre", unite:"€"},
         {id:"obj_pourquoi", label:"Pourquoi l'objectif n'est pas atteint", type:"zone", max:250, placeholder:"Météo, groupe annulé, manque de personnel…",
           si: v => ["objectif","ca_midi","ca_soir"].every(k => String(v[k] ?? "").trim() !== "") && (+v.ca_midi || 0) + (+v.ca_soir || 0) < +v.objectif},
+        {id:"ca_cumul", label:"CA cumulé du mois", type:"nombre", unite:"€", demi:true, aide:"Du 1er à aujourd'hui inclus (Cashpad)"},
+        {id:"obj_cumul", label:"Objectif cumulé du mois", type:"nombre", unite:"€", demi:true},
         {id:"ms", label:"Masse salariale", type:"nombre", unite:"%", max:100, demi:true},
         {id:"obj_ms", label:"Objectif MS", type:"nombre", unite:"%", max:100, demi:true},
         {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
         {id:"cv_soir", label:"Couverts soir", type:"nombre", demi:true},
-        {id:"ticket", label:"Ticket moyen", type:"nombre", unite:"€", demi:true},
-        {id:"cm", label:"Couvert moyen", type:"nombre", unite:"€", demi:true, aide:"Celui de Cashpad"},
+        {id:"cm_midi", label:"Couvert moyen midi", type:"nombre", unite:"€", demi:true, aide:"Celui de Cashpad"},
+        {id:"cm_soir", label:"Couvert moyen soir", type:"nombre", unite:"€", demi:true, aide:"Celui de Cashpad"},
+        {id:"ticket_midi", label:"Ticket moyen midi", type:"nombre", unite:"€", demi:true},
+        {id:"ticket_soir", label:"Ticket moyen soir", type:"nombre", unite:"€", demi:true},
         {id:"grp_ca", label:"Groupes", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
         {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
         {id:"gocity", label:"Go City", type:"nombre", aide:"Nombre de clients Go City, 0 si aucun"}
@@ -297,11 +301,14 @@ const CONFIG = {
         {id:"event", label:"Événement / météo", type:"texte"},
         {id:"ruptures", label:"Ruptures", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quels produits"},
         {id:"reclam", label:"Réclamations", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Que s'est-il passé"},
+        {id:"retour_client", label:"Retour client", type:"zone", max:250, placeholder:"Ce que les clients ont dit (positif ou négatif)"},
         {id:"maint", label:"Maintenance", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quel problème"},
         {id:"g_nb", label:"Nombre d'avis Google", type:"nombre", demi:true},
         {id:"g_note", label:"Note Google ★", type:"nombre", max:5, demi:true},
         {id:"t_nb", label:"Nombre d'avis Trip", type:"nombre", demi:true},
-        {id:"t_note", label:"Note Trip ★", type:"nombre", max:5, demi:true}
+        {id:"t_note", label:"Note Trip ★", type:"nombre", max:5, demi:true},
+        {id:"o_nb", label:"Nombre d'avis OpenTable", type:"nombre", demi:true},
+        {id:"o_note", label:"Note OpenTable ★", type:"nombre", max:5, demi:true}
       ]},
       {titre:"👥 Social", champs:[
         {id:"retards", label:"Retards", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Prénoms des retardataires"},
@@ -309,7 +316,8 @@ const CONFIG = {
         {id:"brief_1", label:"Briefing : point 1", type:"texte"},
         {id:"brief_2", label:"Briefing : point 2", type:"texte"},
         {id:"brief_3", label:"Briefing : point 3", type:"texte"},
-        {id:"brief_focus", label:"Briefing : focus vente", type:"texte"},
+        {id:"focus_theme", label:"Focus vente : thème", type:"texte", demi:true, placeholder:"Ex. cocktail du mois"},
+        {id:"focus_chiffre", label:"Focus vente : chiffre", type:"nombre", demi:true, aide:"Nombre vendus"},
         {id:"nettoyage", label:"Nettoyage du jour", type:"texte", placeholder:"Ce qui a été nettoyé aujourd'hui"}
       ]},
       {titre:"✅ Contrôles", champs:[
@@ -340,6 +348,7 @@ const CONFIG = {
       {id:"desserts", emoji:"🍰", label:"Desserts"},
       {id:"champagne", emoji:"🥂", label:"Champagne"},
       {id:"digestifs", emoji:"🥃", label:"Digestifs"},
+      {id:"vins", emoji:"🍷", label:"Bouteilles de vin"},
       {id:"pdj", emoji:"🥘", label:"Plat du jour", type:"pdj"},
       {id:"phare", emoji:"⭐", label:"Produit phare du resto", type:"texte"}
     ],
@@ -352,7 +361,9 @@ const CONFIG = {
       {id:"digestifs", emoji:"🥃", label:"Digestifs"},
       {id:"tapas", emoji:"🧆", label:"Tapas"},
       {id:"cocktail_xl", emoji:"🍸", label:"Cocktail XL"},
-      {id:"vin_chaud", emoji:"🍷", label:"Vin chaud"}
+      {id:"vin_chaud", emoji:"🍷", label:"Vin chaud"},
+      {id:"vins", emoji:"🍾", label:"Bouteilles de vin"},
+      {id:"pdj", emoji:"🥘", label:"Plat du jour", type:"pdj"}
     ]
   }
 };
@@ -382,7 +393,7 @@ function msg16(v, c){
     `🥄 Couvert moyen : ${eur(v.cm, 2)}`,
     `🚎 Groupes : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
     ...(["Les Turbines","La Java"].includes(v.restaurant) ? [`🥡 Vente à emporter : ${v.emp_plats} plats / ${v.emp_desserts} desserts`] : []),
-    ...(String(v.comm16 || "").trim() ? [`💬 Commentaire : ${v.comm16}`] : [])
+    `💬 Commentaire : ${v.comm16}`
   ].join("\n");
 }
 function msgFermeture(v, c){
@@ -396,12 +407,13 @@ function msgFermeture(v, c){
     `📈 CA total : ${eur(c.ca)} (midi ${eur(v.ca_midi)} / soir ${eur(v.ca_soir)})`,
     `🎯 Objectif : ${eur(v.objectif)} → ${c.ecart >= 0 ? "✅" : "❌"} (écart ${signe(c.ecart)} €)`,
     ...(c.ecart < 0 ? [`❓ Pourquoi : ${v.obj_pourquoi}`] : []),
+    `📊 Cumul du mois : ${eur(v.ca_cumul)} / objectif ${eur(v.obj_cumul)} → ${c.ecartCumul >= 0 ? "✅" : "❌"} (écart ${signe(c.ecartCumul)} €)`,
     `➗Masse Salariale : ${pct(v.ms)}`,
     `🧳 Objectif MS : ${pct(v.obj_ms)}`,
     ``,
     `👥 Couverts : ${c.cv} (midi ${v.cv_midi} / soir ${v.cv_soir})`,
-    `🎫 Ticket moyen : ${eur(v.ticket, 2)}`,
-    `🥄 Couvert moyen : ${eur(v.cm, 2)}`,
+    `🥄 Couvert moyen : midi ${eur(v.cm_midi, 2)} / soir ${eur(v.cm_soir, 2)}`,
+    `🎫 Ticket moyen : midi ${eur(v.ticket_midi, 2)} / soir ${eur(v.ticket_soir, 2)}`,
     ``,
     `🚎 Groupes : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
     `🎟️ Go City : ${v.gocity}`,
@@ -415,13 +427,16 @@ function msgFermeture(v, c){
     `🎡 Événement / météo : ${v.event}`,
     `📦 Ruptures : ${btn(v.ruptures)}`,
     `😡 Réclamations : ${btn(v.reclam)}`,
+    `🗨️ Retour client : ${v.retour_client}`,
     `🔨 Maintenance : ${btn(v.maint)}`,
     `📱 Avis Google : ${v.g_nb} (note ${num(v.g_note)} ★)`,
     `📱 Avis Trip : ${v.t_nb} (note ${num(v.t_note)} ★)`,
+    `📱 Avis OpenTable : ${v.o_nb} (note ${num(v.o_note)} ★)`,
     L, `👥 *SOCIAL*`, L,
     `⏰ Retards : ${btn(v.retards)}`,
     `🚫 Absences : ${btn(v.absences)}`,
-    `🗣️ Briefing : 1) ${v.brief_1} 2) ${v.brief_2} 3) ${v.brief_3} / focus vente ${v.brief_focus}`,
+    `🗣️ Briefing : 1) ${v.brief_1} 2) ${v.brief_2} 3) ${v.brief_3}`,
+    `🎯 Focus vente : ${v.focus_theme} → ${num(v.focus_chiffre)} vendus`,
     `🧽 Nettoyage du jour : ${v.nettoyage}`,
     L, `✅ *CONTRÔLES*`, L,
     `COMBO : ${btn(v.combo)}`,
@@ -463,15 +478,20 @@ async function chargerObjectifs(){
     if (avecObjectif()) rendu();
   } catch(e) {}
 }
-function objectifDuJour(){ const o = objectifs && objectifs[v.restaurant], ca = o && o.jours[v.date]; return ca ? {ca, ms:o.ms} : null; }
+function objectifDuJour(){
+  const o = objectifs && objectifs[v.restaurant], ca = o && o.jours[v.date];
+  if (!ca) return null;
+  const mois = String(v.date).slice(0, 7), cumul = Object.keys(o.jours).filter(d => d.slice(0, 7) === mois && d <= v.date).reduce((s, d) => s + (+o.jours[d] || 0), 0);
+  return {ca, ms:o.ms, cumul};
+}
 const avecObjectif = () => type === "fermeture" || type === "start";
 function appliquerObjectif(){
   if (!avecObjectif()) return;
   const o = objectifDuJour();
-  if (o){ v.objectif = String(o.ca); v.obj_ms = String(o.ms); v.objAuto = true; }
-  else if (v.objAuto){ v.objectif = ""; v.obj_ms = ""; v.objAuto = false; }   // pas d'objectif prévu ce jour-là : à saisir
+  if (o){ v.objectif = String(o.ca); v.obj_ms = String(o.ms); if (type === "fermeture") v.obj_cumul = String(o.cumul); v.objAuto = true; }
+  else if (v.objAuto){ v.objectif = ""; v.obj_ms = ""; v.obj_cumul = ""; v.objAuto = false; }   // pas d'objectif prévu ce jour-là : à saisir
 }
-const fixe = id => avecObjectif() && (id === "objectif" || id === "obj_ms") && !!objectifDuJour();
+const fixe = id => avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour();
 const envoi = () => CONFIG.envois[type];
 
 function dateParDefaut(){
@@ -658,7 +678,9 @@ const compte = f => visible(f) && !f.optionnel;
 
 function calculs(){
   const n = k => +v[k] || 0, ca = n("ca_matin") + n("ca_midi") + n("ca_soir"), cv = n("cv_midi") + n("cv_soir");
-  return {ca, cv, cm: n("cm"), ecart: ca - n("objectif")};   // couvert moyen saisi par le manager (Cashpad)
+  // couvert moyen de la journée (historique siège) : moyenne midi/soir pondérée par les couverts
+  const cm = type === "fermeture" ? (cv ? (n("cm_midi") * n("cv_midi") + n("cm_soir") * n("cv_soir")) / cv : 0) : n("cm");
+  return {ca, cv, cm, ecart: ca - n("objectif"), ecartCumul: n("ca_cumul") - n("obj_cumul")};   // couvert moyen saisi par le manager (Cashpad)
 }
 
 function maj(){
@@ -685,6 +707,7 @@ function maj(){
   const c = calculs(), el = $("#calc");
   if (el) el.innerHTML = `<div><b>${eur(c.ca)}</b><span>CA total</span></div>`
     + (champs.some(f => f.id === "objectif") ? `<div><b>${String(v.objectif??"").trim() ? (c.ecart>=0?"✅ ":"❌ ") + signe(c.ecart) + " €" : "—"}</b><span>Écart à l'objectif</span></div>` : "")
+    + (champs.some(f => f.id === "ca_cumul") ? `<div><b>${String(v.ca_cumul??"").trim() && String(v.obj_cumul??"").trim() ? (c.ecartCumul>=0?"✅ ":"❌ ") + signe(c.ecartCumul) + " €" : "—"}</b><span>Écart cumulé du mois</span></div>` : "")
     + `<div><b>${c.cv}</b><span>Couverts</span></div>`;
 }
 
@@ -796,7 +819,7 @@ $("#copier").addEventListener("click", async () => {
 $("#fermer").addEventListener("click", () => $("#modal").classList.remove("open"));
 $("#nouveau").addEventListener("click", () => {
   const garder = {restaurant:v.restaurant, manager:v.manager};
-  if (avecObjectif()) Object.assign(garder, {objectif:v.objectif, obj_ms:v.obj_ms});
+  if (avecObjectif()) Object.assign(garder, {objectif:v.objectif, obj_ms:v.obj_ms, obj_cumul:v.obj_cumul});
   if (type === "fermeture") garder.phare = v.phare;
   brouillons[type] = garder; sauver();
   Object.keys(photos).forEach(k => { URL.revokeObjectURL(photos[k].url); delete photos[k]; });
