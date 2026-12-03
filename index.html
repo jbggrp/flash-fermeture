@@ -495,7 +495,7 @@ const fixe = id => avecObjectif() && (id === "objectif" || id === "obj_ms" || id
 const envoi = () => CONFIG.envois[type];
 
 function dateParDefaut(){
-  const d = new Date(); if (d.getHours() < 6) d.setDate(d.getDate()-1); // fermeture après minuit = service de la veille
+  const d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate()-1); // avant 4h du matin = service de la veille
   return iso(d);
 }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
@@ -556,7 +556,7 @@ function accueil(){
 function ouvrir(t){
   type = t;
   v = brouillons[t] = brouillons[t] || {};
-  if (!v.date || verrouille()) v.date = dateParDefaut();   // restaurants : date automatique (avant 6h = service de la veille)
+  if (!v.date || verrouille()) v.date = dateParDefaut();   // restaurants : date automatique (avant 4h = service de la veille)
   const autres = Object.values(brouillons);
   if (!v.manager){ const m = autres.find(b => b && b.manager); if (m) v.manager = m.manager; }
   if (verrouille()) v.restaurant = session.resto;
