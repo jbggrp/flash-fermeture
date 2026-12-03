@@ -109,9 +109,11 @@ body.sans-barre .bar{display:none}
 <script src="../lib/jspdf.umd.min.js"></script>
 <script>
 /* =====================================================================
-   CONFIGURATION — les fiches « Objectifs mensuels » des apprentis du siège
-   - communs : les 6 objectifs de toutes les fiches
-   - postes  : titre de la fiche et objectifs métier de chaque poste
+   CONFIGURATION — les fiches mensuelles du bureau (modèles PDF du Drive)
+   - communs         : objectifs communs des fiches APPRENTIS (« Objectifs mensuels »)
+   - communsSalarie  : objectifs communs des fiches SALARIÉS (« Suivi mensuel », évaluées par le directeur d'exploitation)
+   - postes  : titre de la fiche et objectifs métier de chaque poste (salarie: true = fiche salarié)
+     Le code du poste se met dans la colonne « Fiche » de l'onglet Utilisateurs du fichier Bureau
      Dans un objectif, « ___ » = un chiffre fixé par le tuteur (case à remplir)
    ===================================================================== */
 const CONFIG = {
@@ -123,7 +125,15 @@ const CONFIG = {
     ["Fiabilité", "vérifier son travail avant envoi : aucun document rendu avec une erreur de chiffre ou un oubli important."],
     ["Autonomie et initiative", "avancer sur ses missions sans attendre les consignes et proposer au moins une amélioration dans le mois."],
     ["Communication", "faire chaque semaine un point avec le tuteur sur l'avancement, les difficultés et les priorités."],
-    ["Savoir-être avec les équipes", "représenter le siège avec respect et exemplarité auprès des équipes des restaurants."]
+    ["Savoir-être avec les équipes", "représenter le siège avec respect et exemplarité auprès des équipes des restaurants."],
+    ["Amélioration avec l'IA", "utiliser l'IA pour améliorer ou automatiser ses tâches."]
+  ],
+  communsSalarie: [
+    ["Fiabilité", "rendre un travail vérifié, sans erreur de chiffre ni oubli important."],
+    ["Délais", "tenir toutes les échéances fixées dans le mois, sans relance."],
+    ["Communication", "informer le directeur d'exploitation de l'avancement, des difficultés et des priorités, par écrit quand c'est utile."],
+    ["Relation avec les restaurants", "garder une attitude professionnelle et réactive avec les directeurs et les équipes."],
+    ["Autonomie et initiative", "avancer sur ses missions sans attendre les consignes et proposer au moins une amélioration dans le mois."]
   ],
   postes: {
     dirx: {titre: "Directeur(trice) d'exploitation", metier: [
@@ -165,11 +175,56 @@ const CONFIG = {
       ["Organisation des événements", "transmettre aux restaurants toutes les informations des événements confirmés au plus tard 7 jours avant la date."],
       ["Suivi client", "tenir à jour le fichier clients et prospects et recueillir un retour client après chaque événement."],
       ["Visibilité", "proposer au moins une action de communication ou un partenariat dans le mois."]
+    ]},
+    /* ----- Fiches salariés (Suivi mensuel) ----- */
+    "sal-ad": {salarie: true, titre: "Assistante de direction", metier: [
+      ["Paiements et virements", "exécuter à la bonne date et sans erreur les salaires et les factures validées par le contrôle de gestion."],
+      ["Trésorerie des restaurants", "approvisionner à temps les comptes des restaurants et alerter la direction en cas de besoin."],
+      ["Paie", "vérifier les éléments de paie avec le responsable des ressources humaines avant leur envoi."],
+      ["Suivi des caisses", "relever chaque semaine les erreurs et écarts de caisse des restaurants (Cashpad, Sunday) et suivre leur correction avec les directeurs."],
+      ["Contrats et assurances", "tenir à jour et classer les contrats, assurances et autorisations de chaque restaurant, sans échéance oubliée."],
+      ["Assistance de la direction", "organiser agendas et réunions, envoyer le compte rendu du point du lundi et relancer les tâches du siège avant échéance."],
+      ["Administratif des restaurants", "tenir à jour les accès (banque, Cashpad, Sunday) et traiter les demandes des directeurs sous ___ jours."],
+      ["Ouvertures", "préparer à temps l'administratif de chaque ouverture (banque, accès, contrats, assurances, CRT, clés)."]
+    ]},
+    "sal-rh": {salarie: true, titre: "Responsable des ressources humaines", metier: [
+      ["Contrôle des embauches", "vérifier pour chaque embauche le contrat, la DPAE et les documents dans Combo, et relancer les directeurs en cas d'oubli."],
+      ["Entrées et sorties", "traiter attestations, fins de contrat et soldes de tout compte dans les délais légaux."],
+      ["Combo et présence", "faire renseigner absences, congés, arrêts et visites médicales, et obtenir la signature des fiches de présence."],
+      ["Paie", "transmettre au cabinet des variables vérifiées avec l'assistante de direction et contrôler les bulletins."],
+      ["Informations légales", "vérifier toute information à valeur légale avant transmission aux salariés, aux organismes ou au cabinet de paie."],
+      ["Conformité", "tenir à jour affichage, registres, DUERP, mutuelle et formations obligatoires."],
+      ["Recrutement", "pourvoir les postes ouverts sous ___ jours, y compris les équipes des ouvertures, et appliquer le parcours d'intégration."],
+      ["Turnover", "suivre les départs du mois par restaurant, en expliquer les causes et proposer au moins une action de fidélisation."],
+      ["Outils et référentiels", "faire avancer Combo, les fiches de poste, les procédures internes ou le livret d'accueil, et former les managers."],
+      ["Accompagnement des managers", "conseiller les directeurs sur les sujets disciplinaires et sociaux, et suivre chaque situation jusqu'à sa résolution."],
+      ["Tutorat", "faire un point chaque semaine avec l'apprentie et lui confier au moins une tâche en autonomie."]
+    ]},
+    "sal-chef": {salarie: true, titre: "Chef exécutif", metier: [
+      ["Passages en cuisine", "passer au moins ___ fois dans chaque cuisine et faire un retour écrit au chef et au directeur après chaque passage."],
+      ["Régularité", "vérifier le respect des recettes, du dressage et des portions."],
+      ["Hygiène et HACCP", "contrôler les relevés Traqfood (températures, traçabilité) et faire corriger chaque point relevé."],
+      ["Fiches techniques", "tenir à jour dans Yokitup les fiches techniques de chaque plat, avec le responsable achats."],
+      ["Cartes et menus groupe", "faire avancer les évolutions de carte prévues et les menus groupe avec le commercial."],
+      ["Coût matière", "analyser avec le responsable achats les écarts de coût matière et mettre en place une action corrective."],
+      ["Équipes cuisine", "former les équipes aux recettes et aux standards et suivre les recrutements de chefs en cours."],
+      ["Ouvertures", "préparer la carte et former l'équipe cuisine des ouvertures selon le planning."]
+    ]},
+    "sal-com": {salarie: true, titre: "Commercial", metier: [
+      ["Chiffre d'affaires", "signer ___ € de chiffre d'affaires groupes et événements dans le mois."],
+      ["Prospection", "contacter au moins ___ nouveaux clients (entreprises, agences, organisateurs) et suivre les plateformes partenaires."],
+      ["HubSpot", "tenir à jour chaque contact, relance et opportunité."],
+      ["Devis", "répondre à chaque demande sous ___ heures, établir les devis dans Pennylane et les relancer jusqu'à décision."],
+      ["Paiements des groupes", "encaisser tous les acomptes et soldes, sans impayé."],
+      ["Lien avec les restaurants", "saisir chaque événement dans Digichef ou OpenTable avec toutes les informations et recueillir le retour après l'événement."],
+      ["Offre groupe", "tenir à jour les menus groupe avec les chefs et organiser les shootings photo en attendant le marketing."],
+      ["Reims et ouvertures", "faire le point avec la commerciale de Reims et préparer le volet commercial des ouvertures du mois."]
     ]}
   }
 };
 const NOTES = ["Atteint", "Partiel", "Non atteint"];
 const APPRECIATIONS = ["Insuffisant", "À améliorer", "Conforme aux attentes", "Au-delà des attentes"];
+const APPRECIATIONS_SALARIE = ["Non satisfaisant", "À améliorer", "Satisfaisant", "Très satisfaisant"];
 const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
 /* ======================= fin de la configuration ======================= */
 {
@@ -187,9 +242,13 @@ function moisParDefaut(){ const d = new Date(); if (d.getDate() <= 10) d.setMont
 function libelleMois(m){ const [a, n] = m.split("-"); return MOIS[+n - 1] + " " + a; }
 function listeMois(){ const out = [], d = new Date(); d.setDate(1); for (let i = 0; i < 3; i++){ out.push(d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0")); d.setMonth(d.getMonth() - 1); } return out; }
 function poste(p){ return CONFIG.postes[p] || CONFIG.postes.dirx; }
-function titreFiche(p){ return "Apprenti(e) " + poste(p).titre; }
-function objectifs(p){ return [...CONFIG.communs, ...poste(p).metier].map((o,i) => ({n: i+1, titre: o[0], texte: o[1], commun: i < CONFIG.communs.length})); }
-function enTete(sur, titre, sub, retour){ $("#sur").textContent = sur; $("#titre").textContent = titre; $("#sub").textContent = sub || ""; $("#retour").hidden = !retour; }
+const sal = p => !!poste(p).salarie;
+function titreFiche(p){ return (sal(p) ? "" : "Apprenti(e) ") + poste(p).titre; }
+function nomFiche(p){ return sal(p) ? "Suivi mensuel" : "Objectifs mensuels"; }
+function evaluateur(p){ return sal(p) ? "Directeur d'exploitation" : "Tuteur / maître d'apprentissage"; }
+function appreciations(p){ return sal(p) ? APPRECIATIONS_SALARIE : APPRECIATIONS; }
+function objectifs(p){ const c = sal(p) ? CONFIG.communsSalarie : CONFIG.communs; return [...c, ...poste(p).metier].map((o,i) => ({n: i+1, titre: o[0], texte: o[1], commun: i < c.length})); }
+function enTete(sur, titre, sub, retour){ $("#sur").textContent = sur; $("#titre").textContent = titre; $("#sub").textContent = sub || ""; $("#retour").hidden = !retour; if (typeof retour === "string") $("#retour").textContent = retour; }
 function barre(v){ document.body.classList.toggle("sans-barre", !v); }
 function dateFr(s){ if (!s) return ""; const d = new Date(s); return isNaN(d) ? "" : d.toLocaleDateString("fr-FR", {day: "numeric", month: "long"}); }
 
@@ -212,6 +271,8 @@ function accueil(){
       <div class="tuiles"><button type="button" class="tuile" data-p="${esc(session.nom)}"><span><b>${esc(libelleMois(mois))}</b><small>${esc(titreFiche(session.fiche))}</small></span><span class="etat" data-etat="${esc(session.nom)}">…</span></button></div></section>`;
   if (equipe.length) h += `<section class="card"><h2>👥 ${session.siege ? "Toutes les fiches" : "Mon équipe"}</h2><p class="intro">Quand une personne a envoyé sa partie, ouvre sa fiche pour compléter la tienne et créer le PDF.</p>
       <div class="tuiles">${equipe.map(a => `<button type="button" class="tuile" data-p="${esc(a.nom)}"><span><b>${esc(a.nom)}</b><small>${esc(titreFiche(a.fiche))}${a.responsable && session.siege ? " · resp. " + esc(a.responsable) : ""}</small></span><span class="etat" data-etat="${esc(a.nom)}">…</span></button>`).join("")}</div></section>`;
+  if (session.siege) h += `<section class="card"><h2>🗂️ Historique des fiches</h2><p class="intro">Choisis une personne pour voir toutes ses fiches.</p>
+      <div class="tuiles"><button type="button" class="tuile" id="histo"><span><b>Historique par personne</b><small>${equipe.length} personne${equipe.length > 1 ? "s" : ""}</small></span><span class="etat">›</span></button></div></section>`;
   if (!session.fiche && !equipe.length) h += `<section class="card"><p class="intro" style="margin:0">Aucune fiche à remplir pour l'instant.</p></section>`;
   h += `<button type="button" class="lien" id="deco">Se déconnecter</button>`;
   app.innerHTML = h;
@@ -219,11 +280,34 @@ function accueil(){
   app.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
     const n = b.dataset.p; cible = n === session.nom ? {nom: n, fiche: session.fiche} : equipe.find(a => a.nom === n); ouvrirFiche(); }));
   $("#deco").addEventListener("click", deconnecter);
+  if ($("#histo")) $("#histo").addEventListener("click", ecranHisto);
   scrollTo(0, 0);
   appel("etat", {mois}).then(r => {
     if (!r.ok){ if (r.erreur === "code") deconnecter(); return; }
     app.querySelectorAll("[data-etat]").forEach(e => { const [t, c] = etatPour(r.etats[e.dataset.etat] || "", e.dataset.etat === session.nom); e.textContent = t; e.className = "etat " + c; });
   }).catch(() => app.querySelectorAll("[data-etat]").forEach(e => e.textContent = ""));
+}
+
+/* ---------- Historique par personne (compte siège) ---------- */
+function ecranHisto(){
+  ecran = "histo"; barre(false); cible = null;
+  enTete("Flash JBG · Bureau", "Historique", "Choisis une personne", "← Mon dossier");
+  const liste = [...(session.equipe || [])].sort((a, b) => a.nom.localeCompare(b.nom));
+  app.innerHTML = `<section class="card"><h2>👤 Personnes</h2><div class="tuiles">${liste.map(a => `<button type="button" class="tuile" data-hp="${esc(a.nom)}"><span><b>${esc(a.nom)}</b><small>${esc(nomFiche(a.fiche) + " · " + titreFiche(a.fiche))}</small></span><span class="etat">›</span></button>`).join("")}</div></section>`;
+  app.querySelectorAll("[data-hp]").forEach(b => b.addEventListener("click", () => histoPersonne(liste.find(a => a.nom === b.dataset.hp))));
+  scrollTo(0, 0);
+}
+async function histoPersonne(a){
+  ecran = "histo-p"; cible = a;
+  enTete("Historique", a.nom, titreFiche(a.fiche), "← Personnes");
+  app.innerHTML = `<section class="card"><p class="intro" style="margin:0">Chargement…</p></section>`;
+  let r; try { r = await appel("lire", {personne: a.nom, mois: moisParDefaut()}); } catch(e) { app.innerHTML = `<section class="card"><div class="statut ko">Pas de connexion internet. Réessaie.</div></section>`; return; }
+  if (!r.ok){ app.innerHTML = `<section class="card"><div class="statut ko">Erreur : ${esc(r.erreur)}</div></section>`; return; }
+  const h = r.historique || [];
+  app.innerHTML = `<section class="card"><h2>🗂️ Fiches de ${esc(a.nom)}</h2>${h.length ? `<div class="hist">${h.map(x => { const [t] = etatPour(x.statut, false);
+      return `<a href="#" data-hm="${esc(x.mois)}">${esc(libelleMois(x.mois))}<span>${x.statut === "finalisée" ? "Voir / envoyer le PDF ›" : esc(t) + " ›"}</span></a>`; }).join("")}</div>` : `<p class="intro" style="margin:0">Aucune fiche pour l'instant.</p>`}</section>`;
+  app.querySelectorAll("[data-hm]").forEach(l => l.addEventListener("click", e => { e.preventDefault(); mois = l.dataset.hm; ouvrirFiche(); }));
+  scrollTo(0, 0);
 }
 
 /* ---------- Fiche ---------- */
@@ -261,7 +345,7 @@ function blocSignature(qui, label){
 function rendu(){
   const R = resp(), fini = statut === "finalisée", edition = !fini || (R && modif);
   const objs = objectifs(cible.fiche), A = fiche.apprenti, T = fiche.tuteur;
-  T.notes = T.notes || {}; T.valeurs = T.valeurs || {}; A.auto = A.auto || {};
+  T.notes = T.notes || {}; T.valeurs = T.valeurs || {}; A.auto = A.auto || {}; A.autoCom = A.autoCom || {};
   let h = blocMois();
   if (fini) h += `<section class="card"><div class="statut ok">✅ Fiche de ${esc(libelleMois(mois))} terminée : le PDF complet est prêt.</div>
       <div class="stack" style="margin-top:12px"><button type="button" class="btn vert" id="pdf-wa">📤 Envoyer le PDF (WhatsApp…)</button><button type="button" class="btn sec" id="pdf-dl">⬇️ Télécharger le PDF</button></div>
@@ -272,7 +356,8 @@ function rendu(){
     if (statut === "envoyée") h += `<section class="card"><div class="statut ok">✅ Ta partie a été envoyée${A.envoyeLe ? " le " + esc(dateFr(A.envoyeLe)) : ""}. ${esc(session.responsable || "Ton responsable")} va compléter la sienne. Tu peux encore la modifier d'ici là.</div></section>`;
     h += `<section class="card"><h2>📝 Ma partie</h2><p class="intro">Pour chaque objectif, dis comment tu estimes ton mois (facultatif). Ton responsable le verra avant de compléter la fiche.</p>
       ${objs.map(o => `<div class="obj"><p class="t"><b>${o.n}. ${esc(o.titre)}</b> : ${esc(o.texte)}</p>
-        <div class="seg" data-auto="${o.n}">${NOTES.map((x,i) => `<button type="button" data-v="${x}" class="${A.auto[o.n]===x?"on":""} v${i+1}">${x}</button>`).join("")}</div></div>`).join("")}</section>
+        <div class="seg" data-auto="${o.n}">${NOTES.map((x,i) => `<button type="button" data-v="${x}" class="${A.auto[o.n]===x?"on":""} v${i+1}">${x}</button>`).join("")}</div>
+        <input type="text" data-acom="${o.n}" placeholder="Mon commentaire (facultatif)" value="${esc(A.autoCom[o.n])}"></div>`).join("")}</section>
       <section class="card"><h2>💬 Mon bilan</h2>
         <div class="f" id="f-com"><label class="l" for="a-com">Mon commentaire du mois <span class="req">*</span></label><textarea id="a-com" data-a="commentaire" placeholder="Ce que tu retiens du mois, tes réussites, tes difficultés">${esc(A.commentaire)}</textarea></div>
         <div class="f"><label class="l" for="a-bes">Mes besoins d'accompagnement <span class="opt">(facultatif)</span></label><textarea id="a-bes" data-a="besoins" placeholder="Formation, outils, missions que tu aimerais">${esc(A.besoins)}</textarea></div>
@@ -282,12 +367,12 @@ function rendu(){
   if (R && edition){
     const envoye = A.envoyeLe ? `${esc(cible.nom)} a envoyé sa partie le ${esc(dateFr(A.envoyeLe))}.` : `${esc(cible.nom)} n'a pas encore envoyé sa partie : vous pouvez la remplir ensemble pendant le point.`;
     h += `<section class="card"><h2>👤 Le point</h2><p class="intro">${envoye}</p><div class="row2">
-        <div class="f" id="f-tnom"><label class="l" for="t-nom">Responsable <span class="req">*</span></label><input type="text" id="t-nom" data-t="tuteurNom" placeholder="Prénom NOM" value="${esc(T.tuteurNom || session.nom)}"></div>
+        <div class="f" id="f-tnom"><label class="l" for="t-nom">${sal(cible.fiche) ? "Directeur d'exploitation" : "Tuteur"} <span class="req">*</span></label><input type="text" id="t-nom" data-t="tuteurNom" placeholder="Prénom NOM" value="${esc(T.tuteurNom || session.nom)}"></div>
         <div class="f" id="f-tdate"><label class="l" for="t-date">Date du point <span class="req">*</span></label><input type="date" id="t-date" data-t="datePoint" value="${esc(T.datePoint || iso(new Date()))}"></div></div></section>`;
     const sec = (titre, liste) => `<section class="card"><h2>${titre}<span class="cpt" data-cpt="${titre}"></span></h2>${liste.map(o => {
         const n = T.notes[o.n] || {}, a = A.auto[o.n], trous = (o.texte.match(/___/g) || []).length;
         return `<div class="obj" id="o-${o.n}"><p class="t"><b>${o.n}. ${esc(o.titre)}</b> : ${esc(o.texte)}</p>
-          ${a ? `<p class="auto">Auto-évaluation de ${esc(cible.nom)} : <b>${esc(a)}</b></p>` : ""}
+          ${a || A.autoCom[o.n] ? `<p class="auto">Auto-évaluation de ${esc(cible.nom)} : <b>${esc(a || "—")}</b>${A.autoCom[o.n] ? " · « " + esc(A.autoCom[o.n]) + " »" : ""}</p>` : ""}
           ${trous ? `<div class="val">Chiffre fixé : ${Array.from({length: trous}, (_, k) => `<input type="number" inputmode="decimal" data-val="${o.n}-${k}" value="${esc((T.valeurs[o.n] || [])[k])}">`).join("")}</div>` : ""}
           <div class="seg" data-note="${o.n}">${NOTES.map((x,i) => `<button type="button" data-v="${x}" class="${n.r===x?"on":""} v${i+1}">${x}</button>`).join("")}</div>
           <input type="text" data-com="${o.n}" placeholder="${n.r && n.r !== "Atteint" ? "Commentaire (obligatoire)" : "Commentaire (facultatif)"}" value="${esc(n.c)}"></div>`; }).join("")}</section>`;
@@ -298,11 +383,11 @@ function rendu(){
       ${zone("t-bes","besoins","Besoins d'accompagnement (formation, outils, missions à confier)",false)}
       <div class="f" id="f-acom"><label class="l" for="t-acom">Commentaire de ${esc(cible.nom)} <span class="req">*</span></label><textarea id="t-acom" data-ap="commentaire" placeholder="Écrit par la personne avant le point, ou pendant le point">${esc(A.commentaire)}</textarea></div>
       ${A.besoins ? `<div class="f"><label class="l">Besoins exprimés par ${esc(cible.nom)}</label><div class="lu">${esc(A.besoins)}</div></div>` : ""}
-      <div class="f" id="f-appr"><label class="l">Appréciation globale <span class="req">*</span></label><div class="seg app4" data-appr="1">${APPRECIATIONS.map((x,i) => `<button type="button" data-v="${x}" class="${T.appreciation===x?"on":""} ${["v3","v2","v1","v1"][i]}">${x}</button>`).join("")}</div></div>
+      <div class="f" id="f-appr"><label class="l">Appréciation globale <span class="req">*</span></label><div class="seg app4" data-appr="1">${appreciations(cible.fiche).map((x,i) => `<button type="button" data-v="${x}" class="${T.appreciation===x?"on":""} ${["v3","v2","v1","v1"][i]}">${x}</button>`).join("")}</div></div>
     </section>
     <section class="card"><h2>✍️ Signatures</h2>
       ${blocSignature("apprenti", "Signature de " + esc(cible.nom))}
-      ${blocSignature("tuteur", "Signature du responsable")}
+      ${blocSignature("tuteur", sal(cible.fiche) ? "Signature du directeur d'exploitation" : "Signature du tuteur")}
     </section>`;
   }
   h += blocHistorique();
@@ -318,6 +403,7 @@ function lier(){
     s.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); f(s, b.dataset.v); maj();
   }));
   seg("[data-auto]", (s, v) => fiche.apprenti.auto[s.dataset.auto] = v);
+  app.querySelectorAll("[data-acom]").forEach(el => el.addEventListener("input", () => { fiche.apprenti.autoCom[el.dataset.acom] = el.value; maj(); }));
   seg("[data-note]", (s, v) => { const n = s.dataset.note; fiche.tuteur.notes[n] = {...(fiche.tuteur.notes[n]||{}), r: v};
     const c = app.querySelector(`[data-com="${n}"]`); c.placeholder = v !== "Atteint" ? "Commentaire (obligatoire)" : "Commentaire (facultatif)"; if (v !== "Atteint") c.focus(); });
   seg("[data-appr]", (s, v) => fiche.tuteur.appreciation = v);
@@ -421,7 +507,7 @@ $("#valider").addEventListener("click", async () => {
     afficherStatut(""); rendu(); scrollTo(0, 0);
   } catch(e) { afficherStatut("⚠️ Pas enregistré (" + (e.message || "connexion") + "). Réessaie.", "ko"); b.disabled = false; }
 });
-$("#retour").addEventListener("click", accueil);
+$("#retour").addEventListener("click", () => ecran === "histo-p" ? ecranHisto() : accueil());
 
 /* ---------- PDF : envoi WhatsApp / téléchargement ---------- */
 function nomFichier(){ return ("Fiche " + cible.nom + " " + libelleMois(mois)).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 _-]/g, "").trim().replace(/\s+/g, "_") + ".pdf"; }
@@ -444,20 +530,21 @@ function creerPdf(){
   const nettoie = s => String(s ?? "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/ | /g, " ");
   let y = 0;
   const pied = () => { const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++){ doc.setPage(i); doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(120);
-    doc.text(nettoie(`Groupe JBG — Fiche mensuelle ${titre} — Page ${i} / ${n}`), W/2, 290, {align: "center"}); } };
+    doc.text(nettoie(`Groupe JBG — ${nomFiche(cible.fiche)} ${titre} — Page ${i} / ${n}`), W/2, 290, {align: "center"}); } };
   const place = h => { if (y + h > 280){ doc.addPage(); y = 18; } };
   const texte = (t, taille, gras, couleur, ind) => { doc.setFont("helvetica", gras ? "bold" : "normal"); doc.setFontSize(taille); doc.setTextColor(...(couleur || [23,24,26]));
     const l = doc.splitTextToSize(nettoie(t), L - (ind||0)); const h = l.length * taille * 0.42; place(h); doc.text(l, M + (ind||0), y + taille*0.35); y += h; };
   const case_ = (x, yy, coche) => { doc.setDrawColor(90); doc.setLineWidth(0.3); doc.rect(x, yy - 3, 3.4, 3.4); if (coche){ doc.setLineWidth(0.6); doc.line(x+0.6, yy-2.4, x+2.8, yy-0.2); doc.line(x+2.8, yy-2.4, x+0.6, yy-0.2); } };
   doc.setFillColor(29,43,58); doc.rect(0, 0, W, 30, "F");
   doc.setTextColor(255); doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.text("GROUPE JBG — BUREAU", M, 10);
-  doc.setFontSize(17); doc.text("Fiche de suivi mensuel", M, 19); doc.setFont("helvetica","normal"); doc.setFontSize(11); doc.text(nettoie(titre), M, 25.5);
+  doc.setFontSize(17); doc.text(nomFiche(cible.fiche), M, 19); doc.setFont("helvetica","normal"); doc.setFontSize(11); doc.text(nettoie(titre), M, 25.5);
   y = 38;
   const info = (lab, val, x, yy) => { doc.setFontSize(9.5); doc.setTextColor(110); doc.setFont("helvetica","normal"); doc.text(lab, x, yy); doc.setTextColor(23); doc.setFont("helvetica","bold"); doc.text(nettoie(val), x, yy + 5); };
-  info("Nom et prénom", cible.nom, M, y); info("Responsable / maître d'apprentissage", T.tuteurNom || "", M + L/2, y);
+  info("Nom et prénom", cible.nom, M, y); info(evaluateur(cible.fiche), T.tuteurNom || "", M + L/2, y);
   info("Mois", libelleMois(mois), M, y + 12); info("Date du point", T.datePoint ? new Date(T.datePoint + "T12:00").toLocaleDateString("fr-FR") : "", M + L/2, y + 12);
   y += 24;
-  texte("La personne remplit sa partie (auto-évaluation et commentaire), puis le responsable fait le point sur chaque objectif : Atteint, Partiel ou Non atteint, avec un commentaire si besoin.", 9, false, [110,110,110]);
+  texte(sal(cible.fiche) ? "Avant le point, le salarié s'auto-évalue sur chaque objectif et écrit son commentaire. Pendant le point, le directeur d'exploitation complète sa partie, puis les deux remplissent ensemble le bilan du mois."
+    : "Avant le point de fin de mois, l'apprenti(e) s'auto-évalue sur chaque objectif ; pendant le point, le tuteur complète sa partie. Les chiffres sont fixés par le tuteur en début de mois.", 9, false, [110,110,110]);
   y += 3;
   const objs = objectifs(cible.fiche);
   [["Objectifs communs", objs.filter(o => o.commun)], ["Objectifs métier", objs.filter(o => !o.commun)]].forEach(([titreS, liste]) => {
@@ -470,8 +557,10 @@ function creerPdf(){
       place(lignes.length * 4.3 + 14 + (n.c ? 5 : 0) + (a ? 4.5 : 0));
       doc.setTextColor(23); doc.setFont("helvetica","bold"); doc.text(nettoie(`${o.n}. ${o.titre}`), M, y + 3.6); y += 5;
       doc.setFont("helvetica","normal"); doc.setTextColor(60); doc.text(lignes, M + 5, y + 3.6); y += lignes.length * 4.3 + 1.5; doc.setTextColor(23);
-      if (a){ doc.setFontSize(9); doc.setTextColor(110); doc.text(nettoie("Auto-évaluation : " + a), M + 5, y + 3); y += 4.5; doc.setTextColor(23); }
-      let x = M; doc.setFont("helvetica","normal"); doc.setFontSize(9.5);
+      const ac = (A.autoCom || {})[o.n];
+      if (a || ac){ doc.setFontSize(9); doc.setTextColor(110); const l2 = doc.splitTextToSize(nettoie((sal(cible.fiche) ? "Salarié : " : "Apprenti : ") + (a || "—") + (ac ? " — " + ac : "")), L - 5); place(l2.length * 4); doc.text(l2, M + 5, y + 3); y += l2.length * 4 + 0.5; doc.setTextColor(23); doc.setFontSize(9.5); }
+      let x = M + 5; doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
+      const qui = sal(cible.fiche) ? "Directeur :" : "Tuteur :"; doc.text(qui, x, y + 3.2); x += doc.getTextWidth(qui) + 3; doc.setFont("helvetica","normal");
       NOTES.forEach(v => { case_(x, y + 3.4, n.r === v); doc.text(v, x + 5, y + 3.2); x += doc.getTextWidth(v) + 12; });
       if (n.c){ const c = doc.splitTextToSize(nettoie("Commentaire : " + n.c), L - (x - M)); doc.setTextColor(70); doc.text(c, x, y + 3.2); y += Math.max(0, (c.length - 1) * 4); doc.setTextColor(23); }
       y += 7;
@@ -483,10 +572,10 @@ function creerPdf(){
     .forEach(([lab, val]) => { place(12); texte(lab, 10, true); texte(val || "—", 10, false, [50,50,50]); y += 3; });
   place(12); texte("Appréciation globale", 10, true); y += 1.5;
   let x = M; doc.setFont("helvetica","normal"); doc.setFontSize(9.5);
-  APPRECIATIONS.forEach(v => { case_(x, y + 3.4, T.appreciation === v); doc.text(nettoie(v), x + 5, y + 3.2); x += doc.getTextWidth(nettoie(v)) + 12; });
+  appreciations(cible.fiche).forEach(v => { case_(x, y + 3.4, T.appreciation === v); doc.text(nettoie(v), x + 5, y + 3.2); x += doc.getTextWidth(nettoie(v)) + 12; });
   y += 10;
   place(48);
-  doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text(nettoie("Signature de " + cible.nom), M, y + 4); doc.text("Signature du responsable", M + L/2 + 4, y + 4);
+  doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text(nettoie("Signature de " + cible.nom), M, y + 4); doc.text(sal(cible.fiche) ? "Signature du directeur d'exploitation" : "Signature du tuteur", M + L/2 + 4, y + 4);
   const larg = L/2 - 4, haut = Math.min(larg * 120 / 450, 36);
   [[A.signature, M], [T.signature, M + L/2 + 4]].forEach(([img, xx]) => { doc.setDrawColor(200); doc.setLineWidth(0.3); doc.rect(xx, y + 7, larg, haut);
     if (img) doc.addImage(img, img.startsWith("data:image/png") ? "PNG" : "JPEG", xx + 1, y + 8, larg - 2, haut - 2); });
