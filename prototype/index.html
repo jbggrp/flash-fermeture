@@ -104,6 +104,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);backg
 pre{white-space:pre-wrap;word-break:break-word;margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 .stack{display:grid;gap:8px}
 .statut{font-size:14px;font-weight:600;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--champ)}
+.histo-etat{margin-top:6px;font-weight:500}
+.fiches{display:flex;flex-direction:column;gap:10px}
+.fiche{display:flex;align-items:center;gap:12px;background:var(--champ);border-radius:14px;padding:12px 14px;border-left:6px solid var(--t)}
+.fiche>div{flex:1;min-width:0}.fiche b{display:block;font-size:15px}.fiche small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.fiche button{flex:none;border:0;border-radius:12px;background:var(--c);color:#fff;font-weight:700;padding:10px 12px;cursor:pointer;font-size:14px}
+.filtres{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.filtres button{border:1px solid var(--line,#ddd);background:var(--card);border-radius:999px;padding:7px 12px;font-weight:600;cursor:pointer}
+.filtres button.on{background:var(--c);color:#fff;border-color:var(--c)}
 .statut.ok{background:var(--okf);color:var(--ok)}.statut.ko{background:var(--kof);color:var(--ko)}
 .note{background:#fff5dc;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
 
@@ -342,8 +350,9 @@ const CONFIG = {
     restaurants: ["Les Turbines","La Java","La Casa di Alfio","Café Ribe"],
     infos: [
       {id:"restaurant", label:"Restaurant", type:"liste"},
-      {id:"semaine", label:"Dates", type:"texte", demi:true, aide:"La semaine dont on parle"},
-      {id:"manager", label:"Directeur", type:"texte", placeholder:"Prénom", demi:true}
+      {id:"debut", label:"Du", type:"dateLibre", demi:true},
+      {id:"fin", label:"Au", type:"dateLibre", demi:true},
+      {id:"manager", label:"Directeur", type:"texte", placeholder:"Prénom"}
     ],
     sections: [
       {titre:"🎯 Produit à pousser", champs:[
@@ -637,7 +646,7 @@ function msgAchat(v){
     ...(t(v.commentaire) ? [`💬 ${v.commentaire}`] : [])].join("\n");
 }
 function msgHebdo(v){
-  return `Débrief hebdo – ${v.restaurant} – ${v.semaine} – ${v.manager}`;
+  return `Débrief hebdo – ${v.restaurant} – ${periode(v)} – ${v.manager}`;
 }
 /* ======================= fin de la configuration ======================= */
 
@@ -748,12 +757,60 @@ function accueil(){
   app.innerHTML = `<div class="apps">
       <button type="button" class="appli" id="t-recap"><span class="ic">✏️</span><b>Récapitulatif</b></button>
       ${tuiles.map(t => `<button type="button" class="appli" id="t-${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>`).join("")}
+      ${verrouille() ? "" : `<button type="button" class="appli" id="t-histo-hebdo"><span class="ic">🗂️</span><b>Fiches hebdo</b><small>Historique</small></button>`}
     </div>
     <div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>`;
   $("#t-recap").addEventListener("click", ecranRecaps);
   tuiles.forEach(t => $("#t-" + t).addEventListener("click", () => ouvrir(t)));
   $("#changer-code").addEventListener("click", deconnecter);
+  if ($("#t-histo-hebdo")) $("#t-histo-hebdo").addEventListener("click", () => ecranHistoHebdo());
   scrollTo(0,0);
+}
+
+/* ---------- Historique des fiches « Réunion hebdo » (compte siège) ---------- */
+let fichesHebdo = null, filtreHebdo = "";
+async function ecranHistoHebdo(recharger = true){
+  if (!session) return ecranConnexion();
+  type = null; ecran = "histo-hebdo"; document.body.className = "recaps";
+  document.documentElement.style.setProperty("--c", couleur(""));
+  enTete("🗂️ Fiches hebdo", "Groupe JBG", "Toutes les fiches de réunion hebdo créées", "← Accueil");
+  if (recharger || !fichesHebdo){
+    app.innerHTML = `<section class="card"><div class="statut">⏳ Chargement de l'historique…</div></section>`;
+    try {
+      if (!CONFIG.urlGroupes) throw new Error("script");
+      const r = await fetch(`${CONFIG.urlGroupes}?hebdo=1&code=${encodeURIComponent(session.c)}`).then(r => r.json());
+      if (!r.ok) throw new Error(r.erreur || "refus");
+      fichesHebdo = r.fiches || [];
+    } catch(e) {
+      app.innerHTML = `<section class="card"><div class="statut ko">⚠️ Historique indisponible (${e.message === "code" ? "code refusé" : "connexion ?"}).</div>
+        <button type="button" class="btn sec" id="re-histo">Réessayer</button></section>`;
+      $("#re-histo").addEventListener("click", () => ecranHistoHebdo());
+      return;
+    }
+  }
+  const liste = fichesHebdo.filter(f => !filtreHebdo || f.restaurant === filtreHebdo);
+  const quand = x => { const d = new Date(x); return isNaN(d) ? "" : `créée le ${d.toLocaleDateString("fr-FR", {day:"2-digit", month:"2-digit", year:"numeric"})} à ${d.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}).replace(":", "h")}`; };
+  app.innerHTML = `<section class="card"><h2>Fiches créées <small style="color:var(--mute);font-weight:500">(${liste.length})</small></h2>
+    <div class="filtres">${["", ...CONFIG.hebdo.restaurants].map(r => `<button type="button" data-filtre="${esc(r)}" class="${r === filtreHebdo ? "on" : ""}">${esc(r || "Tous")}</button>`).join("")}</div>
+    <div class="fiches">${liste.length ? liste.map((f, i) => `<div class="fiche" style="--t:${couleur(f.restaurant)}"><div>
+        <b>${esc(f.restaurant)}</b><small>${esc(periode(f.donnees || {}))}</small><small>Directeur : ${esc(f.manager)} · ${esc(quand(f.cree))}</small></div>
+        <button type="button" data-pdf="${i}">📄 PDF</button></div>`).join("") : `<div class="statut">Aucune fiche pour l'instant.</div>`}</div>
+    <div id="histo-statut" class="statut" hidden style="margin-top:12px"></div></section>`;
+  app.querySelectorAll("[data-filtre]").forEach(b => b.addEventListener("click", () => { filtreHebdo = b.dataset.filtre; ecranHistoHebdo(false); }));
+  app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirPdfHisto(liste[+b.dataset.pdf])));
+  scrollTo(0,0);
+}
+async function ouvrirPdfHisto(f){
+  const st = $("#histo-statut"); st.hidden = false; st.className = "statut"; st.textContent = "⏳ Création du PDF…";
+  try {
+    if (!window.jspdf) await chargerScript("lib/jspdf.umd.min.js");
+    if (!window.jspdf.jsPDF.API.autoTable) await chargerScript("lib/jspdf.plugin.autotable.min.js");
+    const d = {...(f.donnees || {}), restaurant: f.restaurant, manager: f.manager};
+    const blob = dessinerHebdo(d, f.cree), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = nomPdf(d); document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    st.className = "statut ok"; st.textContent = "✅ PDF ouvert / téléchargé : " + f.restaurant + ", " + periode(d);
+  } catch(e) { st.className = "statut ko"; st.textContent = "⚠️ Le PDF n'a pas pu être créé. Réessaie."; }
 }
 
 /* ---------- Écran 2 bis : choix du récap ---------- */
@@ -781,7 +838,11 @@ function ouvrir(t){
   if (verrouille()) v.restaurant = session.resto;
   else if (!v.restaurant){ const r = autres.find(b => b && b.restaurant); if (r) v.restaurant = r.restaurant; }
   if (estAppli(t) && v.restaurant && !demandeOuverte(t, v.restaurant)) v.restaurant = "";
-  if (t === "hebdo" && !v.semaine) v.semaine = semaineParDefaut();
+  if (t === "hebdo"){
+    if (!v.debut || !v.fin) Object.assign(v, semaineParDefaut());
+    delete v.semaine;
+    if (!v.fiche) v.fiche = Date.now().toString(36) + Math.random().toString(36).slice(2,7);   // même fiche = même ligne dans l'historique
+  }
   choixResto = !v.restaurant;
   rendu(); scrollTo(0,0);
 }
@@ -848,7 +909,7 @@ function champ(f){
   } else if (f.type === "zone"){
     html = `<textarea id="${f.id}" data-id="${f.id}" ${f.max?`maxlength="${f.max}"`:""} placeholder="${esc(f.placeholder||"")}">${esc(val)}</textarea>`;
   } else {
-    const t = {nombre:`number" inputmode="decimal" step="any`, jour:`date" min="${dateParDefaut()}`, heure:"time", tel:`tel" inputmode="tel" autocomplete="off`, mail:`email" inputmode="email" autocapitalize="off`}[f.type] || "text";
+    const t = {nombre:`number" inputmode="decimal" step="any`, jour:`date" min="${dateParDefaut()}`, dateLibre:"date", heure:"time", tel:`tel" inputmode="tel" autocomplete="off`, mail:`email" inputmode="email" autocapitalize="off`}[f.type] || "text";
     const inp = `<input id="${f.id}" data-id="${f.id}" type="${t}" placeholder="${esc(f.placeholder||"")}" value="${esc(val)}"${fixe(f.id) ? " readonly" : ""}>`;
     html = f.unite ? `<div class="u">${inp}<span>${esc(f.unite)}</span></div>` : inp;
   }
@@ -859,6 +920,7 @@ function champ(f){
 function aideDe(f){
   if (f.type === "jour" && v[f.id] && v[f.id] < dateParDefaut()) return "⚠️ Date déjà passée";
   if (f.type === "tel" && String(v[f.id] ?? "").trim() && !rempli(f)) return "Au moins 10 chiffres";
+  if (f.id === "fin" && v.fin && v.debut && v.fin < v.debut) return "⚠️ La fin est avant le début";
   if (fixe(f.id) && f.id !== "objectif") return type === "start" && f.id === "obj_ms" ? "Fixé par le siège pour le mois" : "Fixé par le siège pour ce jour";
   return f.aide;
 }
@@ -867,7 +929,7 @@ function lier(){
     el.addEventListener("input", () => {
       if (el.readOnly) return;
       v[el.dataset.id] = el.value;
-      if (el.dataset.id === "date" && avecObjectif()) rendu(); else { maj(); majAide(el.dataset.id); }
+      if (el.dataset.id === "date" && avecObjectif()) rendu(); else { maj(); majAide(el.dataset.id); if (el.dataset.id === "debut") majAide("fin"); }
     }));
   app.querySelectorAll("[data-resto]").forEach(b => b.addEventListener("click", () => {
     v.restaurant = b.dataset.resto; choixResto = false; rendu(); }));
@@ -893,7 +955,7 @@ function lier(){
 }
 
 function majAide(id){
-  const f = champs.find(x => x.id === id), el = $("#f-" + id); if (!f || !el || (f.type !== "jour" && f.type !== "tel")) return;
+  const f = champs.find(x => x.id === id), el = $("#f-" + id); if (!f || !el || (f.type !== "jour" && f.type !== "tel" && f.type !== "dateLibre")) return;
   let a = el.querySelector(".aide"); const t = aideDe(f);
   if (!t){ if (a) a.remove(); return; }
   if (!a){ a = document.createElement("div"); a.className = "aide"; el.insertBefore(a, el.querySelector(".miss")); }
@@ -918,6 +980,7 @@ function rempli(f){
   if (f.type === "liste") return !!x && !choixResto;
   if (f.type === "boutons") return !!x?.r && (x.r !== f.detailSi || !!x.d?.trim());
   if (f.type === "jour") return /^\d{4}-\d{2}-\d{2}$/.test(String(x ?? "")) && x >= dateParDefaut();
+  if (f.type === "dateLibre") return /^\d{4}-\d{2}-\d{2}$/.test(String(x ?? "")) && (f.id !== "fin" || !v.debut || x >= v.debut);
   if (f.type === "tel") return String(x ?? "").replace(/\D/g, "").length >= 10;
   if (f.type === "nombre"){
     if (x === undefined || String(x).trim() === "" || isNaN(+x)) return false;
@@ -1138,8 +1201,15 @@ function semaineParDefaut(){
   const d = new Date(dateParDefaut() + "T12:00"), j = (d.getDay() + 6) % 7;
   const debut = new Date(d); debut.setDate(d.getDate() - j - (j <= 1 ? 7 : 0));
   const fin = new Date(debut); fin.setDate(debut.getDate() + 6);
-  const f = x => x.toLocaleDateString("fr-FR", {day:"numeric", month:"long"});
-  return `du ${f(debut)} au ${f(fin)} ${fin.getFullYear()}`;
+  const iso = x => `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`;
+  return {debut: iso(debut), fin: iso(fin)};
+}
+// « du 30 novembre au 6 décembre 2026 » (anciennes fiches : texte libre « semaine »)
+function periode(x){
+  if (!x.debut || !x.fin) return x.semaine || "";
+  const d = new Date(x.debut + "T12:00"), f = new Date(x.fin + "T12:00");
+  const o = {day:"numeric", month:"long"}; if (d.getFullYear() !== f.getFullYear()) o.year = "numeric";
+  return `du ${d.toLocaleDateString("fr-FR", o)} au ${f.toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"})}`;
 }
 function chargerScript(src){
   return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
@@ -1152,7 +1222,7 @@ async function creerPdfHebdo(){
     if (!window.jspdf) await chargerScript("lib/jspdf.umd.min.js");
     if (!window.jspdf.jsPDF.API.autoTable) await chargerScript("lib/jspdf.plugin.autotable.min.js");
     const blob = dessinerHebdo(v);
-    const nom = `Debrief hebdo - ${v.restaurant} - ${v.semaine}.pdf`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "").replace(/[\\/:*?"<>|]/g, "-");
+    const nom = nomPdf(v);
     pdfHebdo = new File([blob], nom, {type: "application/pdf"});
     const a = $("#pdf-telecharger");
     if (a.href && a.href.startsWith("blob:")) URL.revokeObjectURL(a.href);
@@ -1162,13 +1232,35 @@ async function creerPdfHebdo(){
     st.className = "statut ok"; st.textContent = "✅ PDF prêt : partage-le ou télécharge-le pour la réunion.";
   } catch(e) {
     st.className = "statut ko"; st.textContent = "⚠️ Le PDF n'a pas pu être créé (connexion ?). Réessaie.";
+    return;
   }
+  enregistrerHebdo(st);
+}
+function nomPdf(x){
+  return `Debrief hebdo - ${x.restaurant} - ${periode(x)}.pdf`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "").replace(/[\\/:*?"<>|]/g, "-");
+}
+// Garde une copie de la fiche dans l'historique (fichier TEST du Drive), pour que le siège puisse la revoir
+function enregistrerHebdo(st){
+  const ligne = document.createElement("div"); ligne.className = "histo-etat"; ligne.textContent = "⏳ Enregistrement dans l'historique…";
+  st.appendChild(ligne);
+  if (!CONFIG.urlGroupes){ ligne.textContent = "🧪 Simulation : la fiche serait gardée dans l'historique."; return; }
+  const donnees = {...v}; delete donnees.date;
+  fetch(CONFIG.urlGroupes, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify({action:"hebdo", code: session ? session.c : "", restaurant: v.restaurant, manager: v.manager, debut: v.debut, fin: v.fin, fiche: v.fiche, donnees})})
+    .then(r => r.json()).then(r => {
+      if (!r.ok) throw new Error(r.erreur || "refus");
+      ligne.textContent = r.maj ? "🗂️ Fiche mise à jour dans l'historique." : "🗂️ Fiche gardée dans l'historique.";
+    }).catch(e => {
+      ligne.textContent = e.message === "code" ? "⚠️ Code refusé : fiche pas gardée dans l'historique. " : "⚠️ Fiche pas encore gardée dans l'historique (connexion ?). ";
+      const b = document.createElement("button"); b.className = "btn sec"; b.style.marginTop = "8px"; b.textContent = "Réessayer";
+      b.onclick = () => { ligne.remove(); enregistrerHebdo(st); }; ligne.appendChild(b);
+    });
 }
 $("#pdf-partager").addEventListener("click", async () => {
   try { await navigator.share({files:[pdfHebdo], title: pdfHebdo.name}); } catch(e) {}
 });
 
-function dessinerHebdo(v){
+function dessinerHebdo(v, quand){
   const {jsPDF} = window.jspdf, doc = new jsPDF({unit:"mm", format:"a4"});
   const W = 210, M = 11, L = W - 2*M, BAS = 290;
   const hex = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
@@ -1188,7 +1280,7 @@ function dessinerHebdo(v){
   doc.setTextColor(...OR); doc.text(" · " + t(v.restaurant).toUpperCase(), M + 4 + lt, y + 7.6);
   y += 16;
   doc.setTextColor(...ENCRE); doc.setFontSize(9.5);
-  doc.setFont("helvetica", "bold"); doc.text("Dates :", M, y); doc.setFont("helvetica", "normal"); doc.text(t(v.semaine), M + 13, y);
+  doc.setFont("helvetica", "bold"); doc.text("Dates :", M, y); doc.setFont("helvetica", "normal"); doc.text(t(periode(v)), M + 13, y);
   doc.setFont("helvetica", "bold"); doc.text("Directeur :", M + 100, y); doc.setFont("helvetica", "normal"); doc.text(t(v.manager), M + 119, y);
   y += 2; doc.setDrawColor(...OR); doc.setLineWidth(0.5); doc.line(M, y, M + L, y); y += 4.5;
   doc.setFontSize(7.5); doc.setFont("helvetica", "bold"); doc.setTextColor(...OR); doc.text("RÈGLES", M, y);
@@ -1302,7 +1394,7 @@ function dessinerHebdo(v){
     styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: 6.5, valign: "middle"},
     didDrawCell: d => { if (d.section === "body" && d.cell.raw && d.cell.raw.cases){ doc.setDrawColor(...ENCRE); doc.setLineWidth(0.25); doc.rect(d.cell.x + d.cell.width/2 - 1.5, d.cell.y + d.cell.height/2 - 1.5, 3, 3); } }});
   y -= 1; place(3);
-  const maintenant = new Date(), hh = maintenant.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}).replace(":", "h");
+  const maintenant = quand ? new Date(quand) : new Date(), hh = maintenant.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}).replace(":", "h");
   doc.setFontSize(9); doc.setFont("helvetica", "bold"); doc.setTextColor(...ENCRE);
   doc.text(`Récap envoyé le ${maintenant.toLocaleDateString("fr-FR", {day:"2-digit", month:"2-digit"})} à ${hh} par : ${t(v.manager)}`, M, y);
   return doc.output("blob");
