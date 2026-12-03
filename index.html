@@ -33,7 +33,7 @@ main{max-width:640px;margin:-34px auto 0;padding:0 12px 170px;position:relative}
 .cpt.fini{background:var(--okf);color:var(--ok)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;align-items:start}
 .f{grid-column:1/-1}.f.demi{grid-column:auto}.f.cache{display:none}
-label.l{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+label.l,span.l{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
 label.l .req{color:var(--ko);white-space:nowrap}
 .aide{font-size:12.5px;color:var(--mute);margin-top:5px}
 
@@ -114,6 +114,28 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:14px/1.45 system-ui
 .ligne .t{font-weight:700}.ligne .s{font-size:13px;color:var(--mute)}.ligne .m{font-weight:700;white-space:nowrap;text-align:right}
 .ligne .wa-fond{margin:0 10px 10px}
 .vide{color:var(--mute);text-align:center;padding:20px}
+/* Historique siège : écran large, récaps en grille */
+body.mode-siege .hd-in,body.mode-siege main{max-width:1440px}
+.h-haut{display:grid;gap:0 12px}
+@media(min-width:1000px){.h-haut{grid-template-columns:1.3fr 1fr 1fr;align-items:start}}
+.puces{display:flex;flex-wrap:wrap;gap:6px}
+.puce{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font-size:14px;font-weight:600;cursor:pointer;user-select:none}
+.puce input{position:absolute;opacity:0;pointer-events:none}
+.puce .pastille{width:10px;height:10px;box-shadow:0 0 0 1.5px #fff}
+.puce:has(input:checked){background:var(--ink);border-color:var(--ink);color:#fff}
+.puce:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+.puce.tout{border-style:dashed;color:var(--mute)}
+.h-manque-max{max-height:260px;overflow:auto}
+.jour{margin:18px 4px 10px;font-size:17px;font-weight:800}.jour::first-letter{text-transform:uppercase}
+.jour small{font-weight:600;color:var(--mute);font-size:13px;margin-left:6px}
+.recaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+.recap{background:var(--card);border-radius:var(--r);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05)}
+.recap-hd{background:var(--rc);color:#fff;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center}
+.recap-hd b{font-size:16px;line-height:1.25}.recap-hd .m{font-weight:800;white-space:nowrap;text-align:right}
+.recap-hd small{opacity:.85;font-size:12.5px}
+.recap pre{padding:12px 14px;font-size:13px;line-height:1.45}
+.recap.manquant{background:transparent;box-shadow:none;border:1.5px dashed #cfccc5;color:var(--mute);padding:12px 14px;font-size:14px}
+.recap.manquant b{color:var(--ink)}
 body.connexion .bar,body.accueil .bar{display:none}
 .retour{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:99px;padding:0 14px;min-height:36px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:12px}
 .envois{display:grid;gap:10px}
@@ -139,18 +161,20 @@ body.connexion .bar,body.accueil .bar{display:none}
   <div id="app"></div>
   <button class="lien-siege" id="ouvrir-siege" type="button">Accès siège</button>
   <div id="siege">
+    <div class="h-haut">
     <section class="card">
       <h2>Filtres</h2>
       <div class="filtres">
-        <div class="plein"><label class="l" for="h-type">Type d'envoi</label><select id="h-type"></select></div>
-        <div class="plein"><label class="l" for="h-resto">Restaurant</label><select id="h-resto"><option value="">Tous les restaurants</option></select></div>
+        <div class="plein"><span class="l">Récaps à afficher</span><div class="puces" id="h-type"></div></div>
+        <div class="plein"><span class="l">Restaurants</span><div class="puces" id="h-resto"></div></div>
         <div><label class="l" for="h-du">Du</label><input type="date" id="h-du"></div>
         <div><label class="l" for="h-au">Au</label><input type="date" id="h-au"></div>
       </div>
     </section>
-    <section class="card"><h2>Sur la période</h2><div class="kpis" id="h-kpis"></div></section>
-    <section class="card"><h2>Envois manquants</h2><div class="manque" id="h-manque"></div></section>
-    <section class="card"><h2>Détail</h2><div id="h-liste"></div></section>
+    <section class="card"><h2>Sur la période</h2><div class="kpis" id="h-kpis"></div><p class="aide" id="h-kpis-note"></p></section>
+    <section class="card"><h2>Envois manquants</h2><div class="manque h-manque-max" id="h-manque"></div></section>
+    </div>
+    <div id="h-liste"></div>
     <div class="stack">
       <button class="btn sec" id="h-maj" type="button">Actualiser</button>
       <button class="btn sec" id="quitter-siege" type="button">Revenir au formulaire</button>
@@ -850,8 +874,17 @@ $("#nouveau").addEventListener("click", () => {
 /* ---------- Accès siège : historique ---------- */
 let codeSiege = "", historique = [];
 try { codeSiege = localStorage.getItem("flash-jbg-code") || ""; } catch(e) {}
-$("#h-resto").innerHTML += CONFIG.restaurants.map(r => `<option>${esc(r.nom)}</option>`).join("");
-$("#h-type").innerHTML = Object.values(CONFIG.envois).map(e => `<option ${e.titre==="Flash fermeture"?"selected":""}>${esc(e.titre)}</option>`).join("");
+// Filtres à cocher : plusieurs récaps et plusieurs restaurants à la fois
+const puce = (nom, val, coche, extra) => `<label class="puce"><input type="checkbox" name="${nom}" value="${esc(val)}" ${coche ? "checked" : ""}>${extra || ""}${esc(val)}</label>`;
+$("#h-type").innerHTML = Object.values(CONFIG.envois).map(e => puce("h-type", e.titre, e.titre === "Flash fermeture", e.emoji + " ")).join("")
+  + `<button type="button" class="puce tout" data-cible="h-type">Tous</button>`;
+$("#h-resto").innerHTML = CONFIG.restaurants.map(r => puce("h-resto", r.nom, true, `<span class="pastille" style="background:${r.couleur}"></span>`)).join("")
+  + `<button type="button" class="puce tout" data-cible="h-resto">Tout cocher / décocher</button>`;
+document.querySelectorAll(".puce.tout").forEach(b => b.addEventListener("click", () => {
+  const cases = [...document.querySelectorAll(`input[name="${b.dataset.cible}"]`)], tout = cases.every(c => c.checked);
+  cases.forEach(c => c.checked = !tout); afficherHistorique();
+}));
+const coches = nom => [...document.querySelectorAll(`input[name="${nom}"]:checked`)].map(c => c.value);
 $("#ouvrir-siege").addEventListener("click", () => {
   if (!CONFIG.urlScript){ alerteCode("L'historique n'est pas encore branché (urlScript vide dans la configuration)."); $("#modal-code").classList.add("open"); return; }
   if (codeSiege) chargerHistorique(true); else { $("#code-err").hidden = true; $("#modal-code").classList.add("open"); $("#code").focus(); }
@@ -860,7 +893,8 @@ $("#annuler-code").addEventListener("click", () => $("#modal-code").classList.re
 $("#form-code").addEventListener("submit", e => { e.preventDefault(); codeSiege = $("#code").value.trim(); chargerHistorique(true); });
 $("#quitter-siege").addEventListener("click", () => { document.body.classList.remove("mode-siege"); if (type) majDate(); jourAffiche = dateParDefaut(); rendu(); scrollTo(0,0); });
 $("#h-maj").addEventListener("click", () => chargerHistorique(false));
-["#h-type","#h-resto","#h-du","#h-au"].forEach(s => $(s).addEventListener("input", afficherHistorique));
+["#h-type","#h-resto","#h-du","#h-au"].forEach(s => $(s).addEventListener("change", afficherHistorique));
+["#h-du","#h-au"].forEach(s => $(s).addEventListener("input", afficherHistorique));
 function alerteCode(t){ const e = $("#code-err"); e.hidden = false; e.textContent = t; }
 
 function chargerHistorique(ouvrirSiege){
@@ -880,26 +914,45 @@ function chargerHistorique(ouvrirSiege){
 }
 
 function afficherHistorique(){
-  const t = $("#h-type").value, resto = $("#h-resto").value, du = $("#h-du").value, au = $("#h-au").value;
-  const duType = historique.filter(f => f.type === t);
-  const liste = duType.filter(f => (!resto || f.restaurant === resto) && (!du || f.date >= du) && (!au || f.date <= au))
-    .sort((a,b) => (b.date + b.horodatage).localeCompare(a.date + a.horodatage));
-  const ca = liste.reduce((s,f) => s + (+f.ca_total||0), 0), cv = liste.reduce((s,f) => s + (+f.couverts||0), 0);
-  const cms = liste.map(f => +f.couvert_moyen).filter(x => x > 0);
-  const avecObj = liste.filter(f => String(f.ecart_objectif ?? "") !== ""), atteint = avecObj.filter(f => +f.ecart_objectif >= 0).length;
+  const ordreTypes = Object.values(CONFIG.envois).map(e => e.titre), ordreRestos = CONFIG.restaurants.map(r => r.nom);
+  const types = coches("h-type"), restos = coches("h-resto"), du = $("#h-du").value, au = $("#h-au").value;
+  const dansPeriode = f => (!du || f.date >= du) && (!au || f.date <= au);
+  const liste = historique.filter(f => types.includes(f.type) && restos.includes(f.restaurant) && dansPeriode(f));
+  // Chiffres : calculés sur un seul type pour ne pas compter deux fois le CA (le plus complet des récaps cochés)
+  const ref = [...types].sort((x,y) => ordreTypes.indexOf(y) - ordreTypes.indexOf(x))[0];
+  const base = liste.filter(f => f.type === ref);
+  const ca = base.reduce((s,f) => s + (+f.ca_total||0), 0);
+  const cms = base.map(f => +f.couvert_moyen).filter(x => x > 0);
+  const avecObj = base.filter(f => String(f.ecart_objectif ?? "") !== ""), atteint = avecObj.filter(f => +f.ecart_objectif >= 0).length;
   $("#h-kpis").innerHTML = `<div><b>${liste.length}</b><span>Envois reçus</span></div><div><b>${eur(ca)}</b><span>CA cumulé TTC</span></div>`
     + `<div><b>${cms.length ? eur(cms.reduce((x,y) => x+y, 0)/cms.length, 2) : "—"}</b><span>Couvert moyen TTC (moyenne)</span></div><div><b>${avecObj.length ? Math.round(atteint/avecObj.length*100) + " %" : "—"}</b><span>Jours objectif atteint</span></div>`;
-  // Envois manquants : pour chaque jour de la période, les restaurants (filtrés) qui n'ont rien envoyé de ce type
-  const restos = resto ? [resto] : [...new Set(historique.map(f => f.restaurant))];
+  $("#h-kpis-note").textContent = types.length > 1 ? `CA, couvert moyen et objectif calculés sur les ${ref}.` : "";
+  // Envois manquants : pour chaque jour, chaque récap coché, les restaurants cochés qui n'ont rien envoyé
   const jours = []; if (du && au) for (let d = new Date(du+"T12:00"); iso(d) <= au && jours.length < 62; d.setDate(d.getDate()+1)) jours.push(iso(d));
-  const manques = jours.map(j => [j, restos.filter(r => !duType.some(f => f.date === j && f.restaurant === r))]).filter(x => x[1].length);
-  $("#h-manque").innerHTML = !restos.length ? "Aucun envoi enregistré pour l'instant."
-    : manques.length ? manques.reverse().map(([j, rs]) => `<p><b>${esc(dateLongue(j))}</b> : ${rs.map(esc).join(", ")}</p>`).join("")
+  const recu = (j, t, r) => historique.some(f => f.date === j && f.type === t && f.restaurant === r);
+  const manques = [];
+  jours.forEach(j => types.forEach(t => { const rs = restos.filter(r => !recu(j, t, r)); if (rs.length) manques.push([j, t, rs]); }));
+  $("#h-manque").innerHTML = !types.length || !restos.length ? "Coche au moins un récap et un restaurant."
+    : manques.length ? manques.reverse().map(([j, t, rs]) => `<p><b>${esc(dateLongue(j))}</b>${types.length > 1 ? " · " + esc(t) : ""} : ${rs.length === ordreRestos.length ? "tous les restaurants" : rs.map(esc).join(", ")}</p>`).join("")
     : "Aucun manque sur la période 👍";
-  $("#h-liste").innerHTML = liste.length ? liste.map(f => `<details class="ligne"><summary>
-      <span class="t">${esc(f.restaurant)}</span><span class="m">${+f.ca_total ? esc(eur(f.ca_total)) : ""} ${String(f.ecart_objectif ?? "") === "" ? "" : +f.ecart_objectif >= 0 ? "✅" : "❌"}</span>
-      <span class="s">${esc(dateLongue(f.date))} · ${esc(f.manager)}</span><span class="s" style="text-align:right">${+f.couverts ? esc(f.couverts) + " couverts" : ""}</span>
-    </summary><div class="wa-fond"><div class="bulle"><pre>${esc(f.message)}</pre></div></div></details>`).join("") : `<div class="vide">Aucun envoi sur cette période.</div>`;
+  // Récaps en grille, regroupés par jour (le plus récent en haut)
+  const parJour = {};
+  liste.forEach(f => (parJour[f.date] = parJour[f.date] || []).push(f));
+  const joursAffiches = Object.keys(parJour).sort().reverse();
+  if (!types.length || !restos.length){ $("#h-liste").innerHTML = `<section class="card"><div class="vide">Coche au moins un récap et un restaurant.</div></section>`; return; }
+  if (!joursAffiches.length){ $("#h-liste").innerHTML = `<section class="card"><div class="vide">Aucun envoi sur cette période.</div></section>`; return; }
+  const gras = t => esc(t).replace(/\*([^*\n]+)\*/g, "<b>$1</b>");
+  $("#h-liste").innerHTML = joursAffiches.map(j => {
+    const fs = parJour[j].sort((a,b) => ordreRestos.indexOf(a.restaurant) - ordreRestos.indexOf(b.restaurant) || ordreTypes.indexOf(a.type) - ordreTypes.indexOf(b.type) || String(a.horodatage).localeCompare(String(b.horodatage)));
+    return `<h3 class="jour">${esc(dateLongue(j))}<small>${fs.length} récap${fs.length > 1 ? "s" : ""}</small></h3><div class="recaps">` + fs.map(f => {
+      const r = CONFIG.restaurants.find(x => x.nom === f.restaurant), e = Object.values(CONFIG.envois).find(x => x.titre === f.type);
+      const obj = String(f.ecart_objectif ?? "") === "" ? "" : +f.ecart_objectif >= 0 ? " ✅" : " ❌";
+      return `<article class="recap" style="--rc:${r ? r.couleur : "#212221"}"><div class="recap-hd">
+        <b>${esc(f.restaurant)}</b><span class="m">${+f.ca_total ? esc(eur(f.ca_total)) + " TTC" : ""}${obj}</span>
+        <small>${e ? e.emoji + " " : ""}${esc(f.type)} · ${esc(f.manager)}</small><small style="text-align:right">${+f.couverts ? esc(f.couverts) + " couverts" : ""}</small>
+      </div><pre>${gras(f.message)}</pre></article>`;
+    }).join("") + `</div>`;
+  }).join("");
 }
 
 rendu(); chargerObjectifs();
