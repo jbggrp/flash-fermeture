@@ -928,7 +928,13 @@ function chargerHistorique(ouvrirSiege){
     if (!r.ok){ try { localStorage.removeItem("flash-jbg-code"); } catch(e) {} codeSiege = "";
       $("#modal-code").classList.add("open"); alerteCode("Code incorrect."); return; }
     try { localStorage.setItem("flash-jbg-code", codeSiege); } catch(e) {}
-    historique = (r.flashs || []).map(f => ({...f, type: f.type || "Flash fermeture"}));
+    // Un seul envoi par restaurant + jour + type de récap : on garde le dernier (renvois, tests). Le Sheet n'est pas modifié.
+    const derniers = new Map();
+    (r.flashs || []).forEach((f, i) => {
+      const e = {...f, type: f.type || "Flash fermeture", _i: i}, k = [e.restaurant, e.date, e.type].join("|"), d = derniers.get(k);
+      if (!d || String(e.horodatage ?? "") >= String(d.horodatage ?? "")) derniers.set(k, e);
+    });
+    historique = [...derniers.values()];
     $("#modal-code").classList.remove("open"); $("#code").value = "";
     document.body.className = "mode-siege"; if (ouvrirSiege) scrollTo(0,0);
     document.documentElement.style.setProperty("--c", "#212221");
