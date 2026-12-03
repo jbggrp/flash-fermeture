@@ -254,8 +254,12 @@ function barre(v){ document.body.classList.toggle("sans-barre", !v); }
 function dateFr(s){ if (!s) return ""; const d = new Date(s); return isNaN(d) ? "" : d.toLocaleDateString("fr-FR", {day: "numeric", month: "long"}); }
 
 async function appel(op, extra){
-  const r = await fetch(CONFIG.urlScript, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action: "bureau", op, code: session.c, ...extra})});
-  return r.json();
+  const stop = new AbortController(), minuteur = setTimeout(() => stop.abort(), 60000);   // jamais bloqué « en cours » plus d'une minute
+  try {
+  const r = await fetch(CONFIG.urlScript, {method:"POST", signal: stop.signal, headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action: "bureau", op, code: session.c, ...extra})});
+  return await r.json();
+  } catch(e) { throw new Error(e.name === "AbortError" ? "délai dépassé" : "connexion"); }
+  finally { clearTimeout(minuteur); }
 }
 function deconnecter(){ try { localStorage.removeItem(CLE_SESSION); } catch(e) {} location.replace("../"); }
 
@@ -505,7 +509,8 @@ $("#valider").addEventListener("click", async () => {
     try { const r = await appel("envoyer", {personne: cible.nom, mois, donnees: fiche});
       if (!r.ok) throw new Error(r.erreur);
       try { localStorage.removeItem(cleLocale()); } catch(e) {}
-      statut = r.statut || "envoyée"; rendu(); scrollTo(0, 0); }
+      statut = r.statut || "envoyée"; b.disabled = false; rendu(); scrollTo(0, 0);
+      afficherStatut("✅ Envoyé à " + (session.responsable || "ton responsable"), "ok"); setTimeout(() => afficherStatut(""), 4000); }
     catch(e) { afficherStatut("⚠️ Pas envoyé (" + (e.message || "connexion") + "). Réessaie.", "ko"); b.disabled = false; }
     return;
   }
@@ -518,7 +523,7 @@ $("#valider").addEventListener("click", async () => {
     try { localStorage.removeItem(cleLocale()); } catch(e) {}
     statut = "finalisée"; modif = false;
     const h = historique.find(x => x.mois === mois); if (h) h.statut = "finalisée"; else historique.unshift({mois, statut: "finalisée"});
-    afficherStatut(""); rendu(); scrollTo(0, 0);
+    b.disabled = false; afficherStatut(""); rendu(); scrollTo(0, 0);
   } catch(e) { afficherStatut("⚠️ Pas enregistré (" + (e.message || "connexion") + "). Réessaie.", "ko"); b.disabled = false; }
 });
 $("#retour").addEventListener("click", () => ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : accueil());
