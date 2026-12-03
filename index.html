@@ -495,8 +495,10 @@ const fixe = id => avecObjectif() && (id === "objectif" || id === "obj_ms" || id
 const envoi = () => CONFIG.envois[type];
 
 function dateParDefaut(){
-  const d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate()-1); // avant 4h du matin = service de la veille
-  return iso(d);
+  // heure de Paris, quel que soit le réglage du téléphone ; avant 4h du matin = service de la veille
+  const d = new Date(Date.now() - 4 * 3600e3);
+  try { return new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/Paris", year:"numeric", month:"2-digit", day:"2-digit"}).format(d); }
+  catch(e) { return iso(d); }
 }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const visible = f => !f.si || !!f.si(v);
@@ -556,7 +558,7 @@ function accueil(){
 function ouvrir(t){
   type = t;
   v = brouillons[t] = brouillons[t] || {};
-  if (!v.date || verrouille()) v.date = dateParDefaut();   // restaurants : date automatique (avant 4h = service de la veille)
+  majDate();
   const autres = Object.values(brouillons);
   if (!v.manager){ const m = autres.find(b => b && b.manager); if (m) v.manager = m.manager; }
   if (verrouille()) v.restaurant = session.resto;
@@ -564,6 +566,26 @@ function ouvrir(t){
   choixResto = !v.restaurant;
   rendu(); scrollTo(0,0);
 }
+
+// Date du jour : automatique pour les restaurants ; le siège peut la changer, mais seulement pour la journée en cours
+function majDate(){
+  const j = dateParDefaut();
+  if (!v.date || verrouille() || v.dateJour !== j) v.date = j;
+  v.dateJour = j;
+}
+// Appli restée ouverte (onglet, écran d'accueil du téléphone) : on vérifie la date au retour et chaque minute
+let jourAffiche = dateParDefaut();
+function verifierJour(){
+  const j = dateParDefaut();
+  if (j === jourAffiche || document.body.classList.contains("mode-siege")) return;
+  jourAffiche = j;
+  if (!session) return;
+  if (type){ majDate(); rendu(); } else accueil();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierJour(); });
+addEventListener("pageshow", verifierJour);
+addEventListener("focus", verifierJour);
+setInterval(verifierJour, 60e3);
 
 function champsVentes(resto){
   return ventesDe(resto).flatMap(it => it.type === "pdj"
@@ -840,7 +862,7 @@ $("#ouvrir-siege").addEventListener("click", () => {
 });
 $("#annuler-code").addEventListener("click", () => $("#modal-code").classList.remove("open"));
 $("#form-code").addEventListener("submit", e => { e.preventDefault(); codeSiege = $("#code").value.trim(); chargerHistorique(true); });
-$("#quitter-siege").addEventListener("click", () => { document.body.classList.remove("mode-siege"); rendu(); scrollTo(0,0); });
+$("#quitter-siege").addEventListener("click", () => { document.body.classList.remove("mode-siege"); if (type) majDate(); jourAffiche = dateParDefaut(); rendu(); scrollTo(0,0); });
 $("#h-maj").addEventListener("click", () => chargerHistorique(false));
 ["#h-type","#h-resto","#h-du","#h-au"].forEach(s => $(s).addEventListener("input", afficherHistorique));
 function alerteCode(t){ const e = $("#code-err"); e.hidden = false; e.textContent = t; }
