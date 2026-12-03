@@ -495,8 +495,8 @@ const fixe = id => avecObjectif() && (id === "objectif" || id === "obj_ms" || id
 const envoi = () => CONFIG.envois[type];
 
 function dateParDefaut(){
-  // heure de Paris, quel que soit le réglage du téléphone ; avant 4h du matin = service de la veille
-  const d = new Date(Date.now() - 4 * 3600e3);
+  // heure de Paris, quel que soit le réglage du téléphone ; avant 6h du matin = service de la veille
+  const d = new Date(Date.now() - 6 * 3600e3);
   try { return new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/Paris", year:"numeric", month:"2-digit", day:"2-digit"}).format(d); }
   catch(e) { return iso(d); }
 }
@@ -567,12 +567,8 @@ function ouvrir(t){
   rendu(); scrollTo(0,0);
 }
 
-// Date du jour : automatique pour les restaurants ; le siège peut la changer, mais seulement pour la journée en cours
-function majDate(){
-  const j = dateParDefaut();
-  if (!v.date || verrouille() || v.dateJour !== j) v.date = j;
-  v.dateJour = j;
-}
+// Date du jour : automatique et non modifiable, pour tout le monde (siège compris)
+function majDate(){ v.date = dateParDefaut(); delete v.dateJour; }
 // Appli restée ouverte (onglet, écran d'accueil du téléphone) : on vérifie la date au retour et chaque minute
 let jourAffiche = dateParDefaut();
 function verifierJour(){
@@ -628,7 +624,7 @@ function champ(f){
     const p = photos[f.id];
     html = `<label class="photo${p?" a":""}" for="${f.id}">${p?`<img src="${p.url}" alt="">`:""}<span>${p?"✓ Photo ajoutée · changer":"📸 Ajouter la photo"}</span></label>
       <input type="file" accept="image/*" id="${f.id}" data-photo="${f.id}" hidden>`;
-  } else if (f.type === "date" && verrouille()){
+  } else if (f.type === "date"){
     html = `<div class="resto-choisi"><b>${esc(dateLongue(val))}</b></div>`;
   } else if (f.type === "zone"){
     html = `<textarea id="${f.id}" data-id="${f.id}" ${f.max?`maxlength="${f.max}"`:""} placeholder="${esc(f.placeholder||"")}">${esc(val)}</textarea>`;
