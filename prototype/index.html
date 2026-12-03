@@ -663,7 +663,7 @@ try {
 } catch(e) { brouillons = {}; }
 
 /* Code personnel « Bureau » déjà tapé sur cet appareil : on va directement dans l'espace Bureau */
-try { if (JSON.parse(localStorage.getItem("flash-jbg-proto-bureau"))) location.replace("bureau/"); } catch(e) {}
+try { const bs = JSON.parse(localStorage.getItem("flash-jbg-proto-bureau")); if (bs && !bs.depuisSiege) location.replace("bureau/"); } catch(e) {}
 let session = null;   // {h, resto} : restaurant ouvert par le code
 try { session = JSON.parse(localStorage.getItem("flash-jbg-proto-session")); } catch(e) {}
 if (!session || !session.c || !session.resto) session = null;   // {c: code, resto}
@@ -767,13 +767,26 @@ function accueil(){
       <button type="button" class="appli" id="t-recap"><span class="ic">✏️</span><b>Récapitulatif</b></button>
       ${tuiles.map(t => `<button type="button" class="appli" id="t-${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>`).join("")}
       ${verrouille() ? "" : `<button type="button" class="appli" id="t-histo-hebdo"><span class="ic">🗂️</span><b>Fiches hebdo</b><small>Historique</small></button>`}
+      ${verrouille() ? "" : `<button type="button" class="appli" id="t-bureau"><span class="ic">🏢</span><b>Fiches bureau</b><small>Suivi mensuel</small></button>`}
     </div>
     <div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>`;
   $("#t-recap").addEventListener("click", ecranRecaps);
   tuiles.forEach(t => $("#t-" + t).addEventListener("click", () => ouvrir(t)));
   $("#changer-code").addEventListener("click", deconnecter);
   if ($("#t-histo-hebdo")) $("#t-histo-hebdo").addEventListener("click", () => ecranHistoHebdo());
+  if ($("#t-bureau")) $("#t-bureau").addEventListener("click", ouvrirBureau);
   scrollTo(0,0);
+}
+
+/* ---------- Fiches bureau (compte siège : même code, pas d'accès en plus) ---------- */
+async function ouvrirBureau(){
+  const b = $("#t-bureau"); b.disabled = true; b.querySelector("small").textContent = "Ouverture…";
+  try {
+    const r = await fetch(CONFIG.urlGroupes, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action: "bureau", op: "connexion", code: session.c})}).then(x => x.json());
+    if (!r || !r.ok) throw new Error();
+    delete r.ok; localStorage.setItem("flash-jbg-proto-bureau", JSON.stringify({c: session.c, depuisSiege: true, ...r}));
+    location.href = "bureau/";
+  } catch(e) { b.disabled = false; b.querySelector("small").textContent = "Pas de connexion, réessaie"; }
 }
 
 /* ---------- Historique des fiches « Réunion hebdo » (compte siège) ---------- */

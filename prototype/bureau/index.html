@@ -274,7 +274,7 @@ function accueil(){
   if (session.siege) h += `<section class="card"><h2>🗂️ Historique des fiches</h2><p class="intro">Choisis une personne pour voir toutes ses fiches.</p>
       <div class="tuiles"><button type="button" class="tuile" id="histo"><span><b>Historique par personne</b><small>${equipe.length} personne${equipe.length > 1 ? "s" : ""}</small></span><span class="etat">›</span></button></div></section>`;
   if (!session.fiche && !equipe.length) h += `<section class="card"><p class="intro" style="margin:0">Aucune fiche à remplir pour l'instant.</p></section>`;
-  h += `<button type="button" class="lien" id="deco">Se déconnecter</button>`;
+  h += `<button type="button" class="lien" id="deco">${session.depuisSiege ? "← Retour à l'accueil siège" : "Se déconnecter"}</button>`;
   app.innerHTML = h;
   app.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { mois = b.dataset.m; accueil(); }));
   app.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
