@@ -160,7 +160,7 @@ body.mode-siege .hd-in,body.mode-siege main{max-width:1440px}
 .chiffres span{text-align:right}.chiffres .e{color:var(--mute);font-size:11.5px;font-weight:600}.chiffres .k{text-align:left;font-weight:700}
 .recap.manquant{background:transparent;box-shadow:none;border:1.5px dashed #cfccc5;color:var(--mute);padding:12px 14px;font-size:14px}
 .recap.manquant b{color:var(--ink)}
-body.connexion .bar,body.accueil .bar,body.recaps .bar{display:none}
+body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 .retour{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:99px;padding:0 14px;min-height:36px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:12px}
 .envois{display:grid;gap:10px}
 .envoi{display:flex;align-items:center;gap:14px;text-align:left;border:0;background:var(--champ);border-radius:14px;padding:12px 14px;min-height:76px;cursor:pointer;width:100%}
@@ -771,7 +771,7 @@ function accueil(){
 let fichesHebdo = null, filtreHebdo = "";
 async function ecranHistoHebdo(recharger = true){
   if (!session) return ecranConnexion();
-  type = null; ecran = "histo-hebdo"; document.body.className = "recaps";
+  type = null; ecran = "histo-hebdo"; document.body.className = "choix-recap";
   document.documentElement.style.setProperty("--c", couleur(""));
   enTete("🗂️ Fiches hebdo", "Groupe JBG", "Toutes les fiches de réunion hebdo créées", "← Accueil");
   if (recharger || !fichesHebdo){
@@ -816,7 +816,7 @@ async function ouvrirPdfHisto(f){
 /* ---------- Écran 2 bis : choix du récap ---------- */
 function ecranRecaps(){
   if (!session) return ecranConnexion();
-  type = null; ecran = "recaps"; document.body.className = "recaps";
+  type = null; ecran = "recaps"; document.body.className = "choix-recap";
   const resto = verrouille() ? session.resto : "";
   document.documentElement.style.setProperty("--c", couleur(resto));
   enTete("✏️ Récapitulatif", resto || "Groupe JBG", dateLongue(dateParDefaut()), "← Accueil");
