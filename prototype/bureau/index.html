@@ -237,7 +237,8 @@ let session = null;  // {c, nom, fiche, responsable, siege, equipe:[{nom, fiche}
 try { session = JSON.parse(localStorage.getItem(CLE_SESSION)); } catch(e) {}
 let ecran = null, cible = null, mois = moisParDefaut(), fiche = null, statut = "", historique = [], modif = false;
 const sig = {apprenti: null, tuteur: null};
-const resp = () => !!cible && cible.nom !== session.nom;   // je regarde la fiche de quelqu'un de mon équipe
+const lecture = () => !!session && !!session.siege && !!cible && cible.nom !== session.nom;   // siège : consultation seulement, jamais de modification
+const resp = () => !!cible && cible.nom !== session.nom && !lecture();   // je regarde la fiche de quelqu'un de mon équipe
 
 function moisParDefaut(){ const d = new Date(); if (d.getDate() <= 10) d.setMonth(d.getMonth() - 1); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0"); }
 function libelleMois(m){ const [a, n] = m.split("-"); return MOIS[+n - 1] + " " + a; }
@@ -265,7 +266,7 @@ function deconnecter(){ try { localStorage.removeItem(CLE_SESSION); } catch(e) {
 
 /* ---------- Accueil : mon dossier ---------- */
 const ETATS = {"": ["À remplir", ""], "brouillon": ["En cours", "en"], "envoyée": ["Prête pour le responsable", "en"], "finalisée": ["✓ PDF créé", "ok"]};
-const etatPour = (st, moi) => st === "envoyée" && !moi ? ["À compléter par toi", "en"] : st === "envoyée" ? ["Envoyée ✓", "ok"] : (ETATS[st] || ETATS[""]);
+const etatPour = (st, moi) => st === "envoyée" && !moi ? (session && session.siege ? ["Chez le responsable", "en"] : ["À compléter par toi", "en"]) : st === "envoyée" ? ["Envoyée ✓", "ok"] : (ETATS[st] || ETATS[""]);
 function accueil(sansAppel){
   if (!session) return deconnecter();
   ecran = "accueil"; barre(false); cible = null; modif = false; afficherStatut("");
@@ -276,7 +277,7 @@ function accueil(sansAppel){
   let h = `<section class="card"><h2>Mois</h2><div class="mois">${listeMois().map(m => `<button type="button" data-m="${m}" class="${m===mois?"on":""}">${libelleMois(m)}</button>`).join("")}</div></section>`;
   if (session.fiche) h += `<section class="card"><h2>📝 Ma fiche mensuelle</h2><p class="intro">Remplis ta partie, puis envoie-la à ${esc(session.responsable || "ton responsable")}. Il complète la sienne et le PDF final est créé.</p>
       <div class="tuiles"><button type="button" class="tuile" data-p="${esc(session.nom)}"><span><b>${esc(libelleMois(mois))}</b><small>${esc(titreFiche(session.fiche))}</small></span><span class="etat" data-etat="${esc(session.nom)}">…</span></button></div></section>`;
-  if (equipe.length) h += `<section class="card"><h2>👥 ${session.siege ? "Toutes les fiches" : "Mon équipe"}</h2><p class="intro">Quand une personne a envoyé sa partie, ouvre sa fiche pour compléter la tienne et créer le PDF.</p>
+  if (equipe.length) h += `<section class="card"><h2>👥 ${session.siege ? "Toutes les fiches" : "Mon équipe"}</h2><p class="intro">${session.siege ? "Consultation seulement : ouvre une fiche pour la lire ou récupérer son PDF." : "Quand une personne a envoyé sa partie, ouvre sa fiche pour compléter la tienne et créer le PDF."}</p>
       <div class="tuiles">${equipe.map(a => `<button type="button" class="tuile" data-p="${esc(a.nom)}"><span><b>${esc(a.nom)}</b><small>${esc(titreFiche(a.fiche))}${a.responsable && session.siege ? " · resp. " + esc(a.responsable) : ""}</small></span><span class="etat" data-etat="${esc(a.nom)}">…</span></button>`).join("")}</div></section>`;
   if (session.siege) h += `<section class="card"><h2>🗂️ Historique des fiches</h2><p class="intro">Choisis une personne pour voir toutes ses fiches.</p>
       <div class="tuiles"><button type="button" class="tuile" id="histo"><span><b>Historique par personne</b><small>${equipe.length} personne${equipe.length > 1 ? "s" : ""}</small></span><span class="etat">›</span></button></div></section>`;
@@ -331,18 +332,18 @@ async function histoPersonne(a){
 /* ---------- Fiche ---------- */
 async function ouvrirFiche(){
   ecran = "fiche"; sig.apprenti = sig.tuteur = null; modif = false; afficherStatut("");
-  enTete(resp() ? "Fiche de mon équipe" : "Mon dossier", cible.nom, `${titreFiche(cible.fiche)} · ${libelleMois(mois)}`, (session.depuisSiege ? "← Fiches bureau" : "← Mon dossier"));
+  enTete(lecture() ? "Consultation" : resp() ? "Fiche de mon équipe" : "Mon dossier", cible.nom, `${titreFiche(cible.fiche)} · ${libelleMois(mois)}`, (session.depuisSiege ? "← Fiches bureau" : "← Mon dossier"));
   barre(false); app.innerHTML = `<section class="card"><p class="intro" style="margin:0">Chargement…</p></section>`;
   let r; try { r = await appel("lire", {personne: cible.nom, mois}); } catch(e) { app.innerHTML = `<section class="card"><div class="statut ko">Pas de connexion internet. Réessaie dans un instant.</div></section>`; return; }
   if (!r.ok){ if (r.erreur === "code") return deconnecter(); app.innerHTML = `<section class="card"><div class="statut ko">Erreur : ${esc(r.erreur)}</div></section>`; return; }
   statut = r.statut || ""; historique = r.historique || [];
   fiche = r.donnees || {}; fiche.apprenti = fiche.apprenti || {}; fiche.tuteur = fiche.tuteur || {};
   // brouillon gardé sur l'appareil (saisie sans connexion)
-  try { const loc = JSON.parse(localStorage.getItem(cleLocale())); if (loc && statut !== "finalisée"){ if (resp()) Object.assign(fiche.tuteur, loc.tuteur || {}); else Object.assign(fiche.apprenti, loc.apprenti || {}); } } catch(e) {}
+  try { const loc = JSON.parse(localStorage.getItem(cleLocale())); if (loc && statut !== "finalisée" && !lecture()){ if (resp()) Object.assign(fiche.tuteur, loc.tuteur || {}); else Object.assign(fiche.apprenti, loc.apprenti || {}); } } catch(e) {}
   rendu();
 }
 const cleLocale = () => `flash-jbg-proto-bureau-${session.nom}-${cible.nom}-${mois}`;
-function sauverLocal(){ try { localStorage.setItem(cleLocale(), JSON.stringify(resp() ? {tuteur: fiche.tuteur} : {apprenti: fiche.apprenti})); } catch(e) {} }
+function sauverLocal(){ if (lecture()) return; try { localStorage.setItem(cleLocale(), JSON.stringify(resp() ? {tuteur: fiche.tuteur} : {apprenti: fiche.apprenti})); } catch(e) {} }
 
 function blocMois(){
   return `<section class="card"><h2>Mois</h2><div class="mois">${listeMois().map(m => {
@@ -361,7 +362,7 @@ function blocSignature(qui, label){
 }
 
 function rendu(){
-  const R = resp(), fini = statut === "finalisée", edition = !fini || (R && modif);
+  const R = resp(), fini = statut === "finalisée", edition = !lecture() && (!fini || (R && modif));
   const objs = objectifs(cible.fiche), A = fiche.apprenti, T = fiche.tuteur;
   T.notes = T.notes || {}; T.valeurs = T.valeurs || {}; A.auto = A.auto || {}; A.autoCom = A.autoCom || {};
   let h = blocMois();
@@ -370,7 +371,8 @@ function rendu(){
       <div class="statut" id="pdf-info" hidden></div>
       ${R && !modif ? `<button type="button" class="lien" id="corriger">Corriger la fiche (le PDF sera refait)</button>` : ""}</section>`;
 
-  if (!R && !fini){
+  if (lecture()) h += ficheLecture(objs, A, T, fini);
+  if (!R && !fini && !lecture()){
     if (statut === "envoyée") h += `<section class="card"><div class="statut ok">✅ Ta partie a été envoyée${A.envoyeLe ? " le " + esc(dateFr(A.envoyeLe)) : ""}. ${esc(session.responsable || "Ton responsable")} va compléter la sienne. Tu peux encore la modifier d'ici là.</div></section>`;
     h += `<section class="card"><h2>📝 Ma partie</h2><p class="intro">Pour chaque objectif, dis comment tu estimes ton mois (facultatif). Ton responsable le verra avant de compléter la fiche.</p>
       ${objs.map(o => `<div class="obj"><p class="t"><b>${o.n}. ${esc(o.titre)}</b> : ${esc(o.texte)}</p>
@@ -411,6 +413,21 @@ function rendu(){
   h += blocHistorique();
   app.innerHTML = h;
   lier(); maj();
+}
+
+// Vue siège : tout est affiché, rien n'est modifiable
+function ficheLecture(objs, A, T, fini){
+  const lu = (label, v) => v ? `<div class="f"><label class="l">${label}</label><div class="lu">${esc(v)}</div></div>` : "";
+  const etat = fini ? "" : `<section class="card"><div class="statut">👁️ Consultation seulement : ${statut === "envoyée" ? esc(cible.nom) + " a envoyé sa partie, " + esc(cible.responsable || "le responsable") + " doit compléter la sienne." : statut === "brouillon" ? "fiche en cours de remplissage." : "fiche pas encore commencée."}</div></section>`;
+  if (!statut) return etat;
+  const notes = T.notes || {};
+  return etat + `<section class="card"><h2>🎯 Objectifs</h2>${objs.map(o => { const n = notes[o.n] || {}, a = A.auto[o.n];
+      return `<div class="obj"><p class="t"><b>${o.n}. ${esc(o.titre)}</b></p>
+        ${a || A.autoCom[o.n] ? `<p class="auto">Auto-évaluation : <b>${esc(a || "—")}</b>${A.autoCom[o.n] ? " · « " + esc(A.autoCom[o.n]) + " »" : ""}</p>` : ""}
+        ${n.r || n.c ? `<p class="auto">${sal(cible.fiche) ? "Directeur" : "Tuteur"} : <b>${esc(n.r || "—")}</b>${n.c ? " · « " + esc(n.c) + " »" : ""}</p>` : ""}</div>`; }).join("")}</section>
+    <section class="card"><h2>📋 Bilan</h2>${lu("Commentaire de " + esc(cible.nom), A.commentaire)}${lu("Besoins exprimés", A.besoins)}
+      ${lu("Points forts", T.forts)}${lu("Points à améliorer", T.ameliorer)}${lu("Objectifs prioritaires du mois prochain", T.prioritaires)}${lu("Besoins d'accompagnement", T.besoins)}${lu("Appréciation globale", T.appreciation)}
+      ${!A.commentaire && !T.forts ? `<p class="intro">Rien de rempli pour l'instant.</p>` : ""}</section>`;
 }
 
 function lier(){
@@ -478,7 +495,7 @@ function manquants(){
 function maj(){
   if (ecran !== "fiche") return;
   sauverLocal();
-  const R = resp(), fini = statut === "finalisée", edition = !fini || (R && modif);
+  const R = resp(), fini = statut === "finalisée", edition = !lecture() && (!fini || (R && modif));
   barre(edition);
   if (!edition) return;
   const m = manquants(), total = R ? objectifs(cible.fiche).length + 9 : 2, ok = Math.max(0, total - m.length);
