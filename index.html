@@ -618,7 +618,7 @@ function champ(f){
 }
 
 function aideDe(f){
-  if (fixe(f.id)) return "Fixé par le siège pour ce jour";
+  if (fixe(f.id) && f.id !== "objectif") return "Fixé par le siège pour ce jour";
   return f.aide;
 }
 function lier(){
