@@ -662,6 +662,8 @@ try {
   if (!brouillons.fermeture){ const o = JSON.parse(localStorage.getItem("flash-jbg-proto-brouillon-v3")); if (o) brouillons.fermeture = o; }
 } catch(e) { brouillons = {}; }
 
+/* Code personnel « Bureau » déjà tapé sur cet appareil : on va directement dans l'espace Bureau */
+try { if (JSON.parse(localStorage.getItem("flash-jbg-proto-bureau"))) location.replace("bureau/"); } catch(e) {}
 let session = null;   // {h, resto} : restaurant ouvert par le code
 try { session = JSON.parse(localStorage.getItem("flash-jbg-proto-session")); } catch(e) {}
 if (!session || !session.c || !session.resto) session = null;   // {c: code, resto}
@@ -724,10 +726,10 @@ function ecranConnexion(msg){
   document.body.className = "connexion";
   document.documentElement.style.setProperty("--c", "#212221");
   enTete("Flash JBG", "Groupe JBG", "", false);
-  app.innerHTML = `<section class="card login"><h2>🔑 Code du restaurant</h2>
-    <p>Entre le code à 4 chiffres de ton restaurant. Tu ne le tapes qu'une fois sur ce téléphone.</p>
+  app.innerHTML = `<section class="card login"><h2>🔑 Ton code</h2>
+    <p>Entre le code à 4 chiffres de ton restaurant, ou ton code personnel si tu es au bureau. Tu ne le tapes qu'une fois sur cet appareil.</p>
     <form id="form-login" class="stack">
-      <input type="text" id="code-resto" autocomplete="off" autocapitalize="characters" placeholder="Code à 4 chiffres" aria-label="Code du restaurant" maxlength="12">
+      <input type="text" id="code-resto" autocomplete="off" autocapitalize="characters" placeholder="Code" aria-label="Code" maxlength="12">
       <div class="statut ko" id="login-err" ${msg?"":"hidden"}>${esc(msg||"")}</div>
       <button class="btn" type="submit">Entrer</button>
     </form></section>`;
@@ -738,7 +740,14 @@ function ecranConnexion(msg){
     let r = null;
     try { r = await fetch(CONFIG.urlScript + "?connexion=" + encodeURIComponent(code.trim().toUpperCase())).then(x => x.json()); }
     catch(err) { return ecranConnexion("Pas de connexion internet. Réessaie dans un instant."); }
-    if (!r || !r.ok) return ecranConnexion("Code incorrect.");
+    if (!r || !r.ok){
+      // pas un code de restaurant : peut-être le code personnel d'une personne du bureau
+      try {
+        const b = await fetch(CONFIG.urlGroupes, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action: "bureau", op: "connexion", code: code.trim()})}).then(x => x.json());
+        if (b && b.ok){ delete b.ok; localStorage.setItem("flash-jbg-proto-bureau", JSON.stringify({c: code.trim(), ...b})); return location.replace("bureau/"); }
+      } catch(err) {}
+      return ecranConnexion("Code incorrect.");
+    }
     session = {c: code.trim().toUpperCase(), resto: r.restaurant};
     try { localStorage.setItem("flash-jbg-proto-session", JSON.stringify(session)); } catch(err) {}
     accueil(); chargerObjectifs();
