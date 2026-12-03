@@ -779,14 +779,13 @@ function accueil(){
 }
 
 /* ---------- Fiches bureau (compte siège : même code, pas d'accès en plus) ---------- */
-async function ouvrirBureau(){
-  const b = $("#t-bureau"); b.disabled = true; b.querySelector("small").textContent = "Ouverture…";
-  try {
-    const r = await fetch(CONFIG.urlGroupes, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action: "bureau", op: "connexion", code: session.c})}).then(x => x.json());
-    if (!r || !r.ok) throw new Error();
-    delete r.ok; localStorage.setItem("flash-jbg-proto-bureau", JSON.stringify({c: session.c, depuisSiege: true, ...r}));
-    location.href = "bureau/";
-  } catch(e) { b.disabled = false; b.querySelector("small").textContent = "Pas de connexion, réessaie"; }
+function ouvrirBureau(){
+  // on ouvre tout de suite : la liste des personnes se charge sur la page Bureau
+  let bs = null; try { bs = JSON.parse(localStorage.getItem("flash-jbg-proto-bureau")); } catch(e) {}
+  if (!bs || bs.c !== session.c) bs = {c: session.c, nom: "Siège", fiche: "", siege: true, equipe: []};
+  bs.depuisSiege = true;
+  try { localStorage.setItem("flash-jbg-proto-bureau", JSON.stringify(bs)); } catch(e) {}
+  location.href = "bureau/";
 }
 
 /* ---------- Historique des fiches « Réunion hebdo » (compte siège) ---------- */

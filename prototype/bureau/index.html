@@ -261,10 +261,12 @@ function deconnecter(){ try { localStorage.removeItem(CLE_SESSION); } catch(e) {
 /* ---------- Accueil : mon dossier ---------- */
 const ETATS = {"": ["À remplir", ""], "brouillon": ["En cours", "en"], "envoyée": ["Prête pour le responsable", "en"], "finalisée": ["✓ PDF créé", "ok"]};
 const etatPour = (st, moi) => st === "envoyée" && !moi ? ["À compléter par toi", "en"] : st === "envoyée" ? ["Envoyée ✓", "ok"] : (ETATS[st] || ETATS[""]);
-function accueil(){
+function accueil(sansAppel){
   if (!session) return deconnecter();
   ecran = "accueil"; barre(false); cible = null; modif = false; afficherStatut("");
-  enTete("Flash JBG · Bureau", session.nom, "Mon dossier", false);
+  if (session.depuisSiege) { document.querySelector('meta[name=theme-color]').content = "#212221"; document.documentElement.style.setProperty("--c", "#212221"); }
+  if (session.depuisSiege) enTete("🏢 Fiches bureau", "Groupe JBG", "Fiches mensuelles du bureau", "← Accueil");
+  else enTete("Flash JBG · Bureau", session.nom, "Mon dossier", false);
   const equipe = session.equipe || [];
   let h = `<section class="card"><h2>Mois</h2><div class="mois">${listeMois().map(m => `<button type="button" data-m="${m}" class="${m===mois?"on":""}">${libelleMois(m)}</button>`).join("")}</div></section>`;
   if (session.fiche) h += `<section class="card"><h2>📝 Ma fiche mensuelle</h2><p class="intro">Remplis ta partie, puis envoie-la à ${esc(session.responsable || "ton responsable")}. Il complète la sienne et le PDF final est créé.</p>
@@ -273,25 +275,36 @@ function accueil(){
       <div class="tuiles">${equipe.map(a => `<button type="button" class="tuile" data-p="${esc(a.nom)}"><span><b>${esc(a.nom)}</b><small>${esc(titreFiche(a.fiche))}${a.responsable && session.siege ? " · resp. " + esc(a.responsable) : ""}</small></span><span class="etat" data-etat="${esc(a.nom)}">…</span></button>`).join("")}</div></section>`;
   if (session.siege) h += `<section class="card"><h2>🗂️ Historique des fiches</h2><p class="intro">Choisis une personne pour voir toutes ses fiches.</p>
       <div class="tuiles"><button type="button" class="tuile" id="histo"><span><b>Historique par personne</b><small>${equipe.length} personne${equipe.length > 1 ? "s" : ""}</small></span><span class="etat">›</span></button></div></section>`;
-  if (!session.fiche && !equipe.length) h += `<section class="card"><p class="intro" style="margin:0">Aucune fiche à remplir pour l'instant.</p></section>`;
-  h += `<button type="button" class="lien" id="deco">${session.depuisSiege ? "← Retour à l'accueil siège" : "Se déconnecter"}</button>`;
+  if (!session.fiche && !equipe.length) h += `<section class="card"><p class="intro" style="margin:0">${session.charge ? "Aucune fiche à remplir pour l'instant." : "Chargement…"}</p></section>`;
+  if (!session.depuisSiege) h += `<button type="button" class="lien" id="deco">Se déconnecter</button>`;
   app.innerHTML = h;
   app.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { mois = b.dataset.m; accueil(); }));
   app.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
     const n = b.dataset.p; cible = n === session.nom ? {nom: n, fiche: session.fiche} : equipe.find(a => a.nom === n); ouvrirFiche(); }));
-  $("#deco").addEventListener("click", deconnecter);
+  if ($("#deco")) $("#deco").addEventListener("click", deconnecter);
   if ($("#histo")) $("#histo").addEventListener("click", ecranHisto);
   scrollTo(0, 0);
-  appel("etat", {mois}).then(r => {
+  if (sansAppel === true) return;
+  // un seul appel : équipe à jour + état des fiches du mois
+  const vu = mois;
+  appel("connexion", {mois}).then(r => {
     if (!r.ok){ if (r.erreur === "code") deconnecter(); return; }
-    app.querySelectorAll("[data-etat]").forEach(e => { const [t, c] = etatPour(r.etats[e.dataset.etat] || "", e.dataset.etat === session.nom); e.textContent = t; e.className = "etat " + c; });
+    if (ecran !== "accueil" || vu !== mois) return;
+    const avant = JSON.stringify([session.fiche, session.equipe, session.charge]);
+    ["nom", "fiche", "responsable", "siege", "equipe"].forEach(k => session[k] = r[k]); session.charge = true;
+    try { localStorage.setItem(CLE_SESSION, JSON.stringify(session)); } catch(e) {}
+    if (JSON.stringify([session.fiche, session.equipe, session.charge]) !== avant) { accueil(true); return etatsAccueil(r.etats); }
+    etatsAccueil(r.etats);
   }).catch(() => app.querySelectorAll("[data-etat]").forEach(e => e.textContent = ""));
+}
+function etatsAccueil(etats){
+  app.querySelectorAll("[data-etat]").forEach(e => { const [t, c] = etatPour((etats || {})[e.dataset.etat] || "", e.dataset.etat === session.nom); e.textContent = t; e.className = "etat " + c; });
 }
 
 /* ---------- Historique par personne (compte siège) ---------- */
 function ecranHisto(){
   ecran = "histo"; barre(false); cible = null;
-  enTete("Flash JBG · Bureau", "Historique", "Choisis une personne", "← Mon dossier");
+  enTete("Flash JBG · Bureau", "Historique", "Choisis une personne", (session.depuisSiege ? "← Fiches bureau" : "← Mon dossier"));
   const liste = [...(session.equipe || [])].sort((a, b) => a.nom.localeCompare(b.nom));
   app.innerHTML = `<section class="card"><h2>👤 Personnes</h2><div class="tuiles">${liste.map(a => `<button type="button" class="tuile" data-hp="${esc(a.nom)}"><span><b>${esc(a.nom)}</b><small>${esc(nomFiche(a.fiche) + " · " + titreFiche(a.fiche))}</small></span><span class="etat">›</span></button>`).join("")}</div></section>`;
   app.querySelectorAll("[data-hp]").forEach(b => b.addEventListener("click", () => histoPersonne(liste.find(a => a.nom === b.dataset.hp))));
@@ -313,7 +326,7 @@ async function histoPersonne(a){
 /* ---------- Fiche ---------- */
 async function ouvrirFiche(){
   ecran = "fiche"; sig.apprenti = sig.tuteur = null; modif = false; afficherStatut("");
-  enTete(resp() ? "Fiche de mon équipe" : "Mon dossier", cible.nom, `${titreFiche(cible.fiche)} · ${libelleMois(mois)}`, "← Mon dossier");
+  enTete(resp() ? "Fiche de mon équipe" : "Mon dossier", cible.nom, `${titreFiche(cible.fiche)} · ${libelleMois(mois)}`, (session.depuisSiege ? "← Fiches bureau" : "← Mon dossier"));
   barre(false); app.innerHTML = `<section class="card"><p class="intro" style="margin:0">Chargement…</p></section>`;
   let r; try { r = await appel("lire", {personne: cible.nom, mois}); } catch(e) { app.innerHTML = `<section class="card"><div class="statut ko">Pas de connexion internet. Réessaie dans un instant.</div></section>`; return; }
   if (!r.ok){ if (r.erreur === "code") return deconnecter(); app.innerHTML = `<section class="card"><div class="statut ko">Erreur : ${esc(r.erreur)}</div></section>`; return; }
@@ -507,7 +520,7 @@ $("#valider").addEventListener("click", async () => {
     afficherStatut(""); rendu(); scrollTo(0, 0);
   } catch(e) { afficherStatut("⚠️ Pas enregistré (" + (e.message || "connexion") + "). Réessaie.", "ko"); b.disabled = false; }
 });
-$("#retour").addEventListener("click", () => ecran === "histo-p" ? ecranHisto() : accueil());
+$("#retour").addEventListener("click", () => ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : accueil());
 
 /* ---------- PDF : envoi WhatsApp / téléchargement ---------- */
 function nomFichier(){ return ("Fiche " + cible.nom + " " + libelleMois(mois)).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 _-]/g, "").trim().replace(/\s+/g, "_") + ".pdf"; }
