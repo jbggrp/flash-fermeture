@@ -278,7 +278,6 @@ const CONFIG = {
     start: {titre:"Let's start", emoji:"🚀", resume:"À l'ouverture : 2 photos", message: msgStart, photosAvant:true, sections:[
       {titre:"🎯 Objectifs du jour", champs:[
         {id:"objectif", label:"Objectif CA TTC du jour", type:"nombre", unite:"€"},
-        {id:"obj_ca_manager", label:"Objectif CA TTC visé par le manager", type:"nombre", unite:"€", aide:"C'est toi qui le fixes pour aujourd'hui"},
         {id:"obj_ms", label:"Objectif masse salariale cible du mois", type:"nombre", unite:"%", max:100, demi:true},
         {id:"obj_ms_jour", label:"Objectif masse salariale du jour", type:"nombre", unite:"%", max:100, demi:true, aide:"C'est toi qui le fixes"}
       ]},
@@ -415,7 +414,6 @@ function entete(v, emoji, titre){
 function msgStart(v){
   return [...entete(v, "🚀", "Let's start"), L,
     `🎯 Objectif CA TTC du jour : ${eur(v.objectif)}`,
-    `💪 Objectif CA TTC visé par le manager : ${eur(v.obj_ca_manager)}`,
     `🧳 Objectif masse salariale cible du mois : ${pct(v.obj_ms)}`,
     `📌 Objectif masse salariale du jour (manager) : ${pct(v.obj_ms_jour)}`,
     `📸 En photo : feuille de match, présentation extérieure`].join("\n");
