@@ -1464,6 +1464,8 @@ document.querySelectorAll(".puce.tout").forEach(b => b.addEventListener("click",
 const coches = nom => [...document.querySelectorAll(`input[name="${nom}"]:checked`)].map(c => c.value);
 $("#ouvrir-siege").addEventListener("click", () => {
   if (!CONFIG.urlScript){ alerteCode("L'historique n'est pas encore branché (urlScript vide dans la configuration)."); $("#modal-code").classList.add("open"); return; }
+  // accès siège : le code de connexion suffit (pas besoin de le retaper)
+  if (!codeSiege && session && session.resto === "*") codeSiege = session.c;
   if (codeSiege) chargerHistorique(true); else { $("#code-err").hidden = true; $("#modal-code").classList.add("open"); $("#code").focus(); }
 });
 $("#annuler-code").addEventListener("click", () => $("#modal-code").classList.remove("open"));
