@@ -293,7 +293,7 @@ const CONFIG = {
   /* Tuiles de l'accueil en plus de « Flash », dans l'ordre. Sur le site des équipes : seulement ce qui est validé.
      applis = formulaires (hebdo, groupe, achat, caisse) ; pages = pages d'info (etapes, annuaire, technique).
      Les tuiles siège « Fiches hebdo » / « Fiches bureau » et le code Bureau n'existent que si urlGroupes est rempli. */
-  accueil: {applis: ["groupe", "achat"], pages: ["etapes"]},
+  accueil: {applis: ["hebdo", "groupe", "achat"], pages: ["etapes"]},
   /* Codes d'accès : vérifiés par le script Google (onglet du script « CODES_RESTO »), plus rien ici. */
   restaurants: [
     /* logo : image blanche détourée (dossier logos/), affichée à la place du nom en haut de l'accueil seulement ; sans logo = nom écrit */
@@ -916,7 +916,7 @@ async function ecranHistoHebdo(recharger = true){
     app.innerHTML = `<section class="card"><div class="statut">⏳ Chargement de l'historique…</div></section>`;
     try {
       if (!CONFIG.urlGroupes) throw new Error("script");
-      const r = await fetch(`${CONFIG.urlGroupes}?hebdo=1&code=${encodeURIComponent(session.c)}`).then(r => r.json());
+      const r = await fetch(`${CONFIG.urlGroupes}?hebdo=1&code=${encodeURIComponent(session.c)}${CONFIG.baseDemandes ? "&base=" + CONFIG.baseDemandes : ""}`).then(r => r.json());
       if (!r.ok) throw new Error(r.erreur || "refus");
       fichesHebdo = r.fiches || [];
     } catch(e) {
@@ -1390,7 +1390,7 @@ function enregistrerHebdo(st){
   if (!CONFIG.urlGroupes){ ligne.textContent = "🧪 Simulation : la fiche serait gardée dans l'historique."; return; }
   const donnees = {...v}; delete donnees.date;
   fetch(CONFIG.urlGroupes, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body: JSON.stringify({action:"hebdo", code: session ? session.c : "", restaurant: v.restaurant, manager: v.manager, debut: v.debut, fin: v.fin, fiche: v.fiche, donnees})})
+      body: JSON.stringify({action:"hebdo", base: CONFIG.baseDemandes || undefined, code: session ? session.c : "", restaurant: v.restaurant, manager: v.manager, debut: v.debut, fin: v.fin, fiche: v.fiche, donnees})})
     .then(r => r.json()).then(r => {
       if (!r.ok) throw new Error(r.erreur || "refus");
       ligne.textContent = r.maj ? "🗂️ Fiche mise à jour dans l'historique." : "🗂️ Fiche gardée dans l'historique.";
