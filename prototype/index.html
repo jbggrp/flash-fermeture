@@ -361,10 +361,10 @@ const CONFIG = {
     ]
   },
 
-  /* Réunion hebdo : le directeur remplit la fiche « Débrief hebdo » et l'appli en fait un PDF
+  /* Point hebdo : le directeur remplit la fiche « Point hebdo » et l'appli en fait un PDF
      (même mise en page que la fiche Word). Rien n'est envoyé : le PDF est partagé ou téléchargé. */
-  hebdo: {titre:"Réunion hebdo", emoji:"📋", message: msgHebdo,
-    restaurants: ["Les Turbines","La Java","La Casa di Alfio","Café Ribe"],
+  hebdo: {titre:"Point hebdo", emoji:"📋", message: msgHebdo,
+    restaurants: ["Les Romantiques","Les Turbines","La Java","La Casa di Alfio","Café Ribe"],
     infos: [
       {id:"restaurant", label:"Restaurant", type:"liste"},
       {id:"debut", label:"Du", type:"dateLibre", demi:true},
@@ -737,7 +737,7 @@ function msgCaisse(v){
     `🪙 Fond de caisse : ${btn(v.fond)}`].join("\n");
 }
 function msgHebdo(v){
-  return `Débrief hebdo – ${v.restaurant} – ${periode(v)} – ${v.manager}`;
+  return `Point hebdo – ${v.restaurant} – ${periode(v)} – ${v.manager}`;
 }
 /* ======================= fin de la configuration ======================= */
 
@@ -789,7 +789,7 @@ function appliquerObjectif(){
 const fixe = id => avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour();
 const DEMANDES = ["groupe", "achat"];   // formulaires qui s'enregistrent dans un fichier (pas de WhatsApp)
 const estDemande = (t = type) => DEMANDES.includes(t);
-const APPLIS = ["hebdo", ...DEMANDES, "caisse"];   // tuiles-formulaires de l'accueil, dans l'ordre (en plus de Flash) ; Réunion hebdo juste après Flash
+const APPLIS = ["hebdo", ...DEMANDES, "caisse"];   // tuiles-formulaires de l'accueil, dans l'ordre (en plus de Flash) ; Point hebdo juste après Flash
 const estAppli = (t = type) => APPLIS.includes(t);
 const envoi = () => CONFIG.envois[type] || (estAppli() ? CONFIG[type] : null);
 let ecran = "accueil";   // sans formulaire ouvert : "accueil" (2 tuiles) ou "recaps" (choix du récap)
@@ -907,13 +907,13 @@ function ouvrirBureau(){
   location.href = "bureau/";
 }
 
-/* ---------- Historique des fiches « Réunion hebdo » (compte siège) ---------- */
+/* ---------- Historique des fiches « Point hebdo » (compte siège) ---------- */
 let fichesHebdo = null, filtreHebdo = "";
 async function ecranHistoHebdo(recharger = true){
   if (!session) return ecranConnexion();
   type = null; ecran = "histo-hebdo"; document.body.className = "choix-recap";
   document.documentElement.style.setProperty("--c", couleur(""));
-  enTete("🗂️ Fiches hebdo", "Groupe JBG", "Toutes les fiches de réunion hebdo créées", "← Accueil");
+  enTete("🗂️ Fiches hebdo", "Groupe JBG", "Toutes les fiches de point hebdo créées", "← Accueil");
   if (recharger || !fichesHebdo){
     app.innerHTML = `<section class="card"><div class="statut">⏳ Chargement de l'historique…</div></section>`;
     try {
@@ -1341,7 +1341,7 @@ function enregistrerDemande(msg){
     }).catch(e => fini(false, e.message === "code" ? "⚠️ Code du restaurant refusé. " : "⚠️ Pas encore enregistrée (connexion ?). "));
 }
 
-/* ---------- Réunion hebdo : PDF de la fiche « Débrief hebdo » ---------- */
+/* ---------- Point hebdo : PDF de la fiche « Point hebdo » ---------- */
 function semaineParDefaut(){
   // lundi ou mardi : la semaine écoulée ; sinon la semaine en cours (du lundi au dimanche)
   const d = new Date(dateParDefaut() + "T12:00"), j = (d.getDay() + 6) % 7;
@@ -1375,7 +1375,7 @@ async function creerPdfHebdo(){
     a.href = URL.createObjectURL(blob); a.download = nom; a.hidden = false;
     let partage = false; try { partage = !!(navigator.canShare && navigator.canShare({files:[pdfHebdo]})); } catch(e) {}
     $("#pdf-partager").hidden = !partage;
-    st.className = "statut ok"; st.textContent = "✅ PDF prêt : partage-le ou télécharge-le pour la réunion.";
+    st.className = "statut ok"; st.textContent = "✅ PDF prêt : partage-le ou télécharge-le pour le point hebdo.";
   } catch(e) {
     st.className = "statut ko"; st.textContent = "⚠️ Le PDF n'a pas pu être créé (connexion ?). Réessaie.";
     return;
@@ -1383,7 +1383,7 @@ async function creerPdfHebdo(){
   enregistrerHebdo(st);
 }
 function nomPdf(x){
-  return `Debrief hebdo - ${x.restaurant} - ${periode(x)}.pdf`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "").replace(/[\\/:*?"<>|]/g, "-");
+  return `Point hebdo - ${x.restaurant} - ${periode(x)}.pdf`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "").replace(/[\\/:*?"<>|]/g, "-");
 }
 // Garde une copie de la fiche dans l'historique (fichier TEST du Drive), pour que le siège puisse la revoir
 function enregistrerHebdo(st){
@@ -1421,7 +1421,7 @@ function dessinerHebdo(v, quand){
   // Titre
   doc.setFillColor(...C); doc.rect(M, y, L, 11, "F");
   doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(16);
-  doc.text("DÉBRIEF HEBDO", M + 4, y + 7.6);
+  doc.text("POINT HEBDO", M + 4, y + 7.6);
   const lt = doc.getTextWidth("DÉBRIEF HEBDO");
   doc.setTextColor(...OR); doc.text(" · " + t(v.restaurant).toUpperCase(), M + 4 + lt, y + 7.6);
   y += 16;
