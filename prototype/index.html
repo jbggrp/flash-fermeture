@@ -66,14 +66,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);backg
 /* Choix du restaurant */
 .tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .tuile{min-height:52px;border:0;border-radius:12px;background:var(--t);color:#fff;font-weight:700;font-size:15px;cursor:pointer;padding:6px 10px;text-align:left;line-height:1.2}
-.tuile{display:flex;align-items:center;justify-content:center;text-align:center;min-height:64px}
-.tuile.avec-logo{padding:8px 12px}
-.tuile.avec-logo img{display:block;height:46px;width:auto;max-width:100%;object-fit:contain}
 .tuile.on{outline:3px solid var(--ink);outline-offset:2px}
 .resto-choisi{display:flex;align-items:center;gap:10px;background:var(--champ);border-radius:12px;padding:8px 8px 8px 14px;min-height:52px}
 .pastille{width:14px;height:14px;border-radius:50%;flex:none}
 .resto-choisi b{flex:1}
-.mini-logo{flex:1;display:flex;align-items:center}.mini-logo span{display:inline-flex;align-items:center;border-radius:9px;padding:5px 12px}.mini-logo img{display:block;height:28px;width:auto;max-width:180px;object-fit:contain}
 .lien{border:0;background:#fff;border-radius:9px;padding:0 14px;min-height:38px;font-weight:600;font-size:14px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 
 /* Capture */
@@ -289,7 +285,7 @@ const CONFIG = {
   urlGroupes: "https://script.google.com/macros/s/AKfycbyd2ngrzhQyTy7QQ1pw1TUdVkBtpBo5AqeUTxJ9fX1MznhpRD5LPY4ArdmtsBxYHHhR/exec",
   /* Codes d'accès : vérifiés par le script Google (onglet du script « CODES_RESTO »), plus rien ici. */
   restaurants: [
-    /* logo : image blanche détourée (dossier logos/), affichée à la place du nom ; sans logo = nom écrit */
+    /* logo : image blanche détourée (dossier logos/), affichée à la place du nom en haut de l'accueil seulement ; sans logo = nom écrit */
     {nom:"Les Romantiques", couleur:"#1B3022", logo:"logos/les-romantiques.png"},
     {nom:"Maison Saint-Honoré", couleur:"#212221", logo:"logos/maison-saint-honore.png"},
     {nom:"Les Turbines", couleur:"#0B245E", logo:"logos/les-turbines.png"},
@@ -723,11 +719,12 @@ const visible = f => !f.si || !!f.si(v);
 function sauver(){ try { localStorage.setItem(KEY, JSON.stringify(brouillons)); } catch(e) {} }
 function logo(nom){ const r = CONFIG.restaurants.find(x => x.nom === nom); return r && r.logo ? r.logo : ""; }
 function couleur(nom){ const r = CONFIG.restaurants.find(x => x.nom === nom); return r ? r.couleur : "#212221"; }
-function enTete(sur, titre, sub, retour){
+function enTete(sur, titre, sub, retour, avecLogo){
   $("#sur").textContent = sur;
-  document.querySelector("header").classList.toggle("avec-logo", !!logo(titre));
-  $("#sur").hidden = !!logo(titre) && sur === "Flash JBG";   // logo affiché : plus besoin de « Flash JBG »
-  if (logo(titre)) $("#titre").innerHTML = `<img class="logo-titre" src="${logo(titre)}" alt="${esc(titre)}">`; else $("#titre").textContent = titre; $("#sub").textContent = sub || "";
+  const lg = avecLogo && logo(titre);   // logo seulement sur l'accueil ; ailleurs, le nom écrit
+  document.querySelector("header").classList.toggle("avec-logo", !!lg);
+  $("#sur").hidden = !!lg;   // logo affiché : plus besoin de « Flash JBG »
+  if (lg) $("#titre").innerHTML = `<img class="logo-titre" src="${logo(titre)}" alt="${esc(titre)}">`; else $("#titre").textContent = titre; $("#sub").textContent = sub || "";
   $("#retour").hidden = !retour;
   if (retour) $("#retour").textContent = typeof retour === "string" ? retour : "← Autres envois";
 }
@@ -773,7 +770,7 @@ function accueil(){
   type = null; ecran = "accueil"; document.body.className = "accueil";
   const resto = verrouille() ? session.resto : "";
   document.documentElement.style.setProperty("--c", couleur(resto));
-  enTete("Flash JBG", resto || "Groupe JBG", dateLongue(dateParDefaut()), false);
+  enTete("Flash JBG", resto || "Groupe JBG", dateLongue(dateParDefaut()), false, true);
   const tuiles = APPLIS.filter(t => !verrouille() || demandeOuverte(t, resto));
   app.innerHTML = `<div class="apps">
       <button type="button" class="appli" id="t-recap"><span class="ic">✏️</span><b>Récapitulatif</b></button>
@@ -925,8 +922,8 @@ function champ(f){
   if (f.type === "liste"){
     const r = CONFIG.restaurants.find(x => x.nom === val);
     html = r && !choixResto
-      ? `<div class="resto-choisi">${r.logo ? `<span class="mini-logo"><span style="background:${r.couleur}"><img src="${r.logo}" alt="${esc(r.nom)}"></span></span>` : `<span class="pastille" style="background:${r.couleur}"></span><b>${esc(r.nom)}</b>`}${verrouille() ? "" : `<button type="button" class="lien" id="changer-resto">Changer</button>`}</div>`
-      : `<div class="tuiles">${CONFIG.restaurants.filter(x => !estAppli() || demandeOuverte(type, x.nom)).map(x => `<button type="button" class="tuile${val===x.nom?" on":""}${x.logo?" avec-logo":""}" data-resto="${esc(x.nom)}" style="--t:${x.couleur}"${x.logo?` aria-label="${esc(x.nom)}"`:""}>${x.logo ? `<img src="${x.logo}" alt="">` : esc(x.nom)}</button>`).join("")}</div>`;
+      ? `<div class="resto-choisi"><span class="pastille" style="background:${r.couleur}"></span><b>${esc(r.nom)}</b>${verrouille() ? "" : `<button type="button" class="lien" id="changer-resto">Changer</button>`}</div>`
+      : `<div class="tuiles">${CONFIG.restaurants.filter(x => !estAppli() || demandeOuverte(type, x.nom)).map(x => `<button type="button" class="tuile${val===x.nom?" on":""}" data-resto="${esc(x.nom)}" style="--t:${x.couleur}">${esc(x.nom)}</button>`).join("")}</div>`;
   } else if (f.type === "boutons"){
     const r = val?.r;
     html = `<div class="seg" data-id="${f.id}">${f.options.map(o => {
