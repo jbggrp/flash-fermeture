@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d2b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flash JBG">
+<title>Flash JBG · Bureau</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../icones/favicon-32.png">
+<link rel="apple-touch-icon" href="../icones/apple-touch-icon.png?v=2">
+<link rel="manifest" href="../manifest.webmanifest?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#1d2b3a;--bg:#f2f1ee;--card:#fff;--ink:#17181a;--mute:#6f6f72;--line:#e6e4df;--champ:#f6f5f2;--ok:#1d7a4c;--okf:#e4f4ea;--mid:#9a6a00;--midf:#fff3d6;--ko:#b3262d;--kof:#fbe7e8;--r:16px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit}
+header{background:var(--c);color:#fff;padding:26px 18px 54px}
+.hd-in{max-width:680px;margin:0 auto}
+.sur{margin:0;font-size:13px;font-weight:600;opacity:.75}
+header h1{margin:2px 0 0;font-size:28px;line-height:1.1;font-weight:800}
+#sub{margin:6px 0 0;font-size:15px;opacity:.85}
+.retour{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:99px;padding:0 14px;min-height:36px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:12px}
+main{max-width:680px;margin:-34px auto 0;padding:0 12px 170px;position:relative}
+.card{background:var(--card);border-radius:var(--r);padding:18px 16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05)}
+.card h2{margin:0 0 6px;font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card .intro{margin:0 0 14px;color:var(--mute);font-size:14px}
+.cpt{margin-left:auto;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--champ);color:var(--mute);white-space:nowrap}
+.cpt.fini{background:var(--okf);color:var(--ok)}
+label.l{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.req{color:var(--ko)}.opt{color:var(--mute);font-weight:500;font-size:12.5px}
+.f{margin-bottom:14px}.f:last-child{margin-bottom:0}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+input[type=text],input[type=number],input[type=date],input[type=password],textarea,select{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid transparent;border-radius:12px;background:var(--champ);color:var(--ink);min-height:48px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;height:48px}
+textarea{min-height:88px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--c);background:#fff}
+.obj{border-top:1px solid var(--line);padding:14px 0}
+.obj:first-of-type{border-top:0;padding-top:4px}
+.obj .t{font-size:15px;margin:0 0 10px}.obj .t b{font-weight:700}
+.obj .auto{font-size:13px;color:var(--mute);margin:-4px 0 8px}
+.obj .auto b{font-weight:700}
+.seg{display:flex;gap:4px;background:var(--champ);padding:4px;border-radius:13px}
+.seg button{flex:1 1 0;min-height:42px;border:0;background:none;border-radius:10px;cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);padding:0 6px;line-height:1.15}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg button.on.v1{background:var(--okf);color:var(--ok);box-shadow:none}
+.seg button.on.v2{background:var(--midf);color:var(--mid);box-shadow:none}
+.seg button.on.v3{background:var(--kof);color:var(--ko);box-shadow:none}
+.seg.app4 button{font-size:13px}
+.obj input[type=text],.obj textarea{margin-top:8px}
+.val{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:600}
+.val input{width:130px!important;min-height:42px!important;padding:8px 12px!important}
+.miss .obj.manque,.miss .f.manque{background:linear-gradient(90deg,var(--kof),transparent 70%);border-radius:10px}
+.tuiles{display:grid;gap:10px}
+.tuile{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;background:var(--champ);border-radius:14px;padding:14px;min-height:64px;cursor:pointer;text-align:left;width:100%}
+.tuile b{display:block;font-size:16px}.tuile small{color:var(--mute);font-size:13px}
+.etat{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;background:#fff;color:var(--mute)}
+.etat.ok{background:var(--okf);color:var(--ok)}.etat.en{background:var(--midf);color:var(--mid)}
+.mois{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.mois button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:0 14px;min-height:40px;font-weight:600;font-size:14px;cursor:pointer}
+.mois button.on{background:var(--c);border-color:var(--c);color:#fff}
+.sig{position:relative;border:1.5px dashed #c9c6bf;border-radius:12px;background:#fff;height:160px;touch-action:none}
+.sig canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:12px}
+.sig .ph{position:absolute;inset:0;display:grid;place-items:center;color:#b4b1aa;font-size:14px;pointer-events:none}
+.sig.a .ph{display:none}.sig.a{border-style:solid;border-color:#cfe6d8}
+.effacer{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:13px;cursor:pointer;padding:6px 0}
+.lu{background:var(--champ);border-radius:12px;padding:12px 14px;font-size:15px;white-space:pre-wrap}
+.lu.vide{color:var(--mute);font-style:italic}
+.hist a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.hist a:first-child{border-top:0}
+.hist a span{color:var(--c);font-size:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom));z-index:5}
+.bar .in{max-width:680px;margin:0 auto;display:grid;gap:8px}
+.lp{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);gap:10px}.lp b{color:var(--ink)}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--c);width:0;transition:width .25s}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}
+.btn{width:100%;min-height:52px;font-size:16px;font-weight:700;border:0;border-radius:14px;background:var(--c);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;padding:0 10px;text-align:center}
+.btn:disabled{background:#cfcdc8;cursor:not-allowed}
+.btn.sec{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.vert{background:#1d7a4c}
+.statut{font-size:14px;font-weight:600;padding:10px 12px;border-radius:12px;background:var(--champ)}
+.statut.ok{background:var(--okf);color:var(--ok)}.statut.ko{background:var(--kof);color:var(--ko)}
+.stack{display:grid;gap:8px}
+.lien{display:block;margin:10px auto 0;background:none;border:0;color:var(--mute);font-size:14px;text-decoration:underline;cursor:pointer;min-height:44px}
+body.sans-barre .bar{display:none}
+/* Accueil Bureau : grandes tuiles façon icônes d'appli */
+.apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.appli{aspect-ratio:1/1;border:0;border-radius:26px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;padding:14px;text-align:center;font:inherit;color:inherit}
+.appli:active{transform:scale(.97)}
+.appli .ic{width:46%;aspect-ratio:1/1;border-radius:24%;background:var(--c);display:grid;place-items:center;font-size:clamp(34px,11vw,58px);box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+.appli b{font-size:clamp(15px,4.4vw,19px);font-weight:800;line-height:1.2}
+.appli small{display:block;color:var(--mute);font-size:12.5px;font-weight:500;margin-top:-6px}
+/* To-do */
+.todo-ajout{display:flex;gap:8px}.todo-ajout input{flex:1}
+.todo-ajout button{flex:none;border:0;border-radius:12px;background:var(--c);color:#fff;font-weight:700;padding:0 16px;min-height:48px;cursor:pointer;font-size:15px}
+.todos{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.todos li{display:flex;align-items:center;gap:12px;background:var(--champ);border-radius:12px;padding:10px 12px;min-height:52px}
+.todos li input{width:22px;height:22px;flex:none;accent-color:var(--ok);cursor:pointer}
+.todos li span{flex:1;font-size:15px;word-break:break-word}.todos li small{display:block;color:var(--mute);font-size:12px}
+.todos li.fait span{text-decoration:line-through;color:var(--mute)}
+.todos li button{flex:none;border:0;background:none;font-size:18px;cursor:pointer;color:var(--mute);min-width:36px;min-height:36px}
+@media(max-width:420px){.seg.app4{display:grid;grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body class="sans-barre">
+<header><div class="hd-in">
+  <button type="button" class="retour" id="retour" hidden>← Mon dossier</button>
+  <p class="sur" id="sur">Flash JBG · Bureau</p>
+  <h1 id="titre">Bureau</h1>
+  <p id="sub"></p>
+</div></header>
+<main><div id="app"></div></main>
+<div class="bar"><div class="in">
+  <div class="lp"><span id="reste"></span><b id="compte"></b></div>
+  <div class="prog"><i id="pg"></i></div>
+  <div class="statut" id="statut" hidden></div>
+  <div class="btns"><button class="btn sec" id="brouillon" type="button">Enregistrer</button><button class="btn" id="valider" type="button">Valider</button></div>
+</div></div>
+
+<script src="../lib/jspdf.umd.min.js"></script>
+<script>
+/* =====================================================================
+   CONFIGURATION — les fiches mensuelles du bureau (modèles PDF du Drive)
+   - communs         : objectifs communs des fiches APPRENTIS (« Objectifs mensuels »)
+   - communsSalarie  : objectifs communs des fiches SALARIÉS (« Suivi mensuel », évaluées par le directeur d'exploitation)
+   - postes  : titre de la fiche et objectifs métier de chaque poste (salarie: true = fiche salarié)
+     Le code du poste se met dans la colonne « Fiche » de l'onglet Utilisateurs du fichier Bureau
+     Dans un objectif, « ___ » = un chiffre fixé par le tuteur (case à remplir)
+   ===================================================================== */
+const CONFIG = {
+  /* PROTOTYPE : script Google de TEST (écrit seulement dans le dossier Drive « Applications prototype »). */
+  urlScript: "https://script.google.com/macros/s/AKfycbyd2ngrzhQyTy7QQ1pw1TUdVkBtpBo5AqeUTxJ9fX1MznhpRD5LPY4ArdmtsBxYHHhR/exec",
+  communs: [
+    ["Assiduité", "être présent et à l'heure sur tous les jours en entreprise du mois, et prévenir le tuteur à l'avance en cas d'absence ou de retard."],
+    ["Délais", "rendre tous les travaux demandés dans les délais fixés, sans relance."],
+    ["Fiabilité", "vérifier son travail avant envoi : aucun document rendu avec une erreur de chiffre ou un oubli important."],
+    ["Autonomie et initiative", "avancer sur ses missions sans attendre les consignes et proposer au moins une amélioration dans le mois."],
+    ["Communication", "faire chaque semaine un point avec le tuteur sur l'avancement, les difficultés et les priorités."],
+    ["Savoir-être avec les équipes", "représenter le siège avec respect et exemplarité auprès des équipes des restaurants."],
+    ["Amélioration avec l'IA", "utiliser l'IA pour améliorer ou automatiser ses tâches."]
+  ],
+  communsSalarie: [
+    ["Fiabilité", "rendre un travail vérifié, sans erreur de chiffre ni oubli important."],
+    ["Délais", "tenir toutes les échéances fixées dans le mois, sans relance."],
+    ["Communication", "informer le directeur d'exploitation de l'avancement, des difficultés et des priorités, par écrit quand c'est utile."],
+    ["Relation avec les restaurants", "garder une attitude professionnelle et réactive avec les directeurs et les équipes."],
+    ["Autonomie et initiative", "avancer sur ses missions sans attendre les consignes et proposer au moins une amélioration dans le mois."]
+  ],
+  postes: {
+    dirx: {titre: "Directeur(trice) d'exploitation", metier: [
+      ["Analyse hebdomadaire", "chaque lundi, analyser les chiffres de la semaine de chaque restaurant (CA, couverts, couvert moyen, écart par rapport à l'objectif) à partir des exports Cashpad."],
+      ["Analyse mensuelle", "en début de mois, analyser les résultats du mois écoulé de chaque restaurant par rapport aux objectifs et au N-1 (ou au mois précédent), en expliquant les principaux écarts."],
+      ["Fiches objectifs", "préparer les fiches objectifs du mois suivant (PowerPoint et note directeur), dans les délais et sans erreur."],
+      ["Visites et check-lists", "après chaque visite de restaurant, envoyer la check-list de l'établissement complétée correctement, avec un retour d'analyse."],
+      ["Projets et procédures", "faire avancer au moins un projet du groupe (ouverture, harmonisation des catégories Cashpad, procédures, nouvelle carte) et en présenter l'avancement au tuteur."],
+      ["Suivi des process", "suivre l'application des process mis en place dans les restaurants et remonter les écarts au tuteur."]
+    ]},
+    rh: {titre: "Ressources Humaines", metier: [
+      ["Embauches", "réaliser toutes les DPAE avant la prise de poste et faire signer les contrats et avenants du mois dans les délais légaux."],
+      ["Dossiers salariés", "tenir à jour les dossiers salariés et le registre du personnel : aucun dossier incomplet en fin de mois."],
+      ["Périodes d'essai et échéances", "suivre les fins de période d'essai, de CDD et les visites médicales, et alerter le directeur concerné au moins 15 jours avant chaque échéance."],
+      ["Arrêts maladie et mutuelle", "traiter chaque arrêt maladie dès réception (attestation de salaire, IJSS, prise en compte en paie) et faire les affiliations, dispenses et sorties mutuelle de tous les mouvements du mois."],
+      ["Combo au quotidien", "vérifier chaque semaine les plannings, pointages et fiches de présence dans Combo et faire corriger les anomalies par les restaurants."],
+      ["Plannings des directeurs et paie", "contrôler les plannings des directeurs et les éléments variables (absences, heures supplémentaires, primes) avant l'envoi de la paie, sans oubli."],
+      ["Recrutement et intégration", "pour chaque besoin des restaurants, publier l'annonce, présélectionner les candidats, organiser les entretiens et préparer l'arrivée du nouveau salarié."],
+      ["Sorties", "préparer les documents de fin de contrat (solde de tout compte, attestations) de toutes les sorties du mois."]
+    ]},
+    cga: {titre: "Contrôleur(se) de gestion et Achats", metier: [
+      ["Tableaux de bord", "mettre à jour les tableaux de bord de chaque restaurant (CA, marges, coût matière, MS), sans erreur de saisie."],
+      ["Analyse des écarts", "analyser les écarts du mois (budget / réalisé, N / N-1) et expliquer les principales variations."],
+      ["Clôture", "préparer la clôture du mois : dossiers complets dans Pennylane et relance des pièces manquantes jusqu'à leur réception."],
+      ["Anomalies", "signaler chaque anomalie détectée, proposer une correction et suivre sa résolution."],
+      ["Fiches techniques", "mettre à jour les fiches techniques (recettes, portions, rendements) et le coût par plat des nouveautés et des produits dont le prix a changé."],
+      ["Factures et litiges", "rapprocher factures, bons de livraison et commandes et traiter tous les litiges fournisseurs du mois."],
+      ["Prix et fournisseurs", "suivre la mercuriale, signaler les hausses de prix et avancer sur au moins une consultation ou négociation fournisseur."],
+      ["Inventaires", "suivre les inventaires de fin de mois et expliquer les écarts de stock."],
+      ["Outils", "utiliser Yokitup, Cashpad et Pennylane en autonomie, et former ou dépanner les équipes terrain qui rencontrent des difficultés sur ces outils."],
+      ["Demandes des restaurants", "prendre en charge les demandes du mois (sourcing, besoins achats), les prioriser, relancer les interlocuteurs et tenir les équipes informées jusqu'à leur résolution."]
+    ]},
+    com: {titre: "Commercial(e)", metier: [
+      ["Prospection", "contacter au moins ___ nouveaux prospects dans le mois (entreprises, groupes, privatisations, événements)."],
+      ["Demandes entrantes", "répondre à toutes les demandes entrantes sous 24 h ouvrées."],
+      ["Devis", "envoyer un devis clair et complet pour chaque demande qualifiée."],
+      ["Transformation", "relancer chaque devis non signé et obtenir au moins ___ devis signés dans le mois."],
+      ["Chiffre d'affaires", "atteindre ___ € de CA événementiel sur le mois."],
+      ["Organisation des événements", "transmettre aux restaurants toutes les informations des événements confirmés au plus tard 7 jours avant la date."],
+      ["Suivi client", "tenir à jour le fichier clients et prospects et recueillir un retour client après chaque événement."],
+      ["Visibilité", "proposer au moins une action de communication ou un partenariat dans le mois."]
+    ]},
+    /* ----- Fiches salariés (Suivi mensuel) ----- */
+    "sal-ad": {salarie: true, titre: "Assistante de direction", metier: [
+      ["Paiements et virements", "exécuter à la bonne date et sans erreur les salaires et les factures validées par le contrôle de gestion."],
+      ["Trésorerie des restaurants", "approvisionner à temps les comptes des restaurants et alerter la direction en cas de besoin."],
+      ["Paie", "vérifier les éléments de paie avec le responsable des ressources humaines avant leur envoi."],
+      ["Suivi des caisses", "relever chaque semaine les erreurs et écarts de caisse des restaurants (Cashpad, Sunday) et suivre leur correction avec les directeurs."],
+      ["Contrats et assurances", "tenir à jour et classer les contrats, assurances et autorisations de chaque restaurant, sans échéance oubliée."],
+      ["Assistance de la direction", "organiser agendas et réunions, envoyer le compte rendu du point du lundi et relancer les tâches du siège avant échéance."],
+      ["Administratif des restaurants", "tenir à jour les accès (banque, Cashpad, Sunday) et traiter les demandes des directeurs sous ___ jours."],
+      ["Ouvertures", "préparer à temps l'administratif de chaque ouverture (banque, accès, contrats, assurances, CRT, clés)."]
+    ]},
+    "sal-rh": {salarie: true, titre: "Responsable des ressources humaines", metier: [
+      ["Contrôle des embauches", "vérifier pour chaque embauche le contrat, la DPAE et les documents dans Combo, et relancer les directeurs en cas d'oubli."],
+      ["Entrées et sorties", "traiter attestations, fins de contrat et soldes de tout compte dans les délais légaux."],
+      ["Combo et présence", "faire renseigner absences, congés, arrêts et visites médicales, et obtenir la signature des fiches de présence."],
+      ["Paie", "transmettre au cabinet des variables vérifiées avec l'assistante de direction et contrôler les bulletins."],
+      ["Informations légales", "vérifier toute information à valeur légale avant transmission aux salariés, aux organismes ou au cabinet de paie."],
+      ["Conformité", "tenir à jour affichage, registres, DUERP, mutuelle et formations obligatoires."],
+      ["Recrutement", "pourvoir les postes ouverts sous ___ jours, y compris les équipes des ouvertures, et appliquer le parcours d'intégration."],
+      ["Turnover", "suivre les départs du mois par restaurant, en expliquer les causes et proposer au moins une action de fidélisation."],
+      ["Outils et référentiels", "faire avancer Combo, les fiches de poste, les procédures internes ou le livret d'accueil, et former les managers."],
+      ["Accompagnement des managers", "conseiller les directeurs sur les sujets disciplinaires et sociaux, et suivre chaque situation jusqu'à sa résolution."],
+      ["Tutorat", "faire un point chaque semaine avec l'apprentie et lui confier au moins une tâche en autonomie."]
+    ]},
+    "sal-chef": {salarie: true, titre: "Chef exécutif", metier: [
+      ["Passages en cuisine", "passer au moins ___ fois dans chaque cuisine et faire un retour écrit au chef et au directeur après chaque passage."],
+      ["Régularité", "vérifier le respect des recettes, du dressage et des portions."],
+      ["Hygiène et HACCP", "contrôler les relevés Traqfood (températures, traçabilité) et faire corriger chaque point relevé."],
+      ["Fiches techniques", "tenir à jour dans Yokitup les fiches techniques de chaque plat, avec le responsable achats."],
+      ["Cartes et menus groupe", "faire avancer les évolutions de carte prévues et les menus groupe avec le commercial."],
+      ["Coût matière", "analyser avec le responsable achats les écarts de coût matière et mettre en place une action corrective."],
+      ["Équipes cuisine", "former les équipes aux recettes et aux standards et suivre les recrutements de chefs en cours."],
+      ["Ouvertures", "préparer la carte et former l'équipe cuisine des ouvertures selon le planning."]
+    ]},
+    "sal-com": {salarie: true, titre: "Commercial", metier: [
+      ["Chiffre d'affaires", "signer ___ € de chiffre d'affaires groupes et événements dans le mois."],
+      ["Prospection", "contacter au moins ___ nouveaux clients (entreprises, agences, organisateurs) et suivre les plateformes partenaires."],
+      ["HubSpot", "tenir à jour chaque contact, relance et opportunité."],
+      ["Devis", "répondre à chaque demande sous ___ heures, établir les devis dans Pennylane et les relancer jusqu'à décision."],
+      ["Paiements des groupes", "encaisser tous les acomptes et soldes, sans impayé."],
+      ["Lien avec les restaurants", "saisir chaque événement dans Digichef ou OpenTable avec toutes les informations et recueillir le retour après l'événement."],
+      ["Offre groupe", "tenir à jour les menus groupe avec les chefs et organiser les shootings photo en attendant le marketing."],
+      ["Reims et ouvertures", "faire le point avec la commerciale de Reims et préparer le volet commercial des ouvertures du mois."]
+    ]}
+  }
+};
+const NOTES = ["Atteint", "Partiel", "Non atteint"];
+const APPRECIATIONS = ["Insuffisant", "À améliorer", "Conforme aux attentes", "Au-delà des attentes"];
+const APPRECIATIONS_SALARIE = ["Non satisfaisant", "À améliorer", "Satisfaisant", "Très satisfaisant"];
+const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+/* ======================= fin de la configuration ======================= */
+{
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const CLE_SESSION = "flash-jbg-bureau";
+let session = null;  // {c, nom, fiche, responsable, siege, equipe:[{nom, fiche}]}
+try { session = JSON.parse(localStorage.getItem(CLE_SESSION)); } catch(e) {}
+let ecran = null, cible = null, mois = moisParDefaut(), fiche = null, statut = "", historique = [], modif = false;
+const sig = {apprenti: null, tuteur: null};
+const lecture = () => !!session && !!session.siege && !!cible && cible.nom !== session.nom;   // siège : consultation seulement, jamais de modification
+const resp = () => !!cible && cible.nom !== session.nom && !lecture();   // je regarde la fiche de quelqu'un de mon équipe
+
+function moisParDefaut(){ const d = new Date(); if (d.getDate() <= 10) d.setMonth(d.getMonth() - 1); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0"); }
+function libelleMois(m){ const [a, n] = m.split("-"); return MOIS[+n - 1] + " " + a; }
+function listeMois(){ const out = [], d = new Date(); d.setDate(1); for (let i = 0; i < 3; i++){ out.push(d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0")); d.setMonth(d.getMonth() - 1); } return out; }
+function poste(p){ return CONFIG.postes[p] || CONFIG.postes.dirx; }
+const sal = p => !!poste(p).salarie;
+function titreFiche(p){ return (sal(p) ? "" : "Apprenti(e) ") + poste(p).titre; }
+function nomFiche(p){ return sal(p) ? "Suivi mensuel" : "Objectifs mensuels"; }
+function evaluateur(p){ return sal(p) ? "Directeur d'exploitation" : "Tuteur / maître d'apprentissage"; }
+function appreciations(p){ return sal(p) ? APPRECIATIONS_SALARIE : APPRECIATIONS; }
+function objectifs(p){ const c = sal(p) ? CONFIG.communsSalarie : CONFIG.communs; return [...c, ...poste(p).metier].map((o,i) => ({n: i+1, titre: o[0], texte: o[1], commun: i < c.length})); }
+function enTete(sur, titre, sub, retour){ $("#sur").textContent = sur; $("#titre").textContent = titre; $("#sub").textContent = sub || ""; $("#retour").hidden = !retour; if (typeof retour === "string") $("#retour").textContent = retour; }
+function barre(v){ document.body.classList.toggle("sans-barre", !v); }
+function dateFr(s){ if (!s) return ""; const d = new Date(s); return isNaN(d) ? "" : d.toLocaleDateString("fr-FR", {day: "numeric", month: "long"}); }
+
+async function appel(op, extra){
+  const stop = new AbortController(), minuteur = setTimeout(() => stop.abort(), 60000);   // jamais bloqué « en cours » plus d'une minute
+  try {
+  const r = await fetch(CONFIG.urlScript, {method:"POST", signal: stop.signal, headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action: "bureau", op, code: session.c, ...extra})});
+  return await r.json();
+  } catch(e) { throw new Error(e.name === "AbortError" ? "délai dépassé" : "connexion"); }
+  finally { clearTimeout(minuteur); }
+}
+function deconnecter(){ try { localStorage.removeItem(CLE_SESSION); } catch(e) {} location.replace("../"); }
+
+/* ---------- Accueil : mon dossier ---------- */
+const ETATS = {"": ["À remplir", ""], "brouillon": ["En cours", "en"], "envoyée": ["Prête pour le responsable", "en"], "finalisée": ["✓ PDF créé", "ok"]};
+const etatPour = (st, moi) => st === "envoyée" && !moi ? (session && session.siege ? ["Chez le responsable", "en"] : ["À compléter par toi", "en"]) : st === "envoyée" ? ["Envoyée ✓", "ok"] : (ETATS[st] || ETATS[""]);
+/* ---------- Accueil Bureau : 2 tuiles (To-do, Évaluations mensuelles) ---------- */
+function accueil(){
+  if (!session) return deconnecter();
+  ecran = "accueil"; barre(false); cible = null; modif = false; afficherStatut("");
+  if (session.depuisSiege) { document.querySelector('meta[name=theme-color]').content = "#212221"; document.documentElement.style.setProperty("--c", "#212221"); }
+  if (session.depuisSiege) enTete("🏢 Bureau", "Groupe JBG", "Espace bureau", "← Accueil");
+  else enTete("Flash JBG · Bureau", session.nom, "Mon espace", false);
+  const reste = todos().filter(x => !x.fait).length;
+  app.innerHTML = `<div class="apps">
+      <button type="button" class="appli" id="t-todo"><span class="ic">✅</span><b>To-do</b><small>${reste ? reste + " à faire" : "Rien en attente"}</small></button>
+      <button type="button" class="appli" id="t-evals"><span class="ic">📝</span><b>Évaluations mensuelles</b></button>
+    </div>${session.depuisSiege ? "" : `<button type="button" class="lien" id="deco">Se déconnecter</button>`}`;
+  $("#t-todo").addEventListener("click", ecranTodo);
+  $("#t-evals").addEventListener("click", () => evaluations());
+  if ($("#deco")) $("#deco").addEventListener("click", deconnecter);
+  scrollTo(0, 0);
+}
+
+/* ---------- To-do : liste personnelle (prototype : gardée sur cet appareil) ---------- */
+const cleTodo = () => "flash-jbg-todo-" + (session ? session.nom : "");
+function todos(){ try { return JSON.parse(localStorage.getItem(cleTodo())) || []; } catch(e) { return []; } }
+function sauverTodos(l){ try { localStorage.setItem(cleTodo(), JSON.stringify(l)); } catch(e) {} }
+function ecranTodo(){
+  ecran = "todo"; barre(false);
+  enTete("✅ To-do", session.nom, "Ma liste de choses à faire", "← Bureau");
+  const l = todos(), a = l.filter(x => !x.fait), f = l.filter(x => x.fait);
+  const ligne = x => `<li class="${x.fait ? "fait" : ""}"><input type="checkbox" data-t="${esc(x.id)}" ${x.fait ? "checked" : ""} aria-label="Fait"><span>${esc(x.t)}${x.pour ? `<small>Pour le ${esc(dateFr(x.pour + "T12:00"))}</small>` : ""}</span><button type="button" data-sup="${esc(x.id)}" aria-label="Supprimer">🗑️</button></li>`;
+  app.innerHTML = `<section class="card"><h2>➕ Ajouter</h2>
+      <form class="todo-ajout" id="todo-form"><input type="text" id="todo-t" placeholder="Ex. Appeler le fournisseur de vin" maxlength="200" autocomplete="off"><button type="submit">Ajouter</button></form>
+      <div style="margin-top:8px"><label class="intro" for="todo-pour" style="display:block;margin:0 0 4px">Pour quand ? (facultatif)</label><input type="date" id="todo-pour"></div></section>
+    <section class="card"><h2>📋 À faire <span class="etat">${a.length}</span></h2>${a.length ? `<ul class="todos">${a.map(ligne).join("")}</ul>` : `<p class="intro" style="margin:0">Rien à faire pour l'instant 👍</p>`}</section>
+    ${f.length ? `<section class="card"><h2>✔️ Fait <span class="etat ok">${f.length}</span></h2><ul class="todos">${f.map(ligne).join("")}</ul><button type="button" class="lien" id="todo-vider">Effacer les tâches faites</button></section>` : ""}
+    <p class="intro" style="text-align:center">📱 La liste est gardée sur ce téléphone.</p>`;
+  $("#todo-form").addEventListener("submit", e => { e.preventDefault(); const t = $("#todo-t").value.trim(); if (!t) return;
+    const l = todos(); l.unshift({id: Date.now().toString(36), t, pour: $("#todo-pour").value || "", fait: false}); sauverTodos(l); ecranTodo(); $("#todo-t").focus(); });
+  app.querySelectorAll("[data-t]").forEach(c => c.addEventListener("change", () => { const l = todos(), x = l.find(y => y.id === c.dataset.t); if (x) x.fait = c.checked; sauverTodos(l); ecranTodo(); }));
+  app.querySelectorAll("[data-sup]").forEach(b => b.addEventListener("click", () => { sauverTodos(todos().filter(y => y.id !== b.dataset.sup)); ecranTodo(); }));
+  if ($("#todo-vider")) $("#todo-vider").addEventListener("click", () => { sauverTodos(todos().filter(y => !y.fait)); ecranTodo(); });
+  scrollTo(0, 0);
+}
+
+/* ---------- Évaluations mensuelles ---------- */
+function evaluations(sansAppel){
+  if (!session) return deconnecter();
+  ecran = "evals"; barre(false); cible = null; modif = false; afficherStatut("");
+  if (session.depuisSiege) { document.querySelector('meta[name=theme-color]').content = "#212221"; document.documentElement.style.setProperty("--c", "#212221"); }
+  if (session.depuisSiege) enTete("📝 Évaluations mensuelles", "Groupe JBG", "Fiches mensuelles du bureau", "← Bureau");
+  else enTete("📝 Évaluations mensuelles", session.nom, "Mon dossier", "← Bureau");
+  const equipe = session.equipe || [];
+  let h = `<section class="card"><h2>Mois</h2><div class="mois">${listeMois().map(m => `<button type="button" data-m="${m}" class="${m===mois?"on":""}">${libelleMois(m)}</button>`).join("")}</div></section>`;
+  if (session.fiche) h += `<section class="card"><h2>📝 Ma fiche mensuelle</h2><p class="intro">Remplis ta partie, puis envoie-la à ${esc(session.responsable || "ton responsable")}. Il complète la sienne et le PDF final est créé.</p>
+      <div class="tuiles"><button type="button" class="tuile" data-p="${esc(session.nom)}"><span><b>${esc(libelleMois(mois))}</b><small>${esc(titreFiche(session.fiche))}</small></span><span class="etat" data-etat="${esc(session.nom)}">…</span></button></div></section>`;
+  if (equipe.length) h += `<section class="card"><h2>👥 ${session.siege ? "Toutes les fiches" : "Mon équipe"}</h2><p class="intro">${session.siege ? "Consultation seulement : ouvre une fiche pour la lire ou récupérer son PDF." : "Quand une personne a envoyé sa partie, ouvre sa fiche pour compléter la tienne et créer le PDF."}</p>
+      <div class="tuiles">${equipe.map(a => `<button type="button" class="tuile" data-p="${esc(a.nom)}"><span><b>${esc(a.nom)}</b><small>${esc(titreFiche(a.fiche))}${a.responsable && session.siege ? " · resp. " + esc(a.responsable) : ""}</small></span><span class="etat" data-etat="${esc(a.nom)}">…</span></button>`).join("")}</div></section>`;
+  if (session.siege) h += `<section class="card"><h2>🗂️ Historique des fiches</h2><p class="intro">Choisis une personne pour voir toutes ses fiches.</p>
+      <div class="tuiles"><button type="button" class="tuile" id="histo"><span><b>Historique par personne</b><small>${equipe.length} personne${equipe.length > 1 ? "s" : ""}</small></span><span class="etat">›</span></button></div></section>`;
+  if (!session.fiche && !equipe.length) h += `<section class="card"><p class="intro" style="margin:0">${session.charge ? "Aucune fiche à remplir pour l'instant." : "Chargement…"}</p></section>`;
+  app.innerHTML = h;
+  app.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { mois = b.dataset.m; evaluations(); }));
+  app.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
+    const n = b.dataset.p; cible = n === session.nom ? {nom: n, fiche: session.fiche} : equipe.find(a => a.nom === n); ouvrirFiche(); }));
+  if ($("#histo")) $("#histo").addEventListener("click", ecranHisto);
+  scrollTo(0, 0);
+  if (sansAppel === true) return;
+  // un seul appel : équipe à jour + état des fiches du mois
+  const vu = mois;
+  appel("connexion", {mois}).then(r => {
+    if (!r.ok){ if (r.erreur === "code") deconnecter(); return; }
+    if (ecran !== "evals" || vu !== mois) return;
+    const avant = JSON.stringify([session.fiche, session.equipe, session.charge]);
+    ["nom", "fiche", "responsable", "siege", "equipe"].forEach(k => session[k] = r[k]); session.charge = true;
+    try { localStorage.setItem(CLE_SESSION, JSON.stringify(session)); } catch(e) {}
+    if (JSON.stringify([session.fiche, session.equipe, session.charge]) !== avant) { evaluations(true); return etatsAccueil(r.etats); }
+    etatsAccueil(r.etats);
+  }).catch(() => app.querySelectorAll("[data-etat]").forEach(e => e.textContent = ""));
+}
+function etatsAccueil(etats){
+  app.querySelectorAll("[data-etat]").forEach(e => { const [t, c] = etatPour((etats || {})[e.dataset.etat] || "", e.dataset.etat === session.nom); e.textContent = t; e.className = "etat " + c; });
+}
+
+/* ---------- Historique par personne (compte siège) ---------- */
+function ecranHisto(){
+  ecran = "histo"; barre(false); cible = null;
+  enTete("Flash JBG · Bureau", "Historique", "Choisis une personne", "← Évaluations");
+  const liste = [...(session.equipe || [])].sort((a, b) => a.nom.localeCompare(b.nom));
+  app.innerHTML = `<section class="card"><h2>👤 Personnes</h2><div class="tuiles">${liste.map(a => `<button type="button" class="tuile" data-hp="${esc(a.nom)}"><span><b>${esc(a.nom)}</b><small>${esc(nomFiche(a.fiche) + " · " + titreFiche(a.fiche))}</small></span><span class="etat">›</span></button>`).join("")}</div></section>`;
+  app.querySelectorAll("[data-hp]").forEach(b => b.addEventListener("click", () => histoPersonne(liste.find(a => a.nom === b.dataset.hp))));
+  scrollTo(0, 0);
+}
+async function histoPersonne(a){
+  ecran = "histo-p"; cible = a;
+  enTete("Historique", a.nom, titreFiche(a.fiche), "← Personnes");
+  app.innerHTML = `<section class="card"><p class="intro" style="margin:0">Chargement…</p></section>`;
+  let r; try { r = await appel("lire", {personne: a.nom, mois: moisParDefaut()}); } catch(e) { app.innerHTML = `<section class="card"><div class="statut ko">Pas de connexion internet. Réessaie.</div></section>`; return; }
+  if (!r.ok){ app.innerHTML = `<section class="card"><div class="statut ko">Erreur : ${esc(r.erreur)}</div></section>`; return; }
+  const h = r.historique || [];
+  app.innerHTML = `<section class="card"><h2>🗂️ Fiches de ${esc(a.nom)}</h2>${h.length ? `<div class="hist">${h.map(x => { const [t] = etatPour(x.statut, false);
+      return `<a href="#" data-hm="${esc(x.mois)}">${esc(libelleMois(x.mois))}<span>${x.statut === "finalisée" ? "Voir / envoyer le PDF ›" : esc(t) + " ›"}</span></a>`; }).join("")}</div>` : `<p class="intro" style="margin:0">Aucune fiche pour l'instant.</p>`}</section>`;
+  app.querySelectorAll("[data-hm]").forEach(l => l.addEventListener("click", e => { e.preventDefault(); mois = l.dataset.hm; ouvrirFiche(); }));
+  scrollTo(0, 0);
+}
+
+/* ---------- Fiche ---------- */
+async function ouvrirFiche(){
+  ecran = "fiche"; sig.apprenti = sig.tuteur = null; modif = false; afficherStatut("");
+  enTete(lecture() ? "Consultation" : resp() ? "Fiche de mon équipe" : "Mon dossier", cible.nom, `${titreFiche(cible.fiche)} · ${libelleMois(mois)}`, "← Évaluations");
+  barre(false); app.innerHTML = `<section class="card"><p class="intro" style="margin:0">Chargement…</p></section>`;
+  let r; try { r = await appel("lire", {personne: cible.nom, mois}); } catch(e) { app.innerHTML = `<section class="card"><div class="statut ko">Pas de connexion internet. Réessaie dans un instant.</div></section>`; return; }
+  if (!r.ok){ if (r.erreur === "code") return deconnecter(); app.innerHTML = `<section class="card"><div class="statut ko">Erreur : ${esc(r.erreur)}</div></section>`; return; }
+  statut = r.statut || ""; historique = r.historique || [];
+  fiche = r.donnees || {}; fiche.apprenti = fiche.apprenti || {}; fiche.tuteur = fiche.tuteur || {};
+  // brouillon gardé sur l'appareil (saisie sans connexion)
+  try { const loc = JSON.parse(localStorage.getItem(cleLocale())); if (loc && statut !== "finalisée" && !lecture()){ if (resp()) Object.assign(fiche.tuteur, loc.tuteur || {}); else Object.assign(fiche.apprenti, loc.apprenti || {}); } } catch(e) {}
+  rendu();
+}
+const cleLocale = () => `flash-jbg-bureau-${session.nom}-${cible.nom}-${mois}`;
+function sauverLocal(){ if (lecture()) return; try { localStorage.setItem(cleLocale(), JSON.stringify(resp() ? {tuteur: fiche.tuteur} : {apprenti: fiche.apprenti})); } catch(e) {} }
+
+function blocMois(){
+  return `<section class="card"><h2>Mois</h2><div class="mois">${listeMois().map(m => {
+      const h = historique.find(x => x.mois === m);
+      return `<button type="button" data-m="${m}" class="${m===mois?"on":""}">${libelleMois(m)}${h && h.statut === "finalisée" ? " ✓" : ""}</button>`; }).join("")}</div></section>`;
+}
+function blocHistorique(){
+  const fin = historique.filter(h => h.statut === "finalisée" && h.mois !== mois);
+  return fin.length ? `<section class="card"><h2>🗂️ Fiches terminées</h2><div class="hist">${fin.map(h => `<a href="#" data-hm="${esc(h.mois)}">${esc(libelleMois(h.mois))}<span>Voir / envoyer le PDF ›</span></a>`).join("")}</div></section>` : "";
+}
+function blocSignature(qui, label){
+  const img = qui === "apprenti" ? fiche.apprenti.signature : fiche.tuteur.signature;
+  const id = qui === "apprenti" ? "f-sa" : "f-st";
+  if (img) return `<div class="f" id="${id}"><label class="l">${label}</label><div class="sig a" style="height:auto"><img src="${img}" alt="Signature" style="display:block;width:100%;max-height:160px;object-fit:contain"></div><button type="button" class="effacer" data-refaire="${qui}">Refaire la signature</button></div>`;
+  return `<div class="f" id="${id}"><label class="l">${label} <span class="req">*</span></label><div class="sig" id="sig-${qui}"><canvas></canvas><div class="ph">Signe ici avec le doigt (ou la souris)</div></div><button type="button" class="effacer" data-eff="${qui}">Effacer</button></div>`;
+}
+
+function rendu(){
+  const R = resp(), fini = statut === "finalisée", edition = !lecture() && (!fini || (R && modif));
+  const objs = objectifs(cible.fiche), A = fiche.apprenti, T = fiche.tuteur;
+  T.notes = T.notes || {}; T.valeurs = T.valeurs || {}; A.auto = A.auto || {}; A.autoCom = A.autoCom || {};
+  let h = blocMois();
+  if (fini) h += `<section class="card"><div class="statut ok">✅ Fiche de ${esc(libelleMois(mois))} terminée : le PDF complet est prêt.</div>
+      <div class="stack" style="margin-top:12px"><button type="button" class="btn vert" id="pdf-wa">📤 Envoyer le PDF (WhatsApp…)</button><button type="button" class="btn sec" id="pdf-dl">⬇️ Télécharger le PDF</button></div>
+      <div class="statut" id="pdf-info" hidden></div>
+      ${R && !modif ? `<button type="button" class="lien" id="corriger">Corriger la fiche (le PDF sera refait)</button>` : ""}</section>`;
+
+  if (lecture()) h += ficheLecture(objs, A, T, fini);
+  if (!R && !fini && !lecture()){
+    if (statut === "envoyée") h += `<section class="card"><div class="statut ok">✅ Ta partie a été envoyée${A.envoyeLe ? " le " + esc(dateFr(A.envoyeLe)) : ""}. ${esc(session.responsable || "Ton responsable")} va compléter la sienne. Tu peux encore la modifier d'ici là.</div></section>`;
+    h += `<section class="card"><h2>📝 Ma partie</h2><p class="intro">Pour chaque objectif, dis comment tu estimes ton mois (facultatif). Ton responsable le verra avant de compléter la fiche.</p>
+      ${objs.map(o => `<div class="obj"><p class="t"><b>${o.n}. ${esc(o.titre)}</b> : ${esc(o.texte)}</p>
+        <div class="seg" data-auto="${o.n}">${NOTES.map((x,i) => `<button type="button" data-v="${x}" class="${A.auto[o.n]===x?"on":""} v${i+1}">${x}</button>`).join("")}</div>
+        <input type="text" data-acom="${o.n}" placeholder="Mon commentaire (facultatif)" value="${esc(A.autoCom[o.n])}"></div>`).join("")}</section>
+      <section class="card"><h2>💬 Mon bilan</h2>
+        <div class="f" id="f-com"><label class="l" for="a-com">Mon commentaire du mois <span class="req">*</span></label><textarea id="a-com" data-a="commentaire" placeholder="Ce que tu retiens du mois, tes réussites, tes difficultés">${esc(A.commentaire)}</textarea></div>
+        <div class="f"><label class="l" for="a-bes">Mes besoins d'accompagnement <span class="opt">(facultatif)</span></label><textarea id="a-bes" data-a="besoins" placeholder="Formation, outils, missions que tu aimerais">${esc(A.besoins)}</textarea></div>
+        ${blocSignature("apprenti", "Ma signature")}
+      </section>`;
+  }
+  if (R && edition){
+    const envoye = A.envoyeLe ? `${esc(cible.nom)} a envoyé sa partie le ${esc(dateFr(A.envoyeLe))}.` : `${esc(cible.nom)} n'a pas encore envoyé sa partie : vous pouvez la remplir ensemble pendant le point.`;
+    h += `<section class="card"><h2>👤 Le point</h2><p class="intro">${envoye}</p><div class="row2">
+        <div class="f" id="f-tnom"><label class="l" for="t-nom">${sal(cible.fiche) ? "Directeur d'exploitation" : "Tuteur"} <span class="req">*</span></label><input type="text" id="t-nom" data-t="tuteurNom" placeholder="Prénom NOM" value="${esc(T.tuteurNom || session.nom)}"></div>
+        <div class="f" id="f-tdate"><label class="l" for="t-date">Date du point <span class="req">*</span></label><input type="date" id="t-date" data-t="datePoint" value="${esc(T.datePoint || iso(new Date()))}"></div></div></section>`;
+    const sec = (titre, liste) => `<section class="card"><h2>${titre}<span class="cpt" data-cpt="${titre}"></span></h2>${liste.map(o => {
+        const n = T.notes[o.n] || {}, a = A.auto[o.n], trous = (o.texte.match(/___/g) || []).length;
+        return `<div class="obj" id="o-${o.n}"><p class="t"><b>${o.n}. ${esc(o.titre)}</b> : ${esc(o.texte)}</p>
+          ${a || A.autoCom[o.n] ? `<p class="auto">Auto-évaluation de ${esc(cible.nom)} : <b>${esc(a || "—")}</b>${A.autoCom[o.n] ? " · « " + esc(A.autoCom[o.n]) + " »" : ""}</p>` : ""}
+          ${trous ? `<div class="val">Chiffre fixé : ${Array.from({length: trous}, (_, k) => `<input type="number" inputmode="decimal" data-val="${o.n}-${k}" value="${esc((T.valeurs[o.n] || [])[k])}">`).join("")}</div>` : ""}
+          <div class="seg" data-note="${o.n}">${NOTES.map((x,i) => `<button type="button" data-v="${x}" class="${n.r===x?"on":""} v${i+1}">${x}</button>`).join("")}</div>
+          <input type="text" data-com="${o.n}" placeholder="${n.r && n.r !== "Atteint" ? "Commentaire (obligatoire)" : "Commentaire (facultatif)"}" value="${esc(n.c)}"></div>`; }).join("")}</section>`;
+    h += sec("Objectifs communs", objs.filter(o => o.commun)) + sec("Objectifs métier", objs.filter(o => !o.commun));
+    const zone = (id, cle, label, oblig, ph) => `<div class="f" id="f-${id}"><label class="l" for="${id}">${label} ${oblig ? `<span class="req">*</span>` : `<span class="opt">(facultatif)</span>`}</label><textarea id="${id}" data-t="${cle}" placeholder="${ph||""}">${esc(T[cle] ?? "")}</textarea></div>`;
+    h += `<section class="card"><h2>📋 Bilan du mois</h2>
+      ${zone("t-forts","forts","Points forts",true)}${zone("t-amel","ameliorer","Points à améliorer",true)}${zone("t-prio","prioritaires","Objectifs prioritaires du mois prochain",true)}
+      ${zone("t-bes","besoins","Besoins d'accompagnement (formation, outils, missions à confier)",false)}
+      <div class="f" id="f-acom"><label class="l" for="t-acom">Commentaire de ${esc(cible.nom)} <span class="req">*</span></label><textarea id="t-acom" data-ap="commentaire" placeholder="Écrit par la personne avant le point, ou pendant le point">${esc(A.commentaire)}</textarea></div>
+      ${A.besoins ? `<div class="f"><label class="l">Besoins exprimés par ${esc(cible.nom)}</label><div class="lu">${esc(A.besoins)}</div></div>` : ""}
+      <div class="f" id="f-appr"><label class="l">Appréciation globale <span class="req">*</span></label><div class="seg app4" data-appr="1">${appreciations(cible.fiche).map((x,i) => `<button type="button" data-v="${x}" class="${T.appreciation===x?"on":""} ${["v3","v2","v1","v1"][i]}">${x}</button>`).join("")}</div></div>
+    </section>
+    <section class="card"><h2>✍️ Signatures</h2>
+      ${blocSignature("apprenti", "Signature de " + esc(cible.nom))}
+      ${blocSignature("tuteur", sal(cible.fiche) ? "Signature du directeur d'exploitation" : "Signature du tuteur")}
+    </section>`;
+  }
+  h += blocHistorique();
+  app.innerHTML = h;
+  lier(); maj();
+}
+
+// Vue siège : tout est affiché, rien n'est modifiable
+function ficheLecture(objs, A, T, fini){
+  const lu = (label, v) => v ? `<div class="f"><label class="l">${label}</label><div class="lu">${esc(v)}</div></div>` : "";
+  const etat = fini ? "" : `<section class="card"><div class="statut">👁️ Consultation seulement : ${statut === "envoyée" ? esc(cible.nom) + " a envoyé sa partie, " + esc(cible.responsable || "le responsable") + " doit compléter la sienne." : statut === "brouillon" ? "fiche en cours de remplissage." : "fiche pas encore commencée."}</div></section>`;
+  if (!statut) return etat;
+  const notes = T.notes || {};
+  return etat + `<section class="card"><h2>🎯 Objectifs</h2>${objs.map(o => { const n = notes[o.n] || {}, a = A.auto[o.n];
+      return `<div class="obj"><p class="t"><b>${o.n}. ${esc(o.titre)}</b></p>
+        ${a || A.autoCom[o.n] ? `<p class="auto">Auto-évaluation : <b>${esc(a || "—")}</b>${A.autoCom[o.n] ? " · « " + esc(A.autoCom[o.n]) + " »" : ""}</p>` : ""}
+        ${n.r || n.c ? `<p class="auto">${sal(cible.fiche) ? "Directeur" : "Tuteur"} : <b>${esc(n.r || "—")}</b>${n.c ? " · « " + esc(n.c) + " »" : ""}</p>` : ""}</div>`; }).join("")}</section>
+    <section class="card"><h2>📋 Bilan</h2>${lu("Commentaire de " + esc(cible.nom), A.commentaire)}${lu("Besoins exprimés", A.besoins)}
+      ${lu("Points forts", T.forts)}${lu("Points à améliorer", T.ameliorer)}${lu("Objectifs prioritaires du mois prochain", T.prioritaires)}${lu("Besoins d'accompagnement", T.besoins)}${lu("Appréciation globale", T.appreciation)}
+      ${!A.commentaire && !T.forts ? `<p class="intro">Rien de rempli pour l'instant.</p>` : ""}</section>`;
+}
+
+function lier(){
+  app.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { mois = b.dataset.m; ouvrirFiche(); }));
+  app.querySelectorAll("[data-hm]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); mois = a.dataset.hm; ouvrirFiche(); }));
+  const seg = (sel, f) => app.querySelectorAll(sel).forEach(s => s.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    s.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); f(s, b.dataset.v); maj();
+  }));
+  seg("[data-auto]", (s, v) => fiche.apprenti.auto[s.dataset.auto] = v);
+  app.querySelectorAll("[data-acom]").forEach(el => el.addEventListener("input", () => { fiche.apprenti.autoCom[el.dataset.acom] = el.value; maj(); }));
+  seg("[data-note]", (s, v) => { const n = s.dataset.note; fiche.tuteur.notes[n] = {...(fiche.tuteur.notes[n]||{}), r: v};
+    const c = app.querySelector(`[data-com="${n}"]`); c.placeholder = v !== "Atteint" ? "Commentaire (obligatoire)" : "Commentaire (facultatif)"; if (v !== "Atteint") c.focus(); });
+  seg("[data-appr]", (s, v) => fiche.tuteur.appreciation = v);
+  app.querySelectorAll("[data-a]").forEach(el => el.addEventListener("input", () => { fiche.apprenti[el.dataset.a] = el.value; maj(); }));
+  app.querySelectorAll("[data-ap]").forEach(el => el.addEventListener("input", () => { fiche.apprenti[el.dataset.ap] = el.value; maj(); }));
+  app.querySelectorAll("[data-t]").forEach(el => el.addEventListener("input", () => { fiche.tuteur[el.dataset.t] = el.value; maj(); }));
+  app.querySelectorAll("[data-com]").forEach(el => el.addEventListener("input", () => { const n = el.dataset.com; fiche.tuteur.notes[n] = {...(fiche.tuteur.notes[n]||{}), c: el.value}; maj(); }));
+  app.querySelectorAll("[data-val]").forEach(el => el.addEventListener("input", () => { const [n, k] = el.dataset.val.split("-"); (fiche.tuteur.valeurs[n] = fiche.tuteur.valeurs[n] || [])[+k] = el.value; maj(); }));
+  ["apprenti","tuteur"].forEach(qui => { const z = $("#sig-" + qui); if (z) sig[qui] = pad(z, maj); });
+  app.querySelectorAll("[data-eff]").forEach(b => b.addEventListener("click", () => { sig[b.dataset.eff].effacer(); maj(); }));
+  app.querySelectorAll("[data-refaire]").forEach(b => b.addEventListener("click", () => { (b.dataset.refaire === "apprenti" ? fiche.apprenti : fiche.tuteur).signature = ""; rendu(); }));
+  if (resp()){ const tn = fiche.tuteur; if (!tn.tuteurNom) tn.tuteurNom = session.nom; if (!tn.datePoint) tn.datePoint = iso(new Date()); }
+  const c = $("#corriger"); if (c) c.addEventListener("click", () => { modif = true; rendu(); });
+  const wa = $("#pdf-wa"); if (wa) wa.addEventListener("click", envoyerPdf);
+  const dl = $("#pdf-dl"); if (dl) dl.addEventListener("click", () => telecharger(fichierPdf()));
+}
+
+/* Zone de signature au doigt / à la souris */
+function pad(zone, change){
+  const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d");
+  let vide = true, enCours = false, dernier = null;
+  const taille = () => { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; ctx.scale(d, d); ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#17181a"; };
+  taille();
+  const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener("pointerdown", e => { enCours = true; dernier = pt(e); cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+  cv.addEventListener("pointermove", e => { if (!enCours) return; const p = pt(e); ctx.beginPath(); ctx.moveTo(...dernier); ctx.lineTo(...p); ctx.stroke(); dernier = p;
+    if (vide){ vide = false; zone.classList.add("a"); change(); } });
+  ["pointerup","pointercancel","pointerleave"].forEach(t => cv.addEventListener(t, () => enCours = false));
+  // image réduite (garde la fiche légère dans le fichier Google)
+  const petite = () => { const c2 = document.createElement("canvas"); c2.width = 450; c2.height = 120; const x = c2.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, 450, 120); x.drawImage(cv, 0, 0, 450, 120); return c2.toDataURL("image/jpeg", 0.7); };
+  return { vide: () => vide, image: petite, effacer: () => { ctx.clearRect(0, 0, cv.width, cv.height); vide = true; zone.classList.remove("a"); } };
+}
+function prendreSignatures(){
+  if (sig.apprenti && !sig.apprenti.vide()) fiche.apprenti.signature = sig.apprenti.image();
+  if (sig.tuteur && !sig.tuteur.vide()) fiche.tuteur.signature = sig.tuteur.image();
+}
+const signe = qui => !!((qui === "apprenti" ? fiche.apprenti : fiche.tuteur).signature || (sig[qui] && !sig[qui].vide()));
+
+/* ---------- Contrôle de complétude ---------- */
+function manquants(){
+  const m = [], A = fiche.apprenti, T = fiche.tuteur, plein = v => String(v ?? "").trim() !== "";
+  if (!resp()){ if (!plein(A.commentaire)) m.push("f-com"); if (!signe("apprenti")) m.push("f-sa"); return m; }
+  if (!plein(T.tuteurNom)) m.push("f-tnom"); if (!plein(T.datePoint)) m.push("f-tdate");
+  objectifs(cible.fiche).forEach(o => {
+    const n = T.notes[o.n] || {}, trous = (o.texte.match(/___/g) || []).length, v = T.valeurs[o.n] || [];
+    if (!n.r || (n.r !== "Atteint" && !plein(n.c)) || Array.from({length: trous}).some((_, k) => !plein(v[k]))) m.push("o-" + o.n);
+  });
+  [["forts","f-t-forts"],["ameliorer","f-t-amel"],["prioritaires","f-t-prio"]].forEach(([k, id]) => { if (!plein(T[k])) m.push(id); });
+  if (!plein(A.commentaire)) m.push("f-acom"); if (!T.appreciation) m.push("f-appr");
+  if (!signe("apprenti")) m.push("f-sa"); if (!signe("tuteur")) m.push("f-st");
+  return m;
+}
+function maj(){
+  if (ecran !== "fiche") return;
+  sauverLocal();
+  const R = resp(), fini = statut === "finalisée", edition = !lecture() && (!fini || (R && modif));
+  barre(edition);
+  if (!edition) return;
+  const m = manquants(), total = R ? objectifs(cible.fiche).length + 9 : 2, ok = Math.max(0, total - m.length);
+  app.querySelectorAll(".manque").forEach(x => x.classList.remove("manque"));
+  m.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add("manque"); });
+  document.querySelectorAll("[data-cpt]").forEach(c => { const sec = c.closest("section"), objs = sec.querySelectorAll(".obj"), r = [...objs].filter(o => !o.classList.contains("manque")).length;
+    c.textContent = r === objs.length ? "✓ Complet" : `${r} / ${objs.length}`; c.classList.toggle("fini", r === objs.length); });
+  $("#pg").style.width = (ok / total * 100) + "%"; $("#compte").textContent = `${ok} / ${total}`;
+  $("#reste").textContent = m.length ? `Encore ${m.length} élément${m.length>1?"s":""} à remplir` : "Tout est rempli 👍";
+  $("#valider").textContent = R ? "Valider et créer le PDF" : (statut === "envoyée" ? "Renvoyer à mon responsable" : "Envoyer à mon responsable");
+  $("#valider").disabled = m.length > 0;
+}
+
+/* ---------- Enregistrer / envoyer / valider ---------- */
+function afficherStatut(t, ton){ const s = $("#statut"); s.hidden = !t; s.className = "statut " + (ton || ""); s.textContent = t || ""; }
+$("#brouillon").addEventListener("click", async () => {
+  prendreSignatures(); afficherStatut("⏳ Enregistrement…");
+  try { const r = await appel("enregistrer", {personne: cible.nom, mois, donnees: fiche});
+    afficherStatut(r.ok ? "✅ Enregistré : tu peux reprendre plus tard" : "⚠️ " + r.erreur, r.ok ? "ok" : "ko"); if (r.ok && r.statut) statut = r.statut; }
+  catch(e) { afficherStatut("⚠️ Pas de connexion : gardé sur cet appareil", "ko"); }
+});
+$("#valider").addEventListener("click", async () => {
+  if (manquants().length) { document.body.classList.add("miss"); return; }
+  const b = $("#valider"); b.disabled = true; prendreSignatures();
+  if (!resp()){
+    afficherStatut("⏳ Envoi…");
+    fiche.apprenti.envoyeLe = new Date().toISOString();
+    try { const r = await appel("envoyer", {personne: cible.nom, mois, donnees: fiche});
+      if (!r.ok) throw new Error(r.erreur);
+      try { localStorage.removeItem(cleLocale()); } catch(e) {}
+      statut = r.statut || "envoyée"; b.disabled = false; rendu(); scrollTo(0, 0);
+      afficherStatut("✅ Envoyé à " + (session.responsable || "ton responsable"), "ok"); setTimeout(() => afficherStatut(""), 4000); }
+    catch(e) { afficherStatut("⚠️ Pas envoyé (" + (e.message || "connexion") + "). Réessaie.", "ko"); b.disabled = false; }
+    return;
+  }
+  afficherStatut("⏳ Création du PDF et rangement dans le dossier…");
+  try {
+    const f = fichierPdf();
+    const pdf = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.readAsDataURL(f); });
+    const r = await appel("finaliser", {personne: cible.nom, mois, donnees: fiche, pdf, nomPdf: f.name});
+    if (!r.ok) throw new Error(r.erreur);
+    try { localStorage.removeItem(cleLocale()); } catch(e) {}
+    statut = "finalisée"; modif = false;
+    const h = historique.find(x => x.mois === mois); if (h) h.statut = "finalisée"; else historique.unshift({mois, statut: "finalisée"});
+    b.disabled = false; afficherStatut(""); rendu(); scrollTo(0, 0);
+  } catch(e) { afficherStatut("⚠️ Pas enregistré (" + (e.message || "connexion") + "). Réessaie.", "ko"); b.disabled = false; }
+});
+$("#retour").addEventListener("click", () => ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : ecran === "evals" || ecran === "todo" ? accueil() : evaluations());
+
+/* ---------- PDF : envoi WhatsApp / téléchargement ---------- */
+function nomFichier(){ return ("Fiche " + cible.nom + " " + libelleMois(mois)).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 _-]/g, "").trim().replace(/\s+/g, "_") + ".pdf"; }
+function fichierPdf(){ return new File([creerPdf().output("blob")], nomFichier(), {type: "application/pdf"}); }
+function telecharger(f){ const u = URL.createObjectURL(f), a = document.createElement("a"); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+async function envoyerPdf(){
+  const f = fichierPdf(), texte = `Fiche mensuelle de ${cible.nom} – ${libelleMois(mois)}`, info = $("#pdf-info");
+  try {
+    if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: f.name, text: texte}); return; }
+  } catch(e) { if (e.name === "AbortError") return; }
+  // Ordinateur sans partage : on télécharge le PDF et on ouvre WhatsApp, il reste à joindre le fichier
+  telecharger(f);
+  window.open("https://wa.me/?text=" + encodeURIComponent(texte), "_blank");
+  info.hidden = false; info.textContent = `Le PDF « ${f.name} » est téléchargé. Dans WhatsApp, choisis la conversation puis joins-le avec le trombone 📎.`;
+}
+
+function creerPdf(){
+  const { jsPDF } = window.jspdf, doc = new jsPDF({unit: "mm", format: "a4"});
+  const W = 210, M = 15, L = W - 2*M, A = fiche.apprenti, T = fiche.tuteur, titre = titreFiche(cible.fiche);
+  const nettoie = s => String(s ?? "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/ | /g, " ");
+  let y = 0;
+  const pied = () => { const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++){ doc.setPage(i); doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(120);
+    doc.text(nettoie(`Groupe JBG — ${nomFiche(cible.fiche)} ${titre} — Page ${i} / ${n}`), W/2, 290, {align: "center"}); } };
+  const place = h => { if (y + h > 280){ doc.addPage(); y = 18; } };
+  const texte = (t, taille, gras, couleur, ind) => { doc.setFont("helvetica", gras ? "bold" : "normal"); doc.setFontSize(taille); doc.setTextColor(...(couleur || [23,24,26]));
+    const l = doc.splitTextToSize(nettoie(t), L - (ind||0)); const h = l.length * taille * 0.42; place(h); doc.text(l, M + (ind||0), y + taille*0.35); y += h; };
+  const case_ = (x, yy, coche) => { doc.setDrawColor(90); doc.setLineWidth(0.3); doc.rect(x, yy - 3, 3.4, 3.4); if (coche){ doc.setLineWidth(0.6); doc.line(x+0.6, yy-2.4, x+2.8, yy-0.2); doc.line(x+2.8, yy-2.4, x+0.6, yy-0.2); } };
+  doc.setFillColor(29,43,58); doc.rect(0, 0, W, 30, "F");
+  doc.setTextColor(255); doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.text("GROUPE JBG — BUREAU", M, 10);
+  doc.setFontSize(17); doc.text(nomFiche(cible.fiche), M, 19); doc.setFont("helvetica","normal"); doc.setFontSize(11); doc.text(nettoie(titre), M, 25.5);
+  y = 38;
+  const info = (lab, val, x, yy) => { doc.setFontSize(9.5); doc.setTextColor(110); doc.setFont("helvetica","normal"); doc.text(lab, x, yy); doc.setTextColor(23); doc.setFont("helvetica","bold"); doc.text(nettoie(val), x, yy + 5); };
+  info("Nom et prénom", cible.nom, M, y); info(evaluateur(cible.fiche), T.tuteurNom || "", M + L/2, y);
+  info("Mois", libelleMois(mois), M, y + 12); info("Date du point", T.datePoint ? new Date(T.datePoint + "T12:00").toLocaleDateString("fr-FR") : "", M + L/2, y + 12);
+  y += 24;
+  texte(sal(cible.fiche) ? "Avant le point, le salarié s'auto-évalue sur chaque objectif et écrit son commentaire. Pendant le point, le directeur d'exploitation complète sa partie, puis les deux remplissent ensemble le bilan du mois."
+    : "Avant le point de fin de mois, l'apprenti(e) s'auto-évalue sur chaque objectif ; pendant le point, le tuteur complète sa partie. Les chiffres sont fixés par le tuteur en début de mois.", 9, false, [110,110,110]);
+  y += 3;
+  const objs = objectifs(cible.fiche);
+  [["Objectifs communs", objs.filter(o => o.commun)], ["Objectifs métier", objs.filter(o => !o.commun)]].forEach(([titreS, liste]) => {
+    place(14); y += 3; texte(titreS, 12.5, true, [29,43,58]); doc.setDrawColor(29,43,58); doc.setLineWidth(0.4); doc.line(M, y + 1, M + L, y + 1); y += 4;
+    liste.forEach(o => {
+      let t = o.texte; let k = 0; t = t.replace(/___/g, () => ((T.valeurs || {})[o.n] || [])[k++] || "___");
+      const n = (T.notes || {})[o.n] || {}, a = (A.auto || {})[o.n];
+      doc.setFontSize(10);
+      const lignes = doc.splitTextToSize(nettoie(t.charAt(0).toUpperCase() + t.slice(1)), L - 5);
+      place(lignes.length * 4.3 + 14 + (n.c ? 5 : 0) + (a ? 4.5 : 0));
+      doc.setTextColor(23); doc.setFont("helvetica","bold"); doc.text(nettoie(`${o.n}. ${o.titre}`), M, y + 3.6); y += 5;
+      doc.setFont("helvetica","normal"); doc.setTextColor(60); doc.text(lignes, M + 5, y + 3.6); y += lignes.length * 4.3 + 1.5; doc.setTextColor(23);
+      const ac = (A.autoCom || {})[o.n];
+      if (a || ac){ doc.setFontSize(9); doc.setTextColor(110); const l2 = doc.splitTextToSize(nettoie((sal(cible.fiche) ? "Salarié : " : "Apprenti : ") + (a || "—") + (ac ? " — " + ac : "")), L - 5); place(l2.length * 4); doc.text(l2, M + 5, y + 3); y += l2.length * 4 + 0.5; doc.setTextColor(23); doc.setFontSize(9.5); }
+      let x = M + 5; doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
+      const qui = sal(cible.fiche) ? "Directeur :" : "Tuteur :"; doc.text(qui, x, y + 3.2); x += doc.getTextWidth(qui) + 3; doc.setFont("helvetica","normal");
+      NOTES.forEach(v => { case_(x, y + 3.4, n.r === v); doc.text(v, x + 5, y + 3.2); x += doc.getTextWidth(v) + 12; });
+      if (n.c){ const c = doc.splitTextToSize(nettoie("Commentaire : " + n.c), L - (x - M)); doc.setTextColor(70); doc.text(c, x, y + 3.2); y += Math.max(0, (c.length - 1) * 4); doc.setTextColor(23); }
+      y += 7;
+    });
+  });
+  place(16); y += 3; texte("Bilan du mois", 12.5, true, [29,43,58]); doc.setDrawColor(29,43,58); doc.line(M, y + 1, M + L, y + 1); y += 4;
+  [["Points forts", T.forts], ["Points à améliorer", T.ameliorer], ["Objectifs prioritaires du mois prochain", T.prioritaires],
+   ["Besoins d'accompagnement (formation, outils, missions à confier)", [A.besoins, T.besoins].filter(Boolean).join("\n")], ["Commentaire de " + cible.nom, A.commentaire]]
+    .forEach(([lab, val]) => { place(12); texte(lab, 10, true); texte(val || "—", 10, false, [50,50,50]); y += 3; });
+  place(12); texte("Appréciation globale", 10, true); y += 1.5;
+  let x = M; doc.setFont("helvetica","normal"); doc.setFontSize(9.5);
+  appreciations(cible.fiche).forEach(v => { case_(x, y + 3.4, T.appreciation === v); doc.text(nettoie(v), x + 5, y + 3.2); x += doc.getTextWidth(nettoie(v)) + 12; });
+  y += 10;
+  place(48);
+  doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text(nettoie("Signature de " + cible.nom), M, y + 4); doc.text(sal(cible.fiche) ? "Signature du directeur d'exploitation" : "Signature du tuteur", M + L/2 + 4, y + 4);
+  const larg = L/2 - 4, haut = Math.min(larg * 120 / 450, 36);
+  [[A.signature, M], [T.signature, M + L/2 + 4]].forEach(([img, xx]) => { doc.setDrawColor(200); doc.setLineWidth(0.3); doc.rect(xx, y + 7, larg, haut);
+    if (img) doc.addImage(img, img.startsWith("data:image/png") ? "PNG" : "JPEG", xx + 1, y + 8, larg - 2, haut - 2); });
+  pied();
+  return doc;
+}
+
+/* ---------- Démarrage ---------- */
+function iso(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+if (!session) location.replace("../"); else accueil();
+}
+</script>
+</body>
+</html>

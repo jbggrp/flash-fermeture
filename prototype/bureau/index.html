@@ -315,7 +315,7 @@ function ecranTodo(){
       <div style="margin-top:8px"><label class="intro" for="todo-pour" style="display:block;margin:0 0 4px">Pour quand ? (facultatif)</label><input type="date" id="todo-pour"></div></section>
     <section class="card"><h2>📋 À faire <span class="etat">${a.length}</span></h2>${a.length ? `<ul class="todos">${a.map(ligne).join("")}</ul>` : `<p class="intro" style="margin:0">Rien à faire pour l'instant 👍</p>`}</section>
     ${f.length ? `<section class="card"><h2>✔️ Fait <span class="etat ok">${f.length}</span></h2><ul class="todos">${f.map(ligne).join("")}</ul><button type="button" class="lien" id="todo-vider">Effacer les tâches faites</button></section>` : ""}
-    <p class="intro" style="text-align:center">🧪 Prototype : la liste est gardée sur cet appareil.</p>`;
+    <p class="intro" style="text-align:center">📱 La liste est gardée sur ce téléphone.</p>`;
   $("#todo-form").addEventListener("submit", e => { e.preventDefault(); const t = $("#todo-t").value.trim(); if (!t) return;
     const l = todos(); l.unshift({id: Date.now().toString(36), t, pour: $("#todo-pour").value || "", fait: false}); sauverTodos(l); ecranTodo(); $("#todo-t").focus(); });
   app.querySelectorAll("[data-t]").forEach(c => c.addEventListener("change", () => { const l = todos(), x = l.find(y => y.id === c.dataset.t); if (x) x.fait = c.checked; sauverTodos(l); ecranTodo(); }));

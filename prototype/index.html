@@ -290,6 +290,8 @@ const CONFIG = {
   /* Script Google des demandes (groupe + achat) (version TEST : écrit dans les copies « TEST » des fichiers).
      Vide = simulation, rien n'est écrit nulle part. */
   urlGroupes: "https://script.google.com/macros/s/AKfycbyd2ngrzhQyTy7QQ1pw1TUdVkBtpBo5AqeUTxJ9fX1MznhpRD5LPY4ArdmtsBxYHHhR/exec",
+  /* "" = les demandes vont dans les copies TEST ; "reel" (site des équipes) = dans les vrais fichiers des restaurants */
+  baseDemandes: "",
   /* Tuiles de l'accueil en plus de « Flash », dans l'ordre. Sur le site des équipes : seulement ce qui est validé.
      applis = formulaires (hebdo, groupe, achat, caisse) ; pages = pages d'info (etapes, annuaire, technique).
      Les tuiles siège « Fiches hebdo » / « Fiches bureau » et le code Bureau n'existent que si urlGroupes est rempli. */
@@ -586,7 +588,7 @@ const CONFIG = {
 
   /* Pages d'info de l'accueil (lecture seule). Pas de numéros personnels ni de codes ici : le dépôt est public. */
   pages: {
-    etapes: {titre:"Les 10 étapes de vente", emoji:"🗣️", intro:"Proposition à valider par le siège.", etapes:[
+    etapes: {titre:"Techniques de vente", emoji:"🗣️", intro:"Les 10 étapes de vente", etapes:[
       ["Accueillir", "Dans les 30 secondes : sourire, bonjour, regard. Le client se sent attendu."],
       ["Installer", "Accompagner à la table, présenter la carte et le plat du jour."],
       ["Proposer l'apéritif", "Une suggestion précise : cocktail du moment, coupe de champagne."],
@@ -867,7 +869,7 @@ function accueil(){
       <button type="button" class="appli" id="t-recap"><span class="ic">⚡</span><b>Flash</b></button>
       ${tuiles.map(t => `<button type="button" class="appli" id="t-${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>`).join("")}
       ${pages.map(k => [k, CONFIG.pages[k]]).map(([k, p]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${p.emoji}</span><b>${esc(p.titre)}</b></button>`).join("")}
-      ${!siege ? "" : `<button type="button" class="appli" id="t-histo-hebdo"><span class="ic">🗂️</span><b>Fiches hebdo</b><small>Historique</small></button>`}
+      ${!siege || !CONFIG.accueil.applis.includes("hebdo") ? "" : `<button type="button" class="appli" id="t-histo-hebdo"><span class="ic">🗂️</span><b>Fiches hebdo</b><small>Historique</small></button>`}
       ${!siege ? "" : `<button type="button" class="appli" id="t-bureau"><span class="ic">🏢</span><b>Fiches bureau</b><small>Suivi mensuel</small></button>`}
     </div>
     <div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>`;
@@ -1317,6 +1319,7 @@ function enregistrerDemande(msg){
   if (!demandeEnCours || demandeEnCours.message !== msg){
     demandeEnCours = {action: type, id: Date.now().toString(36) + Math.random().toString(36).slice(2,7), code: session ? session.c : "", message: msg,
       restaurant: v.restaurant, date_demande: v.date, ...donneesDemande()};
+    if (CONFIG.baseDemandes) demandeEnCours.base = CONFIG.baseDemandes;
   }
   const fichier = `« ${envoi().fichier} – ${v.restaurant} »`;
   st.hidden = false; st.className = "statut"; st.textContent = "⏳ Enregistrement de la demande…";
