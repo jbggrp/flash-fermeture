@@ -369,7 +369,7 @@ const CONFIG = {
       {id:"restaurant", label:"Restaurant", type:"liste"},
       {id:"debut", label:"Du", type:"dateLibre", demi:true},
       {id:"fin", label:"Au", type:"dateLibre", demi:true},
-      {id:"manager", label:"Directeur", type:"texte", placeholder:"Prénom"}
+      {id:"manager", label:"Prénom", type:"texte", placeholder:"Ton prénom"}
     ],
     sections: [
       {titre:"🎯 Produit à pousser", champs:[
@@ -933,7 +933,7 @@ async function ecranHistoHebdo(recharger = true){
   app.innerHTML = `<section class="card"><h2>Fiches créées <small style="color:var(--mute);font-weight:500">(${liste.length})</small></h2>
     <div class="filtres">${["", ...CONFIG.hebdo.restaurants].map(r => `<button type="button" data-filtre="${esc(r)}" class="${r === filtreHebdo ? "on" : ""}">${esc(r || "Tous")}</button>`).join("")}</div>
     <div class="fiches">${liste.length ? liste.map((f, i) => `<div class="fiche" style="--t:${couleur(f.restaurant)}"><div>
-        <b>${esc(f.restaurant)}</b><small>${esc(periode(f.donnees || {}))}</small><small>Directeur : ${esc(f.manager)} · ${esc(quand(f.cree))}</small></div>
+        <b>${esc(f.restaurant)}</b><small>${esc(periode(f.donnees || {}))}</small><small>${esc(f.manager)} · ${esc(quand(f.cree))}</small></div>
         <button type="button" data-pdf="${i}">📄 PDF</button></div>`).join("") : `<div class="statut">Aucune fiche pour l'instant.</div>`}</div>
     <div id="histo-statut" class="statut" hidden style="margin-top:12px"></div></section>`;
   app.querySelectorAll("[data-filtre]").forEach(b => b.addEventListener("click", () => { filtreHebdo = b.dataset.filtre; ecranHistoHebdo(false); }));
@@ -1427,7 +1427,7 @@ function dessinerHebdo(v, quand){
   y += 16;
   doc.setTextColor(...ENCRE); doc.setFontSize(9.5);
   doc.setFont("helvetica", "bold"); doc.text("Dates :", M, y); doc.setFont("helvetica", "normal"); doc.text(t(periode(v)), M + 13, y);
-  doc.setFont("helvetica", "bold"); doc.text("Directeur :", M + 100, y); doc.setFont("helvetica", "normal"); doc.text(t(v.manager), M + 119, y);
+  doc.setFont("helvetica", "bold"); doc.text("Prénom :", M + 100, y); doc.setFont("helvetica", "normal"); doc.text(t(v.manager), M + 116, y);
   y += 2; doc.setDrawColor(...OR); doc.setLineWidth(0.5); doc.line(M, y, M + L, y); y += 4.5;
   doc.setFontSize(7.5); doc.setFont("helvetica", "bold"); doc.setTextColor(...OR); doc.text("RÈGLES", M, y);
   doc.setFont("helvetica", "normal"); doc.setTextColor(...GRIS);
