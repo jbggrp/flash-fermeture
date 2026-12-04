@@ -999,6 +999,18 @@ function verifierJour(){
   if (!session) return;
   if (type){ majDate(); rendu(); } else if (ecran === "recaps") ecranRecaps(); else accueil();
 }
+/* Appli restée ouverte : UNE seule vérification du code au premier retour sur l'appli
+   (code changé par le siège → on redemande le code ; bon code → rien ne change) */
+let codeControle = false;
+async function controlerCode(){
+  if (codeControle || !session || !CONFIG.urlScript) return;
+  codeControle = true;
+  try {
+    const r = await fetch(CONFIG.urlScript + "?connexion=" + encodeURIComponent(session.c)).then(x => x.json());
+    if (r && r.ok === false && r.erreur === "code") deconnecter();
+  } catch(e) { codeControle = false; }   // pas de réseau : on réessaiera au prochain retour
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) controlerCode(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierJour(); });
 addEventListener("pageshow", verifierJour);
 addEventListener("focus", verifierJour);
