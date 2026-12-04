@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Flash JBG">
-<title>Flash fermeture JBG</title>
+<title>Flash JBG</title>
 <link rel="icon" href="icones/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icones/favicon-32.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png?v=2">
@@ -27,6 +27,8 @@ header{background:var(--c);color:#fff;padding:26px 18px 54px;transition:backgrou
 .hd-in{max-width:640px;margin:0 auto}
 .sur{margin:0;font-size:13px;font-weight:600;opacity:.75}
 header h1{margin:2px 0 0;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+header h1 .logo-titre{display:block;height:64px;width:auto;max-width:min(300px,85%);object-fit:contain;margin:6px auto 2px}
+header.avec-logo .hd-in{text-align:center}
 #sub{margin:6px 0 0;font-size:15px;opacity:.85}#sub::first-letter{text-transform:uppercase}
 main{max-width:640px;margin:-34px auto 0;padding:0 12px 170px;position:relative}
 
@@ -42,7 +44,7 @@ label.l .req{color:var(--ko);white-space:nowrap}
 .aide{font-size:12.5px;color:var(--mute);margin-top:5px}
 
 /* Champs */
-input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],select,textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid transparent;border-radius:12px;background:var(--champ);color:var(--ink);min-height:48px;transition:border-color .15s,background .15s}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],input[type=tel],input[type=email],select,textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid transparent;border-radius:12px;background:var(--champ);color:var(--ink);min-height:48px;transition:border-color .15s,background .15s}
 textarea{min-height:84px;resize:vertical}
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;height:48px;max-width:100%;text-align:left}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
@@ -99,10 +101,19 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);backg
 .sheet{background:#fff;width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
 .sheet h3{margin:0 0 12px;font-size:20px;font-weight:800}
 .wa-fond{background:#efe7dd;border-radius:14px;padding:12px;margin-bottom:12px}
+.wa-fond.neutre{background:var(--champ)}.wa-fond.neutre .bulle{background:#fff;box-shadow:none}
 .bulle{background:#d9fdd3;border-radius:10px 10px 10px 2px;padding:10px 12px;box-shadow:0 1px 1px rgba(0,0,0,.08)}
 pre{white-space:pre-wrap;word-break:break-word;margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 .stack{display:grid;gap:8px}
 .statut{font-size:14px;font-weight:600;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--champ)}
+.histo-etat{margin-top:6px;font-weight:500}
+.fiches{display:flex;flex-direction:column;gap:10px}
+.fiche{display:flex;align-items:center;gap:12px;background:var(--champ);border-radius:14px;padding:12px 14px;border-left:6px solid var(--t)}
+.fiche>div{flex:1;min-width:0}.fiche b{display:block;font-size:15px}.fiche small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.fiche button{flex:none;border:0;border-radius:12px;background:var(--c);color:#fff;font-weight:700;padding:10px 12px;cursor:pointer;font-size:14px}
+.filtres{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.filtres button{border:1px solid var(--line,#ddd);background:var(--card);border-radius:999px;padding:7px 12px;font-weight:600;cursor:pointer}
+.filtres button.on{background:var(--c);color:#fff;border-color:var(--c)}
 .statut.ok{background:var(--okf);color:var(--ok)}.statut.ko{background:var(--kof);color:var(--ko)}
 .note{background:#fff5dc;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
 
@@ -151,7 +162,7 @@ body.mode-siege .hd-in,body.mode-siege main{max-width:1440px}
 .chiffres span{text-align:right}.chiffres .e{color:var(--mute);font-size:11.5px;font-weight:600}.chiffres .k{text-align:left;font-weight:700}
 .recap.manquant{background:transparent;box-shadow:none;border:1.5px dashed #cfccc5;color:var(--mute);padding:12px 14px;font-size:14px}
 .recap.manquant b{color:var(--ink)}
-body.connexion .bar,body.accueil .bar{display:none}
+body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 .retour{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:99px;padding:0 14px;min-height:36px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:12px}
 .envois{display:grid;gap:10px}
 .envoi{display:flex;align-items:center;gap:14px;text-align:left;border:0;background:var(--champ);border-radius:14px;padding:12px 14px;min-height:76px;cursor:pointer;width:100%}
@@ -161,6 +172,20 @@ body.connexion .bar,body.accueil .bar{display:none}
 .opt{color:var(--mute);font-weight:500;font-size:12.5px}
 .login p{margin:0 0 14px;color:var(--mute);font-size:15px}
 .login input{text-transform:uppercase;letter-spacing:.04em}
+/* Bandeau prototype */
+.proto{background:#ffd84d;color:#3a2f00;text-align:center;font-size:13px;font-weight:700;padding:6px 10px;letter-spacing:.02em}
+/* Accueil : 2 grandes tuiles façon icônes d'appli */
+.apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.appli{aspect-ratio:1/1;border:0;border-radius:26px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;padding:14px;text-align:center}
+.appli:active{transform:scale(.97)}
+.appli .ic{width:46%;aspect-ratio:1/1;border-radius:24%;background:var(--c);display:grid;place-items:center;font-size:clamp(34px,11vw,58px);box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+.appli b{font-size:clamp(15px,4.4vw,19px);font-weight:800;line-height:1.2}
+.appli small{display:block;color:var(--mute);font-size:12.5px;font-weight:500;margin-top:-6px}
+.appli:disabled{opacity:.45;cursor:not-allowed}
+.etapes{list-style:none;counter-reset:e;margin:0;padding:0;display:grid;gap:10px}
+.etapes li{counter-increment:e;display:grid;grid-template-columns:38px 1fr;gap:2px 12px;background:var(--champ);border-radius:14px;padding:12px 14px}
+.etapes li::before{content:counter(e);grid-row:span 2;width:34px;height:34px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:800}
+.etapes b{font-size:15.5px}.etapes span{font-size:14px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -212,6 +237,8 @@ body.connexion .bar,body.accueil .bar{display:none}
     <a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">Envoyer le message sur WhatsApp</a>
     <button class="btn wa" id="tout" type="button" hidden>Envoyer les photos + le message</button>
     <button class="btn wa" id="envoyer-photo" type="button" hidden>Envoyer la capture Traqfood</button>
+    <button class="btn" id="pdf-partager" type="button" hidden>Partager le PDF</button>
+    <a class="btn sec" id="pdf-telecharger" hidden>Télécharger le PDF</a>
     <div class="note" id="rappel" hidden></div>
     <button class="btn sec" id="copier" type="button">Copier le message</button>
     <button class="btn sec" id="nouveau" type="button">C'est envoyé : nouveau flash</button>
@@ -249,25 +276,149 @@ body.connexion .bar,body.accueil .bar{display:none}
      si: v => …      = la question n'apparaît (et n'est obligatoire) que si la condition est vraie
    - Toutes les questions affichées sont obligatoires (sauf optionnel) : on ne peut pas valider avant.
    ===================================================================== */
+/* Exemples affichés dans les commentaires : on guide les managers sur ce qu'il faut raconter */
+const GUIDE_COMMENTAIRE = "Ex. Service fluide, équipe souriante. Grosse affluence 12h30-13h30, 20 min d'attente au pic. Bonne interaction : beaucoup de suggestions du plat du jour. Une table d'habitués ravie du nouveau dessert.";
+const GUIDE_RETOUR = "Ex. Table 12 : tartare trop salé, on a offert le café. Couple d'Anglais : « meilleur service du quartier ». Plusieurs clients trouvent l'attente longue au dessert.";
 const CONFIG = {
   /* Adresse du script Google (Déployer > Application Web > URL). Vide = pas d'historique. */
   urlScript: "https://script.google.com/macros/s/AKfycbx-yDm6S8iKo4OuMTIEJ0Z9W-LdEjSEbvphQORXYPnu8N2_HruP92tSlvK_9dIdnHjZ/exec",
+  /* PROTOTYPE : le code d'accès et les objectifs sont lus sur le vrai script (lecture seule),
+     mais les récaps ne sont PAS enregistrés dans l'historique. */
+  prototype: false,
+  /* Script Google des demandes (groupe + achat) (version TEST : écrit dans les copies « TEST » des fichiers).
+     Vide = simulation, rien n'est écrit nulle part. */
+  urlGroupes: "",
+  /* Tuiles de l'accueil en plus de « Flash », dans l'ordre. Sur le site des équipes : seulement ce qui est validé.
+     applis = formulaires (hebdo, groupe, achat, caisse) ; pages = pages d'info (etapes, annuaire, technique).
+     Les tuiles siège « Fiches hebdo » / « Fiches bureau » et le code Bureau n'existent que si urlGroupes est rempli. */
+  accueil: {applis: [], pages: []},
   /* Codes d'accès : vérifiés par le script Google (onglet du script « CODES_RESTO »), plus rien ici. */
   restaurants: [
-    {nom:"Les Romantiques", couleur:"#1B3022"},
-    {nom:"Maison Saint-Honoré", couleur:"#212221"},
-    {nom:"Les Turbines", couleur:"#0B245E"},
-    {nom:"La Java", couleur:"#B3262D"},
-    {nom:"Féria Café", couleur:"#212221"},
-    {nom:"Le Marguerite", couleur:"#3F7B67"},
+    /* logo : image blanche détourée (dossier logos/), affichée à la place du nom en haut de l'accueil seulement ; sans logo = nom écrit */
+    {nom:"Les Romantiques", couleur:"#1B3022", logo:"logos/les-romantiques.png"},
+    {nom:"Maison Saint-Honoré", couleur:"#212221", logo:"logos/maison-saint-honore.png"},
+    {nom:"Les Turbines", couleur:"#0B245E", logo:"logos/les-turbines.png"},
+    {nom:"La Java", couleur:"#B3262D", logo:"logos/la-java.png"},
+    {nom:"Féria Café", couleur:"#212221", logo:"logos/feria-cafe.png"},
+    {nom:"Le Marguerite", couleur:"#3F7B67", logo:"logos/le-marguerite.png"},
     {nom:"La Casa di Alfio", couleur:"#586F5F"},
-    {nom:"Le Soleil d'Or", couleur:"#3C533E"},
+    {nom:"Le Soleil d'Or", couleur:"#3C533E", logo:"logos/le-soleil-d-or.png"},
     {nom:"Café Ribe", couleur:"#762D38"},
-    {nom:"Les Parisiennes", couleur:"#005E78"},
+    {nom:"Les Parisiennes", couleur:"#005E78", logo:"logos/les-parisiennes.png"},
     {nom:"L'Apostrophe", couleur:"#191D25"},
     {nom:"Le Grand Bleu", couleur:"#07133B"},
     {nom:"Chez Lulu", couleur:"#075373"}
   ],
+
+  /* Demande de groupe : s'ajoute en bas du fichier « Demandes Groupes – <restaurant> » (colonnes A à L).
+     restaurants : ceux concernés (les autres ne voient pas la tuile). */
+  groupe: {titre:"Demande groupe", emoji:"👥", message: msgGroupe, fichier:"Demandes Groupes",
+    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes"],
+    infos: [
+      {id:"restaurant", label:"Restaurant", type:"liste"},
+      {id:"date", label:"Date de la demande", type:"date"}
+    ],
+    sections: [
+      {titre:"📞 Le client", champs:[
+        {id:"contact", label:"Contacté par", type:"boutons", options:["Passage","Téléphone","Mail"], optionnel:true},
+        {id:"nom", label:"Nom Prénom", type:"texte", placeholder:"Ex. Julie Martin"},
+        {id:"tel", label:"Téléphone", type:"tel", placeholder:"06 00 00 00 00", demi:true},
+        {id:"mail", label:"Mail", type:"mail", placeholder:"client@exemple.fr", demi:true, optionnel:true},
+        {id:"societe", label:"Groupe / société", type:"texte", placeholder:"Ex. Société X, anniversaire de Léa…", optionnel:true}
+      ]},
+      {titre:"📅 L'événement", groupe:true, champs:[
+        {id:"date_event", label:"Date de l'event", type:"jour", demi:true},
+        {id:"horaire", label:"Horaire", type:"heure", demi:true},
+        {id:"pax", label:"Nombre de participants", type:"nombre", min:1, demi:true, optionnel:true},
+        {id:"budget", label:"Budget / pax TTC", type:"nombre", unite:"€", demi:true, optionnel:true},
+        {id:"commentaire", label:"Commentaire", type:"zone", max:500, optionnel:true, placeholder:"Anniversaire, salle VIP, menu, cocktail, acompte…"}
+      ]}
+    ]
+  },
+
+  /* Demande d'achat (produit) : s'ajoute en bas du fichier « Demandes Produits – <restaurant> » (colonnes B à I ;
+     le N° en colonne A se met tout seul ; les colonnes « achats » J à L sont remplies par le siège). */
+  achat: {titre:"Demande d'achat", emoji:"🛒", message: msgAchat, fichier:"Demandes Produits",
+    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes"],
+    infos: [
+      {id:"restaurant", label:"Restaurant", type:"liste"},
+      {id:"date", label:"Date de la demande", type:"date"}
+    ],
+    sections: [
+      {titre:"🛒 Le produit", champs:[
+        {id:"chef", label:"Demandé par (chef)", type:"texte", placeholder:"Prénom"},
+        {id:"plat", label:"Plat concerné", type:"texte", placeholder:"Ex. Burrata, pesto, tomates"},
+        {id:"produit", label:"Produit demandé", type:"texte", placeholder:"Ex. Burrata 125 g"},
+        {id:"precisions", label:"Précisions (qualité, origine, calibre, marque…)", type:"zone", max:300},
+        {id:"volume", label:"Volume estimé / semaine", type:"texte", placeholder:"Ex. 40 pièces, 5 kg"},
+        {id:"urgence", label:"Urgence", type:"boutons", options:["Haute","Normale","Basse"]},
+        {id:"commentaire", label:"Commentaire", type:"zone", max:300, optionnel:true}
+      ]}
+    ]
+  },
+
+  /* Réunion hebdo : le directeur remplit la fiche « Débrief hebdo » et l'appli en fait un PDF
+     (même mise en page que la fiche Word). Rien n'est envoyé : le PDF est partagé ou téléchargé. */
+  hebdo: {titre:"Réunion hebdo", emoji:"📋", message: msgHebdo,
+    restaurants: ["Les Turbines","La Java","La Casa di Alfio","Café Ribe"],
+    infos: [
+      {id:"restaurant", label:"Restaurant", type:"liste"},
+      {id:"debut", label:"Du", type:"dateLibre", demi:true},
+      {id:"fin", label:"Au", type:"dateLibre", demi:true},
+      {id:"manager", label:"Directeur", type:"texte", placeholder:"Prénom"}
+    ],
+    sections: [
+      {titre:"🎯 Produit à pousser", champs:[
+        {id:"produit", label:"Produit à pousser cette semaine", type:"texte", placeholder:"Eau, apéritif, champagne…"}
+      ]},
+      {titre:"1. Les 3 faits marquants", champs:[
+        {id:"fait1", label:"Fait marquant 1", type:"texte", placeholder:"Bonne ou mauvaise nouvelle, événement, visite…"},
+        {id:"fait2", label:"Fait marquant 2", type:"texte"},
+        {id:"fait3", label:"Fait marquant 3", type:"texte"}
+      ]},
+      {titre:"2. L'équipe & les clients", champs:[
+        {id:"planning", label:"Planning & présence", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quoi ? (une phrase courte)", aide:"Absences, retards, arrêts…"},
+        {id:"ambiance", label:"Ambiance & motivation", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quoi ? (une phrase courte)", aide:"Tensions, bonnes initiatives"},
+        {id:"qualite", label:"Qualité & retours clients", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quoi ? (une phrase courte)", aide:"Plats, attente, service"},
+        {id:"form_sujet", label:"Formation de la semaine : sujet", type:"texte", demi:true, placeholder:"Vente, vins, carte…", optionnel:true},
+        {id:"form_qui", label:"Formation : qui", type:"texte", demi:true, optionnel:true},
+        {id:"serv_nom", label:"Serveur(se) de la semaine", type:"texte", demi:true, placeholder:"Nom"},
+        {id:"serv_pourquoi", label:"Pourquoi", type:"texte", demi:true, placeholder:"CA, doubles, challenge"}
+      ]},
+      {titre:"3. Opérations & hygiène", champs:[
+        {id:"avoirs", label:"Avoirs fournisseurs", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quoi ? (une phrase courte)", aide:"Non conforme, cassé, refusé…"},
+        {id:"incidents", label:"Incidents", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quoi ? (une phrase courte)", aide:"Vol, casse, dégât des eaux, blessure…"},
+        {id:"hygiene", label:"Hygiène cuisine (PMS)", type:"boutons", options:["OK","À corriger"], detailSi:"À corriger", detailLabel:"Quoi ? (une phrase courte)", aide:"Étiquettes, T°, nettoyage"},
+        {id:"proprete", label:"Propreté salle", type:"boutons", options:["OK","À corriger"], detailSi:"À corriger", detailLabel:"Quoi ? (une phrase courte)", aide:"Tables, sols, toilettes, terrasse"},
+        {id:"point_hygiene", label:"Point hygiène à surveiller cette semaine", type:"texte"}
+      ]},
+      {titre:"4. Travaux", champs:[
+        {id:"trav_faits", label:"Faits", type:"zone", max:300, placeholder:"Écris « Rien » s'il n'y a rien"},
+        {id:"trav_cours", label:"En cours", type:"zone", max:300, placeholder:"Écris « Rien » s'il n'y a rien"},
+        {id:"trav_prevoir", label:"À prévoir", type:"zone", max:300, placeholder:"Écris « Rien » s'il n'y a rien"}
+      ]},
+      /* au moins l'action 1 ; pour les suivantes, « qui » et « pour quand » apparaissent (et sont obligatoires) dès que « quoi » est rempli */
+      {titre:"5. Plan d'action", champs:[
+        ...[1,2,3,4,5].flatMap(n => {
+          const ecrite = v => n === 1 || String(v[`pa${n}_quoi`] ?? "").trim() !== "";
+          return [
+            {id:`pa${n}_quoi`, label:`Action ${n} : quoi ?`, type:"texte", optionnel: n > 1},
+            {id:`pa${n}_qui`, label:"Qui ?", type:"texte", demi:true, si: ecrite},
+            {id:`pa${n}_quand`, label:"Pour quand ?", type:"jour", demi:true, si: ecrite}];
+        })
+      ]},
+      {titre:"6. À venir & idées", champs:[
+        /* au moins une date à venir et une idée ; les lignes 2 et 3 sont facultatives (date et quoi vont ensemble) */
+        ...[1,2,3].flatMap(n => {
+          const rien = v => !String(v[`av${n}_date`] ?? "").trim() && !String(v[`av${n}_quoi`] ?? "").trim();
+          return [
+            {id:`av${n}_date`, label:`À venir ${n} : date`, type:"jour", demi:true, optionnel: n > 1 ? v => rien(v) : false},
+            {id:`av${n}_quoi`, label:"Quoi ?", type:"texte", demi:true, optionnel: n > 1 ? v => rien(v) : false, placeholder: n === 1 ? "Événement, groupe, contrôle…" : ""}];
+        }),
+        ...[1,2,3].map(n => ({id:`idee${n}`, label:`Idée, question ou suggestion ${n}`, type:"texte", optionnel: n > 1}))
+      ]}
+    ]
+  },
 
   /* Questions posées en haut de chaque envoi */
   infos: [
@@ -278,15 +429,17 @@ const CONFIG = {
 
   envois: {
     /* photosAvant:true = on envoie d'abord les photos, puis le message, qui arrive juste sous la dernière photo */
-    start: {titre:"Let's start", emoji:"🚀", resume:"À l'ouverture : 2 photos", message: msgStart, photosAvant:true, sections:[
-      {titre:"🎯 Objectifs du jour", champs:[
-        {id:"objectif", label:"Objectif CA TTC du jour", type:"nombre", unite:"€"},
-        {id:"obj_ms", label:"Objectif MS cible du mois", type:"nombre", unite:"%", max:100, demi:true},
-        {id:"obj_ms_jour", label:"Objectif MS du jour", type:"nombre", unite:"%", max:100, demi:true, aide:"C'est toi qui le fixes"}
+    start: {titre:"Let's start", emoji:"🚀", resume:"À l'ouverture : cibles du jour + photos", message: msgStart, photosAvant:true, sections:[
+      /* 🎯 = objectif (le mot « objectif » n'est plus écrit). D'abord CA du jour et MS du jour, la MS du mois en dessous */
+      {titre:"🎯 Cibles du jour", champs:[
+        {id:"objectif", label:"🎯 CA TTC du jour", type:"nombre", unite:"€", demi:true},
+        {id:"obj_ms_jour", label:"🎯 MS du jour", type:"nombre", unite:"%", max:100, demi:true, aide:"C'est toi qui la fixes"},
+        {id:"obj_ms", label:"🎯 MS du mois", type:"nombre", unite:"%", max:100}
       ]},
       {titre:"📸 Photos", champs:[
         {id:"ph_match", label:"Feuille de match", type:"photo"},
-        {id:"ph_exterieur", label:"Présentation extérieure", type:"photo"}
+        {id:"ph_exterieur", label:"Présentation extérieure", type:"photo"},
+        {id:"ph_autre", label:"Autre photo", type:"photo", optionnel:true, aide:"Ce que tu veux montrer en plus"}
       ]}
     ]},
 
@@ -303,13 +456,14 @@ const CONFIG = {
       {titre:"💰 Le midi", calc:true, champs:[
         {id:"ca_midi", label:"CA midi TTC", type:"nombre", unite:"€"},
         {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
-        {id:"ticket", label:"Ticket moyen TTC", type:"nombre", unite:"€", demi:true},
-        {id:"cm", label:"Couvert moyen TTC", type:"nombre", unite:"€", aide:"Celui indiqué dans Cashpad"},
+        {id:"ticket", label:"TM TTC", type:"nombre", unite:"€", demi:true, aide:"Ticket moyen"},
+        {id:"cm", label:"CM TTC", type:"nombre", unite:"€", aide:"Couvert moyen, celui indiqué dans Cashpad"},
         {id:"grp_ca", label:"Groupes TTC", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
         {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
+        {id:"gocity", label:"Go City", type:"nombre", aide:"Nombre de clients Go City, 0 si aucun"},
         {id:"emp_plats", label:"🥡 Vente à emporter : plats", type:"nombre", demi:true, si: v => ["Les Turbines","La Java"].includes(v.restaurant)},
         {id:"emp_desserts", label:"🥡 Vente à emporter : desserts", type:"nombre", demi:true, si: v => ["Les Turbines","La Java"].includes(v.restaurant)},
-        {id:"comm16", label:"Commentaire", type:"zone", max:300, placeholder:"Comment s'est passé le midi"}
+        {id:"comm16", label:"Commentaire", type:"zone", max:600, placeholder:GUIDE_COMMENTAIRE, aide:"Détaille : style de service, affluence, interaction client, retours clients…"}
       ]}
     ]},
 
@@ -317,31 +471,32 @@ const CONFIG = {
       {titre:"💰 Chiffres", calc:true, champs:[
         {id:"ca_midi", label:"CA midi TTC", type:"nombre", unite:"€", demi:true},
         {id:"ca_soir", label:"CA soir TTC", type:"nombre", unite:"€", demi:true},
-        {id:"objectif", label:"Objectif CA TTC du jour", type:"nombre", unite:"€"},
-        {id:"obj_pourquoi", label:"Pourquoi l'objectif n'est pas atteint", type:"zone", max:250, placeholder:"Météo, groupe annulé, manque de personnel…",
+        {id:"objectif", label:"🎯 CA TTC du jour", type:"nombre", unite:"€"},
+        {id:"obj_pourquoi", label:"Pourquoi le 🎯 CA n'est pas atteint", type:"zone", max:250, placeholder:"Météo, groupe annulé, manque de personnel…",
           si: v => ["objectif","ca_midi","ca_soir"].every(k => String(v[k] ?? "").trim() !== "") && (+v.ca_midi || 0) + (+v.ca_soir || 0) < +v.objectif},
+        /* 1re ligne : les réels (CA cumulé, MS) ; 2e ligne : les 🎯 (demande Léo 4/12 : MS et 🎯 cumulé inversés) */
         {id:"ca_cumul", label:"CA cumulé du mois TTC", type:"nombre", unite:"€", demi:true, aide:"Du 1er à aujourd'hui inclus (Cashpad)"},
-        {id:"obj_cumul", label:"Objectif cumulé du mois TTC", type:"nombre", unite:"€", demi:true},
         {id:"ms", label:"MS", type:"nombre", unite:"%", max:100, demi:true},
-        {id:"obj_ms", label:"Objectif MS", type:"nombre", unite:"%", max:100, demi:true},
+        {id:"obj_cumul", label:"🎯 CA cumulé du mois TTC", type:"nombre", unite:"€", demi:true},
+        {id:"obj_ms", label:"🎯 MS", type:"nombre", unite:"%", max:100, demi:true},
         {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
         {id:"cv_soir", label:"Couverts soir", type:"nombre", demi:true},
-        {id:"cm_midi", label:"Couvert moyen midi TTC", type:"nombre", unite:"€", demi:true, aide:"Celui de Cashpad"},
-        {id:"cm_soir", label:"Couvert moyen soir TTC", type:"nombre", unite:"€", demi:true, aide:"Celui de Cashpad"},
-        {id:"ticket_midi", label:"Ticket moyen midi TTC", type:"nombre", unite:"€", demi:true},
-        {id:"ticket_soir", label:"Ticket moyen soir TTC", type:"nombre", unite:"€", demi:true},
+        {id:"cm_midi", label:"CM midi TTC", type:"nombre", unite:"€", demi:true, aide:"Couvert moyen (Cashpad)"},
+        {id:"cm_soir", label:"CM soir TTC", type:"nombre", unite:"€", demi:true, aide:"Couvert moyen (Cashpad)"},
+        {id:"ticket_midi", label:"TM midi TTC", type:"nombre", unite:"€", demi:true, aide:"Ticket moyen"},
+        {id:"ticket_soir", label:"TM soir TTC", type:"nombre", unite:"€", demi:true, aide:"Ticket moyen"},
         {id:"grp_ca", label:"Groupes TTC", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
         {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
         {id:"gocity", label:"Go City", type:"nombre", aide:"Nombre de clients Go City, 0 si aucun"}
       ]},
       {titre:"🛒 Ventes clés", ventes:true, champs:[]},  /* la liste vient de ventesCles ci-dessous */
       {titre:"📝 Service", champs:[
-        {id:"midi", label:"Midi (2 phrases max)", type:"zone", max:250},
-        {id:"soir", label:"Soir (2 phrases max)", type:"zone", max:250},
+        {id:"midi", label:"Midi", type:"zone", max:400, placeholder:GUIDE_COMMENTAIRE, aide:"Détaille : style de service, affluence, interaction client…"},
+        {id:"soir", label:"Soir", type:"zone", max:400, placeholder:GUIDE_COMMENTAIRE, aide:"Détaille : style de service, affluence, interaction client…"},
         {id:"event", label:"Événement / météo", type:"texte"},
         {id:"ruptures", label:"Ruptures", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quels produits"},
         {id:"reclam", label:"Réclamations", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Que s'est-il passé"},
-        {id:"retour_client", label:"Retour client", type:"zone", max:250, placeholder:"Ce que les clients ont dit (positif ou négatif)"},
+        {id:"retour_client", label:"Retour client", type:"zone", max:400, placeholder:GUIDE_RETOUR, aide:"Ce qu'ils ont dit, sur quoi (plat, service, attente, ambiance, prix), et ce que tu as fait"},
         {id:"maint", label:"Maintenance", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quel problème"},
         {id:"g_nb", label:"Nombre d'avis Google", type:"nombre", demi:true},
         {id:"g_note", label:"Note Google ★", type:"nombre", max:5, demi:true},
@@ -368,7 +523,7 @@ const CONFIG = {
         {id:"annul", label:"Annulations / offerts", type:"nombre", unite:"€", aide:"Montant total, 0 si aucun"},
         {id:"annul_just", label:"Justification des annulations / offerts", type:"texte", placeholder:"Quoi et pourquoi", si: v => +v.annul > 0},
         {id:"traqfood", label:"Traqfood", type:"boutons", options:["✅","❌"], detailSi:"❌", detailLabel:"Pourquoi"},
-        {id:"traqfood_photo", label:"Capture Traqfood", type:"photo", si: v => v.traqfood?.r === "✅"},
+        {id:"traqfood_photo", label:"Capture Traqfood", type:"photo", galerie:true, si: v => v.traqfood?.r === "✅"},
         {id:"fin_cuisine", label:"Fin cuisine", type:"heure", demi:true},
         {id:"h_fermeture", label:"Fermeture", type:"heure", demi:true},
         {id:"fermeture", label:"Fermeture", type:"boutons", options:["RAS","Problème"], detailSi:"Problème", detailLabel:"Quel problème"}
@@ -376,23 +531,28 @@ const CONFIG = {
     ]}
   },
 
-  /* Ventes clés du flash fermeture : une liste par défaut, et une liste propre à certains restaurants.
-     Chaque ligne : id (unique, sans espace), emoji, label.
+  /* Ventes clés du flash fermeture : 3 modèles selon le restaurant (demande Léo 4/12).
+     chic = sur le modèle des Romantiques, festif = sur le modèle des Turbines, touristique = sur le modèle du Café Ribe.
+     Chaque ligne : id (unique, sans espace ; garder les mêmes id pour ne pas casser les colonnes du Google Sheet), emoji, label.
      type "pdj"   = plat du jour (nombre vendus + nom et prix)
      type "texte" = réponse écrite (ex. produit phare) ; sans type = un nombre */
+  modeleVentes: {   /* restaurant -> modèle ; un restaurant absent d'ici = chic */
+    "Les Turbines": "festif",
+    "Café Ribe": "touristique"
+  },
   ventesCles: {
-    defaut: [
+    chic: [
       {id:"aperitifs", emoji:"🫒", label:"Apéritifs"},
       {id:"eaux", emoji:"💧", label:"Eaux"},
       {id:"pintes", emoji:"🍻", label:"Doubles / pintes"},
       {id:"desserts", emoji:"🍰", label:"Desserts"},
-      {id:"champagne", emoji:"🥂", label:"Champagne"},
+      {id:"champagne", emoji:"🥂", label:"Coupes de champagne"},
       {id:"digestifs", emoji:"🥃", label:"Digestifs"},
-      {id:"vins", emoji:"🍷", label:"Bouteilles de vin"},
+      {id:"vins", emoji:"🍾", label:"Bouteilles vin / champagne"},
       {id:"pdj", emoji:"🥘", label:"Plat du jour", type:"pdj"},
       {id:"phare", emoji:"⭐", label:"Produit phare du resto", type:"texte"}
     ],
-    "Les Turbines": [
+    festif: [
       {id:"aperitifs", emoji:"🫒", label:"Apéritifs"},
       {id:"eaux_plates", emoji:"💧", label:"Eaux plates"},
       {id:"doubles", emoji:"🍻", label:"Doubles"},
@@ -402,12 +562,65 @@ const CONFIG = {
       {id:"tapas", emoji:"🧆", label:"Tapas"},
       {id:"cocktail_xl", emoji:"🍸", label:"Cocktail XL"},
       {id:"vin_chaud", emoji:"🍷", label:"Vin chaud"},
-      {id:"vins", emoji:"🍾", label:"Bouteilles de vin"},
+      {id:"champagne", emoji:"🥂", label:"Coupes de champagne"},
+      {id:"vins", emoji:"🍾", label:"Bouteilles vin / champagne"},
       {id:"pdj", emoji:"🥘", label:"Plat du jour", type:"pdj"}
+    ],
+    /* PROPOSITION à valider par Léo (liste du Café Ribe) */
+    touristique: [
+      {id:"aperitifs", emoji:"🫒", label:"Apéritifs"},
+      {id:"eaux", emoji:"💧", label:"Eaux"},
+      {id:"pintes", emoji:"🍻", label:"Doubles / pintes"},
+      {id:"champagne", emoji:"🥂", label:"Coupes de champagne"},
+      {id:"vins", emoji:"🍾", label:"Bouteilles vin / champagne"},
+      {id:"formules", emoji:"🍽️", label:"Formules / menus"},
+      {id:"desserts", emoji:"🍰", label:"Desserts"},
+      {id:"cafes_gourmands", emoji:"☕", label:"Cafés gourmands"},
+      {id:"digestifs", emoji:"🥃", label:"Digestifs"},
+      {id:"pdj", emoji:"🥘", label:"Plat du jour", type:"pdj"},
+      {id:"phare", emoji:"⭐", label:"Produit phare du resto", type:"texte"}
+    ]
+  },
+
+  /* Pages d'info de l'accueil (lecture seule). Pas de numéros personnels ni de codes ici : le dépôt est public. */
+  pages: {
+    etapes: {titre:"Les 10 étapes de vente", emoji:"🗣️", intro:"Proposition à valider par le siège.", etapes:[
+      ["Accueillir", "Dans les 30 secondes : sourire, bonjour, regard. Le client se sent attendu."],
+      ["Installer", "Accompagner à la table, présenter la carte et le plat du jour."],
+      ["Proposer l'apéritif", "Une suggestion précise : cocktail du moment, coupe de champagne."],
+      ["Proposer l'eau", "Plate ou gazeuse, en bouteille."],
+      ["Conseiller", "Présenter les suggestions, raconter les plats, orienter vers le produit à pousser."],
+      ["Prendre la commande", "Proposer une entrée ou un plat à partager."],
+      ["Accorder le vin", "Proposer une bouteille adaptée aux plats (vin ou champagne)."],
+      ["Suivre la table", "Vérifier 2 minutes après l'envoi que tout va bien, resservir les boissons."],
+      ["Dessert, café, digestif", "Proposer systématiquement, avec une suggestion précise."],
+      ["Encaisser et remercier", "Remercier, inviter à laisser un avis Google et à revenir."]
+    ]},
+    annuaire: {titre:"Annuaire", emoji:"📇", vide:"Les contacts utiles (siège, directeurs, restaurants, fournisseurs) arrivent bientôt ici."},
+    technique: {titre:"Technique", emoji:"🔧", vide:"Qui appeler en cas de panne (froid, plomberie, électricité, caisse, internet…) : bientôt ici."}
+  },
+
+  /* Feuille de caisse : comptage de fin de service, envoyé sur WhatsApp. PROPOSITION à valider par Léo. */
+  caisse: {titre:"Feuille de caisse", emoji:"💶", message: msgCaisse,
+    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","L'Apostrophe","Le Grand Bleu","Chez Lulu"],
+    sections: [
+      {titre:"💶 Encaissements", caisse:true, champs:[
+        {id:"z_cashpad", label:"Total Cashpad (Z) TTC", type:"nombre", unite:"€", aide:"Le total du ticket Z"},
+        {id:"especes", label:"Espèces (sans le fond de caisse)", type:"nombre", unite:"€", demi:true},
+        {id:"cb", label:"Carte bancaire", type:"nombre", unite:"€", demi:true},
+        {id:"tickets_resto", label:"Titres restaurant", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
+        {id:"cheques", label:"Chèques", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
+        {id:"autres", label:"Autres paiements", type:"nombre", unite:"€", aide:"Go City, virement, avoir… 0 si aucun"},
+        {id:"fond", label:"Fond de caisse", type:"boutons", options:["Complet","Incomplet"], detailSi:"Incomplet", detailLabel:"Montant trouvé et explication"},
+        {id:"caisse_just", label:"Justification de l'écart", type:"texte", placeholder:"D'où vient l'écart", si: v => Math.abs(ecartCaisse(v)) >= 0.01 && ["z_cashpad","especes","cb"].every(k => String(v[k] ?? "").trim() !== "")},
+        {id:"ph_z", label:"Photo du ticket Z", type:"photo"}
+      ]}
     ]
   }
 };
-function ventesDe(resto){ return CONFIG.ventesCles[resto] || CONFIG.ventesCles.defaut; }
+function ventesDe(resto){ return CONFIG.ventesCles[CONFIG.modeleVentes[resto] || "chic"]; }
+function totalCaisse(v){ return ["especes","cb","tickets_resto","cheques","autres"].reduce((s, k) => s + (+v[k] || 0), 0); }
+function ecartCaisse(v){ return Math.round((totalCaisse(v) - (+v.z_cashpad || 0)) * 100) / 100; }
 
 /* ---------- Messages WhatsApp (v = les réponses, c = les calculs) ---------- */
 const L = "━━━━━━━━━━━━━━";
@@ -416,23 +629,22 @@ function entete(v, emoji, titre){
 }
 function msgStart(v){
   return [...entete(v, "🚀", "Let's start"), L,
-    `🎯 Objectif CA TTC du jour : ${eur(v.objectif)}`,
-    `🧳 Objectif MS cible du mois : ${pct(v.obj_ms)}`,
-    `📌 Objectif MS du jour (manager) : ${pct(v.obj_ms_jour)}`,
-    `📸 En photo : feuille de match, présentation extérieure`].join("\n");
+    `🎯 CA TTC du jour : ${eur(v.objectif)}`,
+    `🎯 MS du jour (manager) : ${pct(v.obj_ms_jour)}`,
+    `🎯 MS du mois : ${pct(v.obj_ms)}`].join("\n");
 }
 function msgMidi(v){
   return [...entete(v, "☀️", "Avant midi"), L,
-    `💰 CA de 7h à 12h TTC : ${eur(v.ca_matin)}`,
-    `📸 En photo : ardoise des plats du jour`].join("\n");
+    `💰 CA de 7h à 12h TTC : ${eur(v.ca_matin)}`].join("\n");
 }
 function msg16(v, c){
   return [...entete(v, "🕓", "Flash 16h"), L, `💰 *LE MIDI*`, L,
     `📈 CA midi TTC : ${eur(v.ca_midi)}`,
     `👥 Couverts : ${v.cv_midi}`,
-    `🎫 Ticket moyen TTC : ${eur(v.ticket, 2)}`,
-    `🥄 Couvert moyen TTC : ${eur(v.cm, 2)}`,
+    `🎫 TM TTC : ${eur(v.ticket, 2)}`,
+    `🥄 CM TTC : ${eur(v.cm, 2)}`,
     `🚎 Groupes TTC : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
+    `🎟️ Go City : ${v.gocity}`,
     ...(["Les Turbines","La Java"].includes(v.restaurant) ? [`🥡 Vente à emporter : ${v.emp_plats} plats / ${v.emp_desserts} desserts`] : []),
     `💬 Commentaire : ${v.comm16}`
   ].join("\n");
@@ -446,15 +658,15 @@ function msgFermeture(v, c){
     `👤 Manager : ${v.manager}`,
     L, `💰 *CHIFFRES*`, L,
     `📈 CA total TTC : ${eur(c.ca)} (midi ${eur(v.ca_midi)} / soir ${eur(v.ca_soir)})`,
-    `🎯 Objectif CA TTC : ${eur(v.objectif)} → ${c.ecart >= 0 ? "✅" : "❌"} (écart ${signe(c.ecart)} €)`,
+    `🎯 CA TTC : ${eur(v.objectif)} → ${c.ecart >= 0 ? "✅" : "❌"} (écart ${signe(c.ecart)} €)`,
     ...(c.ecart < 0 ? [`❓ Pourquoi : ${v.obj_pourquoi}`] : []),
-    `📊 CA cumulé du mois TTC : ${eur(v.ca_cumul)} / objectif ${eur(v.obj_cumul)} → ${c.ecartCumul >= 0 ? "✅" : "❌"} (écart ${signe(c.ecartCumul)} €)`,
+    `📊 CA cumulé du mois TTC : ${eur(v.ca_cumul)} / 🎯 ${eur(v.obj_cumul)} → ${c.ecartCumul >= 0 ? "✅" : "❌"} (écart ${signe(c.ecartCumul)} €)`,
     `➗ MS : ${pct(v.ms)}`,
-    `🧳 Objectif MS : ${pct(v.obj_ms)}`,
+    `🎯 MS : ${pct(v.obj_ms)}`,
     ``,
     `👥 Couverts : ${c.cv} (midi ${v.cv_midi} / soir ${v.cv_soir})`,
-    `🥄 Couvert moyen TTC : midi ${eur(v.cm_midi, 2)} / soir ${eur(v.cm_soir, 2)}`,
-    `🎫 Ticket moyen TTC : midi ${eur(v.ticket_midi, 2)} / soir ${eur(v.ticket_soir, 2)}`,
+    `🥄 CM TTC : midi ${eur(v.cm_midi, 2)} / soir ${eur(v.cm_soir, 2)}`,
+    `🎫 TM TTC : midi ${eur(v.ticket_midi, 2)} / soir ${eur(v.ticket_soir, 2)}`,
     ``,
     `🚎 Groupes TTC : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
     `🎟️ Go City : ${v.gocity}`,
@@ -477,7 +689,7 @@ function msgFermeture(v, c){
     `⏰ Retards : ${btn(v.retards)}`,
     `🚫 Absences : ${btn(v.absences)}`,
     `🗣️ Briefing : 1) ${v.brief_1} 2) ${v.brief_2} 3) ${v.brief_3}`,
-    `🎯 Focus vente : ${v.focus_theme} → ${num(v.focus_chiffre)} vendus`,
+    `🔥 Focus vente : ${v.focus_theme} → ${num(v.focus_chiffre)} vendus`,
     `🧽 Nettoyage du jour : ${v.nettoyage}`,
     L, `✅ *CONTRÔLES*`, L,
     `COMBO : ${btn(v.combo)}`,
@@ -486,6 +698,42 @@ function msgFermeture(v, c){
     `🔪 Fin cuisine : ${heure(v.fin_cuisine)}`,
     `🔐 Fermeture : ${heure(v.h_fermeture)} → ${btn(v.fermeture)}`
   ].join("\n");
+}
+function msgGroupe(v, c){
+  return [`👥 DEMANDE GROUPE – ${v.restaurant.toUpperCase()}`,
+    `📆 Demande du ${dateLongue(v.date)}${v.contact?.r ? " (" + v.contact.r + ")" : ""}`, ``,
+    `👤 ${v.nom}${String(v.societe ?? "").trim() ? " – " + v.societe : ""}`,
+    `📞 ${v.tel}${String(v.mail ?? "").trim() ? " · " + v.mail : ""}`,
+    `🗓️ Event : ${dateLongue(v.date_event)} à ${heure(v.horaire)}`,
+    ...(+v.pax ? [`👥 ${v.pax} participants`] : []),
+    ...(+v.budget ? [`💶 Budget : ${eur(v.budget, 2)} TTC / pax${c.montant ? " → " + eur(c.montant) + " TTC estimés" : ""}`] : []),
+    ...(String(v.commentaire ?? "").trim() ? [`💬 ${v.commentaire}`] : [])].join("\n");
+}
+function msgAchat(v){
+  const t = x => String(x ?? "").trim();
+  return [`🛒 DEMANDE D'ACHAT – ${v.restaurant.toUpperCase()}`,
+    `📆 Demande du ${dateLongue(v.date)} par ${v.chef}`, ``,
+    `📦 ${v.produit}${t(v.plat) ? " (pour : " + v.plat + ")" : ""}`,
+    `🚦 Urgence : ${v.urgence?.r || "—"}`,
+    `🔎 ${v.precisions}`,
+    `⚖️ ${v.volume} / semaine`,
+    ...(t(v.commentaire) ? [`💬 ${v.commentaire}`] : [])].join("\n");
+}
+function msgCaisse(v){
+  const e = ecartCaisse(v), f = x => eur(x, 2);
+  return [...entete(v, "💶", "Feuille de caisse"), L,
+    `🧾 Cashpad (Z) TTC : ${f(v.z_cashpad)}`,
+    `💵 Espèces : ${f(v.especes)}`,
+    `💳 CB : ${f(v.cb)}`,
+    `🎫 Titres restaurant : ${f(v.tickets_resto)}`,
+    `✍️ Chèques : ${f(v.cheques)}`,
+    `➕ Autres : ${f(v.autres)}`,
+    `🧮 Total compté : ${f(totalCaisse(v))}`,
+    `${Math.abs(e) < 0.01 ? "✅" : "❌"} Écart : ${Math.abs(e) < 0.01 ? "0 €" : (e > 0 ? "+" : "−") + f(Math.abs(e)) + " (" + v.caisse_just + ")"}`,
+    `🪙 Fond de caisse : ${btn(v.fond)}`].join("\n");
+}
+function msgHebdo(v){
+  return `Débrief hebdo – ${v.restaurant} – ${periode(v)} – ${v.manager}`;
 }
 /* ======================= fin de la configuration ======================= */
 
@@ -501,6 +749,8 @@ try {
   if (!brouillons.fermeture){ const o = JSON.parse(localStorage.getItem("flash-jbg-brouillon-v3")); if (o) brouillons.fermeture = o; }
 } catch(e) { brouillons = {}; }
 
+/* Code personnel « Bureau » déjà tapé sur cet appareil : on va directement dans l'espace Bureau */
+try { const bs = JSON.parse(localStorage.getItem("flash-jbg-bureau")); if (CONFIG.urlGroupes && bs && !bs.depuisSiege) location.replace("bureau/"); } catch(e) {}
 let session = null;   // {h, resto} : restaurant ouvert par le code
 try { session = JSON.parse(localStorage.getItem("flash-jbg-session")); } catch(e) {}
 if (!session || !session.c || !session.resto) session = null;   // {c: code, resto}
@@ -533,7 +783,13 @@ function appliquerObjectif(){
   else if (v.objAuto){ v.objectif = ""; v.obj_ms = ""; v.obj_cumul = ""; v.objAuto = false; }   // pas d'objectif prévu ce jour-là : à saisir
 }
 const fixe = id => avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour();
-const envoi = () => CONFIG.envois[type];
+const DEMANDES = ["groupe", "achat"];   // formulaires qui s'enregistrent dans un fichier (pas de WhatsApp)
+const estDemande = (t = type) => DEMANDES.includes(t);
+const APPLIS = ["hebdo", ...DEMANDES, "caisse"];   // tuiles-formulaires de l'accueil, dans l'ordre (en plus de Flash) ; Réunion hebdo juste après Flash
+const estAppli = (t = type) => APPLIS.includes(t);
+const envoi = () => CONFIG.envois[type] || (estAppli() ? CONFIG[type] : null);
+let ecran = "accueil";   // sans formulaire ouvert : "accueil" (2 tuiles) ou "recaps" (choix du récap)
+const demandeOuverte = (t, r) => CONFIG[t].restaurants.includes(r);
 
 function dateParDefaut(){
   // heure de Paris, quel que soit le réglage du téléphone ; avant 6h du matin = service de la veille
@@ -544,10 +800,16 @@ function dateParDefaut(){
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const visible = f => !f.si || !!f.si(v);
 function sauver(){ try { localStorage.setItem(KEY, JSON.stringify(brouillons)); } catch(e) {} }
+function logo(nom){ const r = CONFIG.restaurants.find(x => x.nom === nom); return r && r.logo ? r.logo : ""; }
 function couleur(nom){ const r = CONFIG.restaurants.find(x => x.nom === nom); return r ? r.couleur : "#212221"; }
-function enTete(sur, titre, sub, retour){
-  $("#sur").textContent = sur; $("#titre").textContent = titre; $("#sub").textContent = sub || "";
+function enTete(sur, titre, sub, retour, avecLogo){
+  $("#sur").textContent = sur;
+  const lg = avecLogo && logo(titre);   // logo seulement sur l'accueil ; ailleurs, le nom écrit
+  document.querySelector("header").classList.toggle("avec-logo", !!lg);
+  $("#sur").hidden = !!lg;   // logo affiché : plus besoin de « Flash JBG »
+  if (lg) $("#titre").innerHTML = `<img class="logo-titre" src="${logo(titre)}" alt="${esc(titre)}">`; else $("#titre").textContent = titre; $("#sub").textContent = sub || "";
   $("#retour").hidden = !retour;
+  if (retour) $("#retour").textContent = typeof retour === "string" ? retour : "← Autres envois";
 }
 
 
@@ -556,10 +818,10 @@ function ecranConnexion(msg){
   document.body.className = "connexion";
   document.documentElement.style.setProperty("--c", "#212221");
   enTete("Flash JBG", "Groupe JBG", "", false);
-  app.innerHTML = `<section class="card login"><h2>🔑 Code du restaurant</h2>
-    <p>Entre le code à 4 chiffres de ton restaurant. Tu ne le tapes qu'une fois sur ce téléphone.</p>
+  app.innerHTML = `<section class="card login"><h2>🔑 Ton code</h2>
+    <p>Entre le code à 4 chiffres de ton restaurant${CONFIG.urlGroupes ? ", ou ton code personnel si tu es au bureau" : ""}. Tu ne le tapes qu'une fois sur cet appareil.</p>
     <form id="form-login" class="stack">
-      <input type="text" id="code-resto" autocomplete="off" autocapitalize="characters" placeholder="Code à 4 chiffres" aria-label="Code du restaurant" maxlength="12">
+      <input type="text" id="code-resto" autocomplete="off" autocapitalize="characters" placeholder="Code" aria-label="Code" maxlength="12">
       <div class="statut ko" id="login-err" ${msg?"":"hidden"}>${esc(msg||"")}</div>
       <button class="btn" type="submit">Entrer</button>
     </form></section>`;
@@ -570,6 +832,13 @@ function ecranConnexion(msg){
     let r = null;
     try { r = await fetch(CONFIG.urlScript + "?connexion=" + encodeURIComponent(code.trim().toUpperCase())).then(x => x.json()); }
     catch(err) { return ecranConnexion("Pas de connexion internet. Réessaie dans un instant."); }
+    if ((!r || !r.ok) && CONFIG.urlGroupes){
+      // pas un code de restaurant : peut-être le code personnel d'une personne du bureau
+      try {
+        const b = await fetch(CONFIG.urlGroupes, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action: "bureau", op: "connexion", code: code.trim()})}).then(x => x.json());
+        if (b && b.ok){ delete b.ok; localStorage.setItem("flash-jbg-bureau", JSON.stringify({c: code.trim(), ...b})); return location.replace("bureau/"); }
+      } catch(err) {}
+    }
     if (!r || !r.ok) return ecranConnexion("Code incorrect.");
     session = {c: code.trim().toUpperCase(), resto: r.restaurant};
     try { localStorage.setItem("flash-jbg-session", JSON.stringify(session)); } catch(err) {}
@@ -578,20 +847,123 @@ function ecranConnexion(msg){
 }
 function deconnecter(){ session = null; objectifs = null; try { localStorage.removeItem("flash-jbg-objectifs"); } catch(e) {} try { localStorage.removeItem("flash-jbg-session"); } catch(e) {} type = null; ecranConnexion(); }
 
-/* ---------- Écran 2 : choix de l'envoi ---------- */
+/* ---------- Écran 2 : accueil, 2 grandes tuiles ---------- */
+function tuilesAccueil(resto){
+  return {tuiles: CONFIG.accueil.applis.filter(t => !verrouille() || demandeOuverte(t, resto)),
+    pages: CONFIG.accueil.pages.filter(k => CONFIG.pages[k]), siege: !verrouille() && !!CONFIG.urlGroupes};
+}
+function accueilVide(){ const t = tuilesAccueil(verrouille() ? session.resto : ""); return !t.tuiles.length && !t.pages.length && !t.siege; }
 function accueil(){
   if (!session) return ecranConnexion();
-  type = null; document.body.className = "accueil";
+  type = null; ecran = "accueil"; document.body.className = "accueil";
   const resto = verrouille() ? session.resto : "";
   document.documentElement.style.setProperty("--c", couleur(resto));
-  enTete("Flash JBG", resto || "Groupe JBG", dateLongue(dateParDefaut()), false);
+  enTete("Flash JBG", resto || "Groupe JBG", dateLongue(dateParDefaut()), false, true);
+  const {tuiles, pages, siege} = tuilesAccueil(resto);
+  if (accueilVide()) return ecranRecaps(true);   // seulement « Flash » : on ouvre directement le choix du récap
+  app.innerHTML = `<div class="apps">
+      <button type="button" class="appli" id="t-recap"><span class="ic">⚡</span><b>Flash</b></button>
+      ${tuiles.map(t => `<button type="button" class="appli" id="t-${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>`).join("")}
+      ${pages.map(k => [k, CONFIG.pages[k]]).map(([k, p]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${p.emoji}</span><b>${esc(p.titre)}</b></button>`).join("")}
+      ${!siege ? "" : `<button type="button" class="appli" id="t-histo-hebdo"><span class="ic">🗂️</span><b>Fiches hebdo</b><small>Historique</small></button>`}
+      ${!siege ? "" : `<button type="button" class="appli" id="t-bureau"><span class="ic">🏢</span><b>Fiches bureau</b><small>Suivi mensuel</small></button>`}
+    </div>
+    <div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>`;
+  $("#t-recap").addEventListener("click", ecranRecaps);
+  tuiles.forEach(t => $("#t-" + t).addEventListener("click", () => ouvrir(t)));
+  app.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => ecranPage(b.dataset.page)));
+  $("#changer-code").addEventListener("click", deconnecter);
+  if ($("#t-histo-hebdo")) $("#t-histo-hebdo").addEventListener("click", () => ecranHistoHebdo());
+  if ($("#t-bureau")) $("#t-bureau").addEventListener("click", ouvrirBureau);
+  scrollTo(0,0);
+}
+
+/* ---------- Pages d'info : 10 étapes de vente, annuaire, technique ---------- */
+let pageOuverte = "";
+function ecranPage(k){
+  const p = CONFIG.pages[k]; if (!p) return accueil(); pageOuverte = k;
+  type = null; ecran = "page"; document.body.className = "choix-recap";
+  const resto = verrouille() ? session.resto : "";
+  document.documentElement.style.setProperty("--c", couleur(resto));
+  enTete(`${p.emoji} ${p.titre}`, resto || "Groupe JBG", "", "← Accueil");
+  app.innerHTML = p.etapes
+    ? `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2>${p.intro ? `<p class="aide" style="margin:-8px 0 14px">${esc(p.intro)}</p>` : ""}
+        <ol class="etapes">${p.etapes.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ol></section>`
+    : `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 ${esc(p.vide)}</div></section>`;
+  scrollTo(0,0);
+}
+
+/* ---------- Fiches bureau (compte siège : même code, pas d'accès en plus) ---------- */
+function ouvrirBureau(){
+  // on ouvre tout de suite : la liste des personnes se charge sur la page Bureau
+  let bs = null; try { bs = JSON.parse(localStorage.getItem("flash-jbg-bureau")); } catch(e) {}
+  if (!bs || bs.c !== session.c) bs = {c: session.c, nom: "Siège", fiche: "", siege: true, equipe: []};
+  bs.depuisSiege = true;
+  try { localStorage.setItem("flash-jbg-bureau", JSON.stringify(bs)); } catch(e) {}
+  location.href = "bureau/";
+}
+
+/* ---------- Historique des fiches « Réunion hebdo » (compte siège) ---------- */
+let fichesHebdo = null, filtreHebdo = "";
+async function ecranHistoHebdo(recharger = true){
+  if (!session) return ecranConnexion();
+  type = null; ecran = "histo-hebdo"; document.body.className = "choix-recap";
+  document.documentElement.style.setProperty("--c", couleur(""));
+  enTete("🗂️ Fiches hebdo", "Groupe JBG", "Toutes les fiches de réunion hebdo créées", "← Accueil");
+  if (recharger || !fichesHebdo){
+    app.innerHTML = `<section class="card"><div class="statut">⏳ Chargement de l'historique…</div></section>`;
+    try {
+      if (!CONFIG.urlGroupes) throw new Error("script");
+      const r = await fetch(`${CONFIG.urlGroupes}?hebdo=1&code=${encodeURIComponent(session.c)}`).then(r => r.json());
+      if (!r.ok) throw new Error(r.erreur || "refus");
+      fichesHebdo = r.fiches || [];
+    } catch(e) {
+      app.innerHTML = `<section class="card"><div class="statut ko">⚠️ Historique indisponible (${e.message === "code" ? "code refusé" : "connexion ?"}).</div>
+        <button type="button" class="btn sec" id="re-histo">Réessayer</button></section>`;
+      $("#re-histo").addEventListener("click", () => ecranHistoHebdo());
+      return;
+    }
+  }
+  const liste = fichesHebdo.filter(f => !filtreHebdo || f.restaurant === filtreHebdo);
+  const quand = x => { const d = new Date(x); return isNaN(d) ? "" : `créée le ${d.toLocaleDateString("fr-FR", {day:"2-digit", month:"2-digit", year:"numeric"})} à ${d.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}).replace(":", "h")}`; };
+  app.innerHTML = `<section class="card"><h2>Fiches créées <small style="color:var(--mute);font-weight:500">(${liste.length})</small></h2>
+    <div class="filtres">${["", ...CONFIG.hebdo.restaurants].map(r => `<button type="button" data-filtre="${esc(r)}" class="${r === filtreHebdo ? "on" : ""}">${esc(r || "Tous")}</button>`).join("")}</div>
+    <div class="fiches">${liste.length ? liste.map((f, i) => `<div class="fiche" style="--t:${couleur(f.restaurant)}"><div>
+        <b>${esc(f.restaurant)}</b><small>${esc(periode(f.donnees || {}))}</small><small>Directeur : ${esc(f.manager)} · ${esc(quand(f.cree))}</small></div>
+        <button type="button" data-pdf="${i}">📄 PDF</button></div>`).join("") : `<div class="statut">Aucune fiche pour l'instant.</div>`}</div>
+    <div id="histo-statut" class="statut" hidden style="margin-top:12px"></div></section>`;
+  app.querySelectorAll("[data-filtre]").forEach(b => b.addEventListener("click", () => { filtreHebdo = b.dataset.filtre; ecranHistoHebdo(false); }));
+  app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirPdfHisto(liste[+b.dataset.pdf])));
+  scrollTo(0,0);
+}
+async function ouvrirPdfHisto(f){
+  const st = $("#histo-statut"); st.hidden = false; st.className = "statut"; st.textContent = "⏳ Création du PDF…";
+  try {
+    if (!window.jspdf) await chargerScript("lib/jspdf.umd.min.js");
+    if (!window.jspdf.jsPDF.API.autoTable) await chargerScript("lib/jspdf.plugin.autotable.min.js");
+    const d = {...(f.donnees || {}), restaurant: f.restaurant, manager: f.manager};
+    const blob = dessinerHebdo(d, f.cree), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = nomPdf(d); document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    st.className = "statut ok"; st.textContent = "✅ PDF ouvert / téléchargé : " + f.restaurant + ", " + periode(d);
+  } catch(e) { st.className = "statut ko"; st.textContent = "⚠️ Le PDF n'a pas pu être créé. Réessaie."; }
+}
+
+/* ---------- Écran 2 bis : choix du récap ---------- */
+function ecranRecaps(seul){
+  if (!session) return ecranConnexion();
+  seul = seul === true || accueilVide();
+  type = null; ecran = seul ? "accueil" : "recaps"; document.body.className = "choix-recap";
+  const resto = verrouille() ? session.resto : "";
+  document.documentElement.style.setProperty("--c", couleur(resto));
+  if (seul) enTete("⚡ Flash", resto || "Groupe JBG", dateLongue(dateParDefaut()), false, true);   // accueil réduit à « Flash »
+  else enTete("⚡ Flash", resto || "Groupe JBG", dateLongue(dateParDefaut()), "← Accueil");
   app.innerHTML = `<section class="card"><h2>Que veux-tu envoyer ?</h2><div class="envois">
     ${Object.entries(CONFIG.envois).map(([k,e]) => `<button type="button" class="envoi" data-envoi="${k}">
       <span class="e">${e.emoji}</span><span><b>${esc(e.titre)}</b><small>${esc(e.resume)}</small></span></button>`).join("")}
-    </div></section>
-    <div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>`;
+    </div></section>${seul ? `<div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>` : ""}`;
   app.querySelectorAll("[data-envoi]").forEach(b => b.addEventListener("click", () => ouvrir(b.dataset.envoi)));
-  $("#changer-code").addEventListener("click", deconnecter);
+  if (seul) $("#changer-code").addEventListener("click", deconnecter);
   scrollTo(0,0);
 }
 
@@ -604,6 +976,12 @@ function ouvrir(t){
   if (!v.manager){ const m = autres.find(b => b && b.manager); if (m) v.manager = m.manager; }
   if (verrouille()) v.restaurant = session.resto;
   else if (!v.restaurant){ const r = autres.find(b => b && b.restaurant); if (r) v.restaurant = r.restaurant; }
+  if (estAppli(t) && v.restaurant && !demandeOuverte(t, v.restaurant)) v.restaurant = "";
+  if (t === "hebdo"){
+    if (!v.debut || !v.fin) Object.assign(v, semaineParDefaut());
+    delete v.semaine;
+    if (!v.fiche) v.fiche = Date.now().toString(36) + Math.random().toString(36).slice(2,7);   // même fiche = même ligne dans l'historique
+  }
   choixResto = !v.restaurant;
   rendu(); scrollTo(0,0);
 }
@@ -617,7 +995,7 @@ function verifierJour(){
   if (j === jourAffiche || document.body.classList.contains("mode-siege")) return;
   jourAffiche = j;
   if (!session) return;
-  if (type){ majDate(); rendu(); } else accueil();
+  if (type){ majDate(); rendu(); } else if (ecran === "recaps") ecranRecaps(); else accueil();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierJour(); });
 addEventListener("pageshow", verifierJour);
@@ -633,16 +1011,16 @@ function champsVentes(resto){
 
 function rendu(){
   if (!session) return ecranConnexion();
-  if (!type) return accueil();
+  if (!type) return ecran === "recaps" ? ecranRecaps() : ecran === "page" ? ecranPage(pageOuverte) : accueil();
   document.body.className = "formulaire";
   appliquerObjectif();
   const y = scrollY;
-  sections = [{titre:"🍽️ Infos", champs: CONFIG.infos}, ...envoi().sections.map(s => s.ventes ? {...s, champs: champsVentes(v.restaurant)} : s)];
+  sections = [{titre:"🍽️ Infos", champs: envoi().infos || CONFIG.infos}, ...envoi().sections.map(s => s.ventes ? {...s, champs: champsVentes(v.restaurant)} : s)];
   champs = sections.flatMap(s => s.champs);
   app.innerHTML = sections.map((s,i) => `
     <section class="card"><h2>${esc(s.titre)}<span class="cpt" id="cpt-${i}"></span></h2>
       <div class="grid">${s.champs.map(champ).join("")}</div>
-      ${s.calc ? `<div class="calc" id="calc"></div>` : ""}
+      ${s.calc || s.groupe || s.caisse ? `<div class="calc" id="calc"></div>` : ""}
     </section>`).join("");
   lier(); maj(); scrollTo(0, y);
 }
@@ -654,7 +1032,7 @@ function champ(f){
     const r = CONFIG.restaurants.find(x => x.nom === val);
     html = r && !choixResto
       ? `<div class="resto-choisi"><span class="pastille" style="background:${r.couleur}"></span><b>${esc(r.nom)}</b>${verrouille() ? "" : `<button type="button" class="lien" id="changer-resto">Changer</button>`}</div>`
-      : `<div class="tuiles">${CONFIG.restaurants.map(x => `<button type="button" class="tuile${val===x.nom?" on":""}" data-resto="${esc(x.nom)}" style="--t:${x.couleur}">${esc(x.nom)}</button>`).join("")}</div>`;
+      : `<div class="tuiles">${CONFIG.restaurants.filter(x => !estAppli() || demandeOuverte(type, x.nom)).map(x => `<button type="button" class="tuile${val===x.nom?" on":""}" data-resto="${esc(x.nom)}" style="--t:${x.couleur}">${esc(x.nom)}</button>`).join("")}</div>`;
   } else if (f.type === "boutons"){
     const r = val?.r;
     html = `<div class="seg" data-id="${f.id}">${f.options.map(o => {
@@ -663,14 +1041,14 @@ function champ(f){
       + (f.detailSi ? `<div class="detail" ${r===f.detailSi?"":"hidden"}><input type="text" data-det="${f.id}" placeholder="${esc(f.detailLabel)}" value="${esc(val?.d)}"></div>` : "");
   } else if (f.type === "photo"){
     const p = photos[f.id];
-    html = `<label class="photo${p?" a":""}" for="${f.id}">${p?`<img src="${p.url}" alt="">`:""}<span>${p?"✓ Photo ajoutée · changer":"📸 Ajouter la photo"}</span></label>
-      <input type="file" accept="image/*" id="${f.id}" data-photo="${f.id}" hidden>`;
+    html = `<label class="photo${p?" a":""}" for="${f.id}">${p?`<img src="${p.url}" alt="">`:""}<span>${p?"✓ Photo prise · reprendre":f.galerie?"📸 Ajouter la capture":"📸 Prendre la photo"}</span></label>
+      <input type="file" accept="image/*" ${f.galerie ? "" : `capture="environment" `}id="${f.id}" data-photo="${f.id}" hidden>`;
   } else if (f.type === "date"){
     html = `<div class="resto-choisi"><b>${esc(dateLongue(val))}</b></div>`;
   } else if (f.type === "zone"){
     html = `<textarea id="${f.id}" data-id="${f.id}" ${f.max?`maxlength="${f.max}"`:""} placeholder="${esc(f.placeholder||"")}">${esc(val)}</textarea>`;
   } else {
-    const t = {nombre:`number" inputmode="decimal" step="any`, date:"date", heure:"time"}[f.type] || "text";
+    const t = {nombre:`number" inputmode="decimal" step="any`, jour:`date" min="${dateParDefaut()}`, dateLibre:"date", heure:"time", tel:`tel" inputmode="tel" autocomplete="off`, mail:`email" inputmode="email" autocapitalize="off`}[f.type] || "text";
     const inp = `<input id="${f.id}" data-id="${f.id}" type="${t}" placeholder="${esc(f.placeholder||"")}" value="${esc(val)}"${fixe(f.id) ? " readonly" : ""}>`;
     html = f.unite ? `<div class="u">${inp}<span>${esc(f.unite)}</span></div>` : inp;
   }
@@ -679,6 +1057,9 @@ function champ(f){
 }
 
 function aideDe(f){
+  if (f.type === "jour" && v[f.id] && v[f.id] < dateParDefaut()) return "⚠️ Date déjà passée";
+  if (f.type === "tel" && String(v[f.id] ?? "").trim() && !rempli(f)) return "Au moins 10 chiffres";
+  if (f.id === "fin" && v.fin && v.debut && v.fin < v.debut) return "⚠️ La fin est avant le début";
   if (fixe(f.id) && f.id !== "objectif") return type === "start" && f.id === "obj_ms" ? "Fixé par le siège pour le mois" : "Fixé par le siège pour ce jour";
   return f.aide;
 }
@@ -687,7 +1068,7 @@ function lier(){
     el.addEventListener("input", () => {
       if (el.readOnly) return;
       v[el.dataset.id] = el.value;
-      if (el.dataset.id === "date" && avecObjectif()) rendu(); else maj();
+      if (el.dataset.id === "date" && avecObjectif()) rendu(); else { maj(); majAide(el.dataset.id); if (el.dataset.id === "debut") majAide("fin"); }
     }));
   app.querySelectorAll("[data-resto]").forEach(b => b.addEventListener("click", () => {
     v.restaurant = b.dataset.resto; choixResto = false; rendu(); }));
@@ -712,6 +1093,14 @@ function lier(){
   }));
 }
 
+function majAide(id){
+  const f = champs.find(x => x.id === id), el = $("#f-" + id); if (!f || !el || (f.type !== "jour" && f.type !== "tel" && f.type !== "dateLibre")) return;
+  let a = el.querySelector(".aide"); const t = aideDe(f);
+  if (!t){ if (a) a.remove(); return; }
+  if (!a){ a = document.createElement("div"); a.className = "aide"; el.insertBefore(a, el.querySelector(".miss")); }
+  a.textContent = t;
+}
+
 async function compresser(file, nom){
   try {
     const img = await createImageBitmap(file);
@@ -724,35 +1113,40 @@ async function compresser(file, nom){
 }
 
 function rempli(f){
-  if (!visible(f) || f.optionnel) return true;
+  if (!visible(f) || opt(f)) return true;
   const x = v[f.id];
   if (f.type === "photo") return !!photos[f.id];
   if (f.type === "liste") return !!x && !choixResto;
   if (f.type === "boutons") return !!x?.r && (x.r !== f.detailSi || !!x.d?.trim());
+  if (f.type === "jour") return /^\d{4}-\d{2}-\d{2}$/.test(String(x ?? "")) && x >= dateParDefaut();
+  if (f.type === "dateLibre") return /^\d{4}-\d{2}-\d{2}$/.test(String(x ?? "")) && (f.id !== "fin" || !v.debut || x >= v.debut);
+  if (f.type === "tel") return String(x ?? "").replace(/\D/g, "").length >= 10;
   if (f.type === "nombre"){
     if (x === undefined || String(x).trim() === "" || isNaN(+x)) return false;
     return +x >= (f.min ?? 0) && (f.max === undefined || +x <= f.max);
   }
   return !!String(x ?? "").trim();
 }
-const compte = f => visible(f) && !f.optionnel;
+// optionnel peut être une fonction (ex. ligne facultative, mais complète dès qu'on commence à la remplir)
+function opt(f){ return typeof f.optionnel === "function" ? !!f.optionnel(v) : !!f.optionnel; }
+const compte = f => visible(f) && !opt(f);
 
 function calculs(){
   const n = k => +v[k] || 0, ca = n("ca_matin") + n("ca_midi") + n("ca_soir"), cv = n("cv_midi") + n("cv_soir");
   // couvert moyen de la journée (historique siège) : moyenne midi/soir pondérée par les couverts
   const cm = type === "fermeture" ? (cv ? (n("cm_midi") * n("cv_midi") + n("cm_soir") * n("cv_soir")) / cv : 0) : n("cm");
-  return {ca, cv, cm, ecart: ca - n("objectif"), ecartCumul: n("ca_cumul") - n("obj_cumul")};   // couvert moyen saisi par le manager (Cashpad)
+  return {ca, cv, cm, ecart: ca - n("objectif"), ecartCumul: n("ca_cumul") - n("obj_cumul"), montant: Math.round(n("budget") * n("pax"))};   // couvert moyen saisi par le manager (Cashpad)
 }
 
 function maj(){
   sauver();
   const r = CONFIG.restaurants.find(x => x.nom === v.restaurant);
   document.documentElement.style.setProperty("--c", r ? r.couleur : "#212221");
-  enTete(`${envoi().emoji} ${envoi().titre}`, r ? r.nom : "Groupe JBG", v.date ? dateLongue(v.date) : "", true);
+  enTete(`${envoi().emoji} ${envoi().titre}`, r ? r.nom : "Groupe JBG", v.date ? dateLongue(v.date) : "", estAppli() ? "← Accueil" : "← Flash");
   let ok = 0, total = 0;
   champs.forEach(f => {
     const vis = visible(f), d = rempli(f), el = $("#f-"+f.id);
-    el.classList.toggle("cache", !vis); el.classList.toggle("done", vis && d && !f.optionnel);
+    el.classList.toggle("cache", !vis); el.classList.toggle("done", vis && d && !opt(f));
     if (compte(f)){ total++; if (d) ok++; }
   });
   sections.forEach((s,i) => {
@@ -764,21 +1158,43 @@ function maj(){
   $("#compte").textContent = `${ok} / ${total}`;
   $("#reste").textContent = reste ? `Encore ${reste} élément${reste>1?"s":""} à remplir` : "Tout est rempli 👍";
   $("#valider").disabled = reste > 0;
-  $("#valider").textContent = `Valider : ${envoi().titre}`;
+  $("#valider").textContent = type === "hebdo" ? "Créer le PDF" : estDemande() ? "Enregistrer la demande" : `Valider : ${envoi().titre}`;
   const c = calculs(), el = $("#calc");
-  if (el) el.innerHTML = `<div><b>${eur(c.ca)}</b><span>CA total TTC</span></div>`
-    + (champs.some(f => f.id === "objectif") ? `<div><b>${String(v.objectif??"").trim() ? (c.ecart>=0?"✅ ":"❌ ") + signe(c.ecart) + " €" : "—"}</b><span>Écart à l'objectif (TTC)</span></div>` : "")
+  if (el && type === "caisse"){ const e = ecartCaisse(v), z = String(v.z_cashpad ?? "").trim() !== "";
+    el.innerHTML = `<div><b>${eur(totalCaisse(v), 2)}</b><span>Total compté</span></div><div><b>${z ? (Math.abs(e) < 0.01 ? "✅ 0 €" : "❌ " + (e > 0 ? "+" : "−") + eur(Math.abs(e), 2)) : "—"}</b><span>Écart avec Cashpad</span></div>`; }
+  else if (el && type === "groupe") el.innerHTML = `<div><b>${+v.pax || "—"}</b><span>Participants</span></div><div><b>${c.montant ? eur(c.montant) : "—"}</b><span>Montant estimé TTC</span></div>`;
+  else if (el) el.innerHTML = `<div><b>${eur(c.ca)}</b><span>CA total TTC</span></div>`
+    + (champs.some(f => f.id === "objectif") ? `<div><b>${String(v.objectif??"").trim() ? (c.ecart>=0?"✅ ":"❌ ") + signe(c.ecart) + " €" : "—"}</b><span>Écart au 🎯 (TTC)</span></div>` : "")
     + (champs.some(f => f.id === "ca_cumul") ? `<div><b>${String(v.ca_cumul??"").trim() && String(v.obj_cumul??"").trim() ? (c.ecartCumul>=0?"✅ ":"❌ ") + signe(c.ecartCumul) + " €" : "—"}</b><span>Écart cumulé du mois (TTC)</span></div>` : "")
     + `<div><b>${c.cv}</b><span>Couverts</span></div>`;
 }
 
 const photosJointes = () => champs.filter(f => f.type === "photo" && visible(f) && photos[f.id]).map(f => photos[f.id].file);
 
-$("#retour").addEventListener("click", accueil);
+$("#retour").addEventListener("click", () => {
+  if (type && !estAppli()) ecranRecaps(); else accueil();
+});
 $("#valider").addEventListener("click", () => {
   if (champs.some(f => !rempli(f))) { document.body.classList.add("show-miss"); return; }
   const msg = envoi().message(v, calculs());
   $("#apercu").textContent = msg;
+  $("#modal h3").textContent = estAppli() ? envoi().titre : "Prêt à envoyer";
+  $("#nouveau").textContent = type === "caisse" ? "C'est envoyé : retour à l'accueil" : type === "hebdo" ? "Nouvelle fiche (vide)" : type === "achat" ? "Demander un autre produit" : type === "groupe" ? "Nouvelle demande" : "C'est envoyé : nouveau flash";
+  $("#fermer").textContent = type === "hebdo" ? "Revenir à la fiche" : estDemande() ? "Revenir à la demande" : "Revenir au formulaire";
+  $("#copier").hidden = false; $(".wa-fond").classList.remove("neutre"); $(".wa-fond").hidden = false;
+  $("#pdf-partager").hidden = true; $("#pdf-telecharger").hidden = true;
+  if (type === "hebdo"){
+    ["#wa","#tout","#envoyer-photo","#rappel","#copier"].forEach(s => $(s).hidden = true);
+    $(".wa-fond").hidden = true;
+    $("#modal").classList.add("open");
+    return creerPdfHebdo();
+  }
+  if (estDemande()){
+    ["#wa","#tout","#envoyer-photo","#rappel","#copier"].forEach(s => $(s).hidden = true);   // pas de WhatsApp : la demande va seulement dans le fichier
+    $(".wa-fond").classList.add("neutre");
+    $("#modal").classList.add("open");
+    return enregistrerDemande(msg);
+  }
   $("#wa").href = "https://wa.me/?text=" + encodeURIComponent(msg);
   const ph = photosJointes(), avant = !!(envoi().photosAvant && ph.length), n = ph.length;
   $("#wa").hidden = false;
@@ -856,6 +1272,7 @@ let envoiEnCours = null;
 function enregistrer(msg){
   const st = $("#statut");
   if (!CONFIG.urlScript){ st.hidden = true; return; }
+  if (CONFIG.prototype){ st.hidden = false; st.className = "statut"; st.textContent = "🧪 Prototype : ce récap n'est pas enregistré dans l'historique."; return; }
   const c = calculs();
   if (!envoiEnCours || envoiEnCours.message !== msg){
     const e = {id: Date.now().toString(36) + Math.random().toString(36).slice(2,7), type: envoi().titre, message: msg,
@@ -883,6 +1300,247 @@ function enregistrer(msg){
     });
 }
 
+/* ---------- Demandes (groupe, achat) : ajout dans le fichier du restaurant (via le script) ---------- */
+let demandeEnCours = null;
+function donneesDemande(){
+  const c = calculs(), t = x => String(x ?? "").trim();
+  if (type === "achat") return {chef: t(v.chef), plat: t(v.plat), produit: t(v.produit), precisions: t(v.precisions),
+    volume: t(v.volume), urgence: v.urgence?.r || "", commentaire: t(v.commentaire)};
+  return {contact: v.contact?.r || "", groupe: t(v.societe), nom: t(v.nom),
+    telephone: t(v.tel), mail: t(v.mail), date_event: v.date_event, horaire: heure(v.horaire), pax: +v.pax || "",
+    budget: +v.budget || "", montant: c.montant || "", commentaire: t(v.commentaire)};
+}
+function enregistrerDemande(msg){
+  const st = $("#statut");
+  if (!demandeEnCours || demandeEnCours.message !== msg){
+    demandeEnCours = {action: type, id: Date.now().toString(36) + Math.random().toString(36).slice(2,7), code: session ? session.c : "", message: msg,
+      restaurant: v.restaurant, date_demande: v.date, ...donneesDemande()};
+  }
+  const fichier = `« ${envoi().fichier} – ${v.restaurant} »`;
+  st.hidden = false; st.className = "statut"; st.textContent = "⏳ Enregistrement de la demande…";
+  $("#nouveau").disabled = true;
+  const fini = (ok, texte) => {
+    $("#nouveau").disabled = false;
+    st.className = "statut " + (ok ? "ok" : "ko"); st.textContent = texte;
+    if (!ok){ const b = document.createElement("button"); b.className = "btn sec"; b.style.marginTop = "8px"; b.textContent = "Réessayer";
+      b.onclick = () => enregistrerDemande(msg); st.appendChild(b); }
+  };
+  if (!CONFIG.urlGroupes){   // prototype sans script : simulation
+    setTimeout(() => fini(true, `🧪 Simulation : la demande serait ajoutée en bas de ${fichier}. Rien n'a été écrit.`), 700);
+    return;
+  }
+  fetch(CONFIG.urlGroupes, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(demandeEnCours)})
+    .then(r => r.json()).then(r => {
+      if (!r.ok) throw new Error(r.erreur || "refus");
+      fini(true, `✅ Demande ${r.numero ? r.numero + " " : ""}ajoutée dans ${r.fichier ? "« " + r.fichier + " »" : fichier}${r.ligne ? " (ligne " + r.ligne + ")" : ""}`);
+    }).catch(e => fini(false, e.message === "code" ? "⚠️ Code du restaurant refusé. " : "⚠️ Pas encore enregistrée (connexion ?). "));
+}
+
+/* ---------- Réunion hebdo : PDF de la fiche « Débrief hebdo » ---------- */
+function semaineParDefaut(){
+  // lundi ou mardi : la semaine écoulée ; sinon la semaine en cours (du lundi au dimanche)
+  const d = new Date(dateParDefaut() + "T12:00"), j = (d.getDay() + 6) % 7;
+  const debut = new Date(d); debut.setDate(d.getDate() - j - (j <= 1 ? 7 : 0));
+  const fin = new Date(debut); fin.setDate(debut.getDate() + 6);
+  const iso = x => `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`;
+  return {debut: iso(debut), fin: iso(fin)};
+}
+// « du 30 novembre au 6 décembre 2026 » (anciennes fiches : texte libre « semaine »)
+function periode(x){
+  if (!x.debut || !x.fin) return x.semaine || "";
+  const d = new Date(x.debut + "T12:00"), f = new Date(x.fin + "T12:00");
+  const o = {day:"numeric", month:"long"}; if (d.getFullYear() !== f.getFullYear()) o.year = "numeric";
+  return `du ${d.toLocaleDateString("fr-FR", o)} au ${f.toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"})}`;
+}
+function chargerScript(src){
+  return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+}
+let pdfHebdo = null;
+async function creerPdfHebdo(){
+  const st = $("#statut");
+  st.hidden = false; st.className = "statut"; st.textContent = "⏳ Création du PDF…";
+  try {
+    if (!window.jspdf) await chargerScript("lib/jspdf.umd.min.js");
+    if (!window.jspdf.jsPDF.API.autoTable) await chargerScript("lib/jspdf.plugin.autotable.min.js");
+    const blob = dessinerHebdo(v);
+    const nom = nomPdf(v);
+    pdfHebdo = new File([blob], nom, {type: "application/pdf"});
+    const a = $("#pdf-telecharger");
+    if (a.href && a.href.startsWith("blob:")) URL.revokeObjectURL(a.href);
+    a.href = URL.createObjectURL(blob); a.download = nom; a.hidden = false;
+    let partage = false; try { partage = !!(navigator.canShare && navigator.canShare({files:[pdfHebdo]})); } catch(e) {}
+    $("#pdf-partager").hidden = !partage;
+    st.className = "statut ok"; st.textContent = "✅ PDF prêt : partage-le ou télécharge-le pour la réunion.";
+  } catch(e) {
+    st.className = "statut ko"; st.textContent = "⚠️ Le PDF n'a pas pu être créé (connexion ?). Réessaie.";
+    return;
+  }
+  enregistrerHebdo(st);
+}
+function nomPdf(x){
+  return `Debrief hebdo - ${x.restaurant} - ${periode(x)}.pdf`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "").replace(/[\\/:*?"<>|]/g, "-");
+}
+// Garde une copie de la fiche dans l'historique (fichier TEST du Drive), pour que le siège puisse la revoir
+function enregistrerHebdo(st){
+  const ligne = document.createElement("div"); ligne.className = "histo-etat"; ligne.textContent = "⏳ Enregistrement dans l'historique…";
+  st.appendChild(ligne);
+  if (!CONFIG.urlGroupes){ ligne.textContent = "🧪 Simulation : la fiche serait gardée dans l'historique."; return; }
+  const donnees = {...v}; delete donnees.date;
+  fetch(CONFIG.urlGroupes, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify({action:"hebdo", code: session ? session.c : "", restaurant: v.restaurant, manager: v.manager, debut: v.debut, fin: v.fin, fiche: v.fiche, donnees})})
+    .then(r => r.json()).then(r => {
+      if (!r.ok) throw new Error(r.erreur || "refus");
+      ligne.textContent = r.maj ? "🗂️ Fiche mise à jour dans l'historique." : "🗂️ Fiche gardée dans l'historique.";
+    }).catch(e => {
+      ligne.textContent = e.message === "code" ? "⚠️ Code refusé : fiche pas gardée dans l'historique. " : "⚠️ Fiche pas encore gardée dans l'historique (connexion ?). ";
+      const b = document.createElement("button"); b.className = "btn sec"; b.style.marginTop = "8px"; b.textContent = "Réessayer";
+      b.onclick = () => { ligne.remove(); enregistrerHebdo(st); }; ligne.appendChild(b);
+    });
+}
+$("#pdf-partager").addEventListener("click", async () => {
+  try { await navigator.share({files:[pdfHebdo], title: pdfHebdo.name}); } catch(e) {}
+});
+
+function dessinerHebdo(v, quand){
+  const {jsPDF} = window.jspdf, doc = new jsPDF({unit:"mm", format:"a4"});
+  const W = 210, M = 11, L = W - 2*M, BAS = 290;
+  const hex = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
+  const C = hex(couleur(v.restaurant)), OR = [232,163,61], GRIS = [110,110,115], ENCRE = [25,25,28];
+  // jsPDF (polices standard) : on garde les caractères latins, on enlève les emojis
+  const t = x => String(x ?? "").replace(/[^\x09\x0A\x20-\x7E\xA0-\xFFŒœŠšŸŽž–—‘’“”•…€]/g, "").replace(/ {2,}/g, " ").trim();
+  const choix = x => x && typeof x === "object" ? x : {r:"", d:""};
+  const dateC = s => s ? new Date(s + "T12:00").toLocaleDateString("fr-FR", {day:"2-digit", month:"2-digit"}) : "";
+  let y = M;
+  const place = h => { if (y + h > BAS){ doc.addPage(); y = M; } };
+
+  // Titre
+  doc.setFillColor(...C); doc.rect(M, y, L, 11, "F");
+  doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(16);
+  doc.text("DÉBRIEF HEBDO", M + 4, y + 7.6);
+  const lt = doc.getTextWidth("DÉBRIEF HEBDO");
+  doc.setTextColor(...OR); doc.text(" · " + t(v.restaurant).toUpperCase(), M + 4 + lt, y + 7.6);
+  y += 16;
+  doc.setTextColor(...ENCRE); doc.setFontSize(9.5);
+  doc.setFont("helvetica", "bold"); doc.text("Dates :", M, y); doc.setFont("helvetica", "normal"); doc.text(t(periode(v)), M + 13, y);
+  doc.setFont("helvetica", "bold"); doc.text("Directeur :", M + 100, y); doc.setFont("helvetica", "normal"); doc.text(t(v.manager), M + 119, y);
+  y += 2; doc.setDrawColor(...OR); doc.setLineWidth(0.5); doc.line(M, y, M + L, y); y += 4.5;
+  doc.setFontSize(7.5); doc.setFont("helvetica", "bold"); doc.setTextColor(...OR); doc.text("RÈGLES", M, y);
+  doc.setFont("helvetica", "normal"); doc.setTextColor(...GRIS);
+  doc.text("20-30 min max • Le directeur anime • On parle de ce qui compte, pas de la routine • Récap envoyé le jour même", M + 12, y);
+  y += 6;
+  doc.setFontSize(9.5); doc.setTextColor(...ENCRE); doc.setFont("helvetica", "bold");
+  doc.text("Produit à pousser cette semaine (eau, apéritif, champagne…) :", M, y);
+  doc.setFont("helvetica", "normal"); doc.text(t(v.produit), M + 103, y, {maxWidth: L - 103});
+  y += 2; doc.setDrawColor(200); doc.setLineWidth(0.2); doc.line(M, y, M + L, y); y += 4.5;
+
+  const titre = (n, txt, aide) => {
+    place(14);
+    doc.setFillColor(...OR); doc.rect(M, y - 4, 1.4, 5.5, "F");
+    doc.setFillColor(242, 241, 238); doc.rect(M + 1.4, y - 4, L - 1.4, 5.5, "F");
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...C);
+    const lab = `${n}.  ${txt}`, larg = doc.getTextWidth(lab); doc.text(lab, M + 4, y);
+    if (aide){ doc.setFont("helvetica", "italic"); doc.setFontSize(7.5); doc.setTextColor(...GRIS); doc.text(aide, M + 7 + larg, y); }
+    y += 4;
+  };
+  const tableau = opts => {
+    doc.autoTable(Object.assign({startY: y, margin: {left: M, right: M}, theme: "grid",
+      styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, valign: "middle"},
+      headStyles: {fillColor: C, textColor: 255, fontStyle: "bold", fontSize: 8, minCellHeight: 0, cellPadding: 1.2}}, opts));
+    y = doc.lastAutoTable.finalY + 5.5;
+  };
+  // case à cocher dessinée (les polices standard n'ont pas ☐)
+  const cases = (cell, opts, sel) => {
+    let x = cell.x + 2; const yy = cell.y + cell.height / 2;
+    doc.setFontSize(8.5); doc.setFont("helvetica", "normal"); doc.setTextColor(...ENCRE); doc.setDrawColor(...ENCRE); doc.setLineWidth(0.25);
+    opts.forEach(o => {
+      doc.rect(x, yy - 1.6, 3, 3);
+      if (o === sel){ doc.setLineWidth(0.5); doc.line(x + 0.5, yy - 1.1, x + 2.5, yy + 0.9); doc.line(x + 2.5, yy - 1.1, x + 0.5, yy + 0.9); doc.setLineWidth(0.25); }
+      doc.text(o, x + 4.2, yy + 1); x += 6 + doc.getTextWidth(o) + 2;
+    });
+  };
+  const ligneChoix = (lab, aide, id, opts) => { const c = choix(v[id]); return [{content: lab + "\n" + aide, raw2: {lab, aide}}, {content: "", cases: {opts, sel: c.r}}, t(c.r === opts[1] ? c.d : "")]; };
+  const dessinCellule = d => {
+    if (d.section !== "body") return;
+    const r = d.cell.raw;
+    if (r && r.cases){ cases(d.cell, r.cases.opts, r.cases.sel); }
+    if (r && r.raw2){   // libellé en gras + aide en gris italique
+      const c = d.cell; doc.setFillColor(255); doc.rect(c.x + 0.2, c.y + 0.2, c.width - 0.4, c.height - 0.4, "F");
+      doc.setFont("helvetica", "bold"); doc.setFontSize(8.5); doc.setTextColor(...ENCRE); doc.text(r.raw2.lab, c.x + 1.6, c.y + c.height/2 - 0.6);
+      doc.setFont("helvetica", "italic"); doc.setFontSize(7); doc.setTextColor(...GRIS); doc.text(r.raw2.aide, c.x + 1.6, c.y + c.height/2 + 2.6);
+    }
+  };
+
+  // 1. Faits marquants
+  titre(1, "LES 3 FAITS MARQUANTS", "Bonne ou mauvaise nouvelle, événement, visite…");
+  y += 1.5; doc.setFontSize(9); doc.setTextColor(...ENCRE);
+  [v.fait1, v.fait2, v.fait3].forEach((f, i) => {
+    const lignes = doc.splitTextToSize(t(f), L - 8); place(5 * lignes.length + 2);
+    doc.setFont("helvetica", "bold"); doc.text(`${i + 1}.`, M, y); doc.setFont("helvetica", "normal"); doc.text(lignes, M + 6, y);
+    y += 4.2 * lignes.length; doc.setDrawColor(200); doc.line(M, y - 2.4, M + L, y - 2.4); y += 1.6;
+  });
+  y += 2.5;
+
+  // 2. Équipe & clients
+  titre(2, "L'ÉQUIPE & LES CLIENTS");
+  tableau({head: [["Sujet", "", "Si à signaler : quoi ?"]],
+    body: [
+      ligneChoix("Planning & présence", "absences, retards, arrêts…", "planning", ["RAS", "À signaler"]),
+      ligneChoix("Ambiance & motivation", "tensions, bonnes initiatives", "ambiance", ["RAS", "À signaler"]),
+      ligneChoix("Qualité & retours clients", "plats, attente, service", "qualite", ["RAS", "À signaler"]),
+      [{content: "x\nx", raw2: {lab: "Formation de la semaine", aide: "vente, vins, carte…"}}, "Sujet : " + t(v.form_sujet), "Qui : " + t(v.form_qui)],
+      [{content: "x\nx", raw2: {lab: "Serveur(se) de la semaine", aide: "CA, doubles, challenge"}}, "Nom : " + t(v.serv_nom), "Pourquoi : " + t(v.serv_pourquoi)]
+    ],
+    columnStyles: {0: {cellWidth: 58, minCellHeight: 7.6, fontSize: 6.5}, 1: {cellWidth: 50}}, didDrawCell: dessinCellule});
+
+  // 3. Opérations & hygiène
+  titre(3, "LE RESTAURANT : OPÉRATIONS & HYGIÈNE");
+  tableau({head: [["Sujet", "", "Si à signaler : quoi ?"]],
+    body: [
+      ligneChoix("Avoirs fournisseurs", "non conforme, cassé, refusé…", "avoirs", ["RAS", "À signaler"]),
+      ligneChoix("Incidents", "vol, casse, dégât des eaux, blessure…", "incidents", ["RAS", "À signaler"]),
+      ligneChoix("Hygiène cuisine (PMS)", "étiquettes, T°, nettoyage", "hygiene", ["OK", "À corriger"]),
+      ligneChoix("Propreté salle", "tables, sols, toilettes, terrasse", "proprete", ["OK", "À corriger"])
+    ],
+    columnStyles: {0: {cellWidth: 58, minCellHeight: 7.6, fontSize: 6.5}, 1: {cellWidth: 50}}, didDrawCell: dessinCellule});
+  y -= 1.5; place(8);
+  doc.setFontSize(9); doc.setFont("helvetica", "bold"); doc.setTextColor(...ENCRE); doc.text("Point hygiène à surveiller cette semaine :", M, y);
+  doc.setFont("helvetica", "normal"); doc.text(doc.splitTextToSize(t(v.point_hygiene), L - 66), M + 66, y);
+  y += 6;
+
+  // 4. Travaux
+  titre(4, "TRAVAUX");
+  tableau({head: [["Faits", "En cours", "À prévoir"]], body: [[t(v.trav_faits), t(v.trav_cours), t(v.trav_prevoir)]],
+    bodyStyles: {minCellHeight: 11, valign: "top"}});
+
+  // 5. Plan d'action
+  titre(5, "PLAN D'ACTION — le récap à envoyer", "Une ligne = une action, un responsable, une date.");
+  tableau({head: [["Quoi ?", "Qui ?", "Pour quand ?", "Fait ?"]],
+    body: [1,2,3,4,5].map(n => [t(v[`pa${n}_quoi`]), t(v[`pa${n}_qui`]), dateC(v[`pa${n}_quand`]), {content: "", cases: {opts: [""], sel: ""}}]),
+    columnStyles: {0: {cellWidth: 98}, 1: {cellWidth: 36}, 2: {cellWidth: 30}, 3: {cellWidth: 22}},
+    styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: 6.5, valign: "middle"},
+    didDrawCell: d => { if (d.section === "body" && d.cell.raw && d.cell.raw.cases){ doc.setDrawColor(...ENCRE); doc.setLineWidth(0.25); doc.rect(d.cell.x + d.cell.width/2 - 1.5, d.cell.y + d.cell.height/2 - 1.5, 3, 3); } }});
+  // 6. À venir & idées (deux tableaux côte à côte)
+  titre(6, "À VENIR & IDÉES", "Dates importantes, événements, groupes, contrôles… / questions et suggestions de l'équipe");
+  place(30);
+  const y5 = y, demi = (L - 6) / 2;
+  doc.autoTable({startY: y5, margin: {left: M, right: M + demi + 6}, theme: "grid", tableWidth: demi,
+    styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: 6.5},
+    headStyles: {fillColor: C, textColor: 255, fontStyle: "bold", fontSize: 8}, columnStyles: {0: {cellWidth: 16}},
+    head: [["Date", "Quoi ?"]], body: [1,2,3].map(n => [dateC(v[`av${n}_date`]), t(v[`av${n}_quoi`])])});
+  const fin1 = doc.lastAutoTable.finalY;
+  doc.autoTable({startY: y5, margin: {left: M + demi + 6, right: M}, theme: "grid", tableWidth: demi,
+    styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: 6.5},
+    headStyles: {fillColor: C, textColor: 255, fontStyle: "bold", fontSize: 8},
+    head: [["Idées, questions, suggestions"]], body: [1,2,3].map(n => ["– " + t(v[`idee${n}`])])});
+  y = Math.max(fin1, doc.lastAutoTable.finalY) + 6;
+
+  y -= 1; place(3);
+  const maintenant = quand ? new Date(quand) : new Date(), hh = maintenant.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}).replace(":", "h");
+  doc.setFontSize(9); doc.setFont("helvetica", "bold"); doc.setTextColor(...ENCRE);
+  doc.text(`Récap envoyé le ${maintenant.toLocaleDateString("fr-FR", {day:"2-digit", month:"2-digit"})} à ${hh} par : ${t(v.manager)}`, M, y);
+  return doc.output("blob");
+}
+
 $("#copier").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("#apercu").textContent); $("#copier").textContent = "Copié ✓"; }
   catch(e) { $("#copier").textContent = "Sélectionne le texte au-dessus pour le copier"; }
@@ -890,13 +1548,28 @@ $("#copier").addEventListener("click", async () => {
 });
 $("#fermer").addEventListener("click", () => $("#modal").classList.remove("open"));
 $("#nouveau").addEventListener("click", () => {
+  if (type === "hebdo"){
+    brouillons.hebdo = {restaurant: v.restaurant, manager: v.manager}; sauver();
+    $("#modal").classList.remove("open"); return ouvrir("hebdo");
+  }
+  if (type === "caisse"){
+    brouillons.caisse = {restaurant: v.restaurant, manager: v.manager}; sauver();
+    Object.keys(photos).forEach(k => { URL.revokeObjectURL(photos[k].url); delete photos[k]; });
+    $("#modal").classList.remove("open"); return accueil();
+  }
+  if (estDemande()){
+    const t = type;
+    brouillons[t] = t === "achat" ? {restaurant: v.restaurant, chef: v.chef} : {restaurant: v.restaurant};
+    sauver(); demandeEnCours = null; $("#modal").classList.remove("open");
+    return t === "achat" ? ouvrir("achat") : accueil();   // achat : on enchaîne un autre produit, le chef est gardé
+  }
   const garder = {restaurant:v.restaurant, manager:v.manager};
   if (avecObjectif()) Object.assign(garder, {objectif:v.objectif, obj_ms:v.obj_ms, obj_cumul:v.obj_cumul});
   if (type === "fermeture") garder.phare = v.phare;
   brouillons[type] = garder; sauver();
   Object.keys(photos).forEach(k => { URL.revokeObjectURL(photos[k].url); delete photos[k]; });
   envoiEnCours = null;
-  $("#modal").classList.remove("open"); accueil();
+  $("#modal").classList.remove("open"); ecranRecaps();
 });
 
 /* ---------- Accès siège : historique ---------- */
@@ -915,6 +1588,8 @@ document.querySelectorAll(".puce.tout").forEach(b => b.addEventListener("click",
 const coches = nom => [...document.querySelectorAll(`input[name="${nom}"]:checked`)].map(c => c.value);
 $("#ouvrir-siege").addEventListener("click", () => {
   if (!CONFIG.urlScript){ alerteCode("L'historique n'est pas encore branché (urlScript vide dans la configuration)."); $("#modal-code").classList.add("open"); return; }
+  // accès siège : le code de connexion suffit (pas besoin de le retaper)
+  if (!codeSiege && session && session.resto === "*") codeSiege = session.c;
   if (codeSiege) chargerHistorique(true); else { $("#code-err").hidden = true; $("#modal-code").classList.add("open"); $("#code").focus(); }
 });
 $("#annuler-code").addEventListener("click", () => $("#modal-code").classList.remove("open"));
@@ -953,15 +1628,15 @@ function chiffres(f){
   const m = String(f.message || ""), lu = re => { const x = m.match(re); return x ? nombreDe(x[1]) : null; };
   const champ = (k, re) => String(f[k] ?? "").trim() !== "" && !isNaN(+f[k]) ? +f[k] : lu(re);
   return {ca: +f.ca_total || lu(/CA total TTC : ([\d\s  .,]+)/) || 0,
-    obj: champ("objectif", /Objectif CA TTC : ([\d\s  .,]+)/),
+    obj: champ("objectif", /(?:Objectif CA TTC|🎯 CA TTC) : ([\d\s  .,]+)/),
     ms: champ("ms", /(?:Masse Salariale|➗ ?MS) : ([\d.,]+)/i),
-    objMs: champ("obj_ms", /Objectif MS : ([\d.,]+)/)};
+    objMs: champ("obj_ms", /(?:Objectif MS|🎯 MS) : ([\d.,]+)/)};
 }
 function ecartPt(d){ const r = Math.round(d*10)/10; return (r > 0 ? "+" : r < 0 ? "−" : "") + num(Math.abs(r)); }
 function blocChiffres(c){
   const ec = c.obj === null ? "—" : `<span class="${c.ca - c.obj >= 0 ? "pos" : "neg"}">${signe(c.ca - c.obj)} €</span>`;
   const em = c.ms === null || c.objMs === null ? "—" : `<span class="${c.ms <= c.objMs ? "pos" : "neg"}">${ecartPt(c.ms - c.objMs)} pt</span>`;
-  return `<div class="chiffres"><span></span><span class="e">Réel</span><span class="e">Objectif</span><span class="e">Écart</span>
+  return `<div class="chiffres"><span></span><span class="e">Réel</span><span class="e">🎯</span><span class="e">Écart</span>
     <span class="k">CA TTC</span><span>${eur(c.ca)}</span><span>${c.obj === null ? "—" : eur(c.obj)}</span><span>${ec}</span>
     <span class="k">MS</span><span>${c.ms === null ? "—" : pct(c.ms)}</span><span>${c.objMs === null ? "—" : pct(c.objMs)}</span><span>${em}</span></div>`;
 }
@@ -977,8 +1652,8 @@ function afficherHistorique(){
   const cms = base.map(f => +f.couvert_moyen).filter(x => x > 0);
   const avecObj = base.filter(f => String(f.ecart_objectif ?? "") !== ""), atteint = avecObj.filter(f => +f.ecart_objectif >= 0).length;
   $("#h-kpis").innerHTML = `<div><b>${liste.length}</b><span>Envois reçus</span></div><div><b>${eur(ca)}</b><span>CA cumulé TTC</span></div>`
-    + `<div><b>${cms.length ? eur(cms.reduce((x,y) => x+y, 0)/cms.length, 2) : "—"}</b><span>Couvert moyen TTC (moyenne)</span></div><div><b>${avecObj.length ? Math.round(atteint/avecObj.length*100) + " %" : "—"}</b><span>Jours objectif atteint</span></div>`;
-  $("#h-kpis-note").textContent = types.length > 1 ? `CA, couvert moyen et objectif calculés sur les ${ref}.` : "";
+    + `<div><b>${cms.length ? eur(cms.reduce((x,y) => x+y, 0)/cms.length, 2) : "—"}</b><span>CM TTC (moyenne)</span></div><div><b>${avecObj.length ? Math.round(atteint/avecObj.length*100) + " %" : "—"}</b><span>Jours 🎯 atteint</span></div>`;
+  $("#h-kpis-note").textContent = types.length > 1 ? `CA, CM et 🎯 calculés sur les ${ref}.` : "";
   // Envois manquants : pour chaque jour, chaque récap coché, les restaurants cochés qui n'ont rien envoyé
   const jours = []; if (du && au) for (let d = new Date(du+"T12:00"); iso(d) <= au && jours.length < 62; d.setDate(d.getDate()+1)) jours.push(iso(d));
   const recu = (j, t, r) => historique.some(f => f.date === j && f.type === t && f.restaurant === r);
@@ -1002,10 +1677,10 @@ function afficherHistorique(){
   const tot = lignes.reduce((t,l) => ({n: t.n + l.n, ca: t.ca + l.ca, obj: l.obj === null ? t.obj : (t.obj ?? 0) + l.obj, caAvecObj: t.caAvecObj + l.caAvecObj}), {n:0, ca:0, obj:null, caAvecObj:0});
   const msL = lignes.filter(l => l.ms !== null), objL = lignes.filter(l => l.objMs !== null);
   const moyL = (a, k) => a.length ? a.reduce((s,l) => s + l[k], 0)/a.length : null;
-  $("#h-tab").innerHTML = !lignes.length ? `<div class="vide">Coche au moins un restaurant.</div>` : `<table class="tab"><thead><tr><th>Restaurant</th><th>Jours</th><th class="sep">CA TTC</th><th>Objectif CA</th><th>Écart CA</th><th class="sep">MS</th><th>Objectif MS</th><th>Écart MS</th></tr></thead><tbody>`
+  $("#h-tab").innerHTML = !lignes.length ? `<div class="vide">Coche au moins un restaurant.</div>` : `<table class="tab"><thead><tr><th>Restaurant</th><th>Jours</th><th class="sep">CA TTC</th><th>🎯 CA</th><th>Écart CA</th><th class="sep">MS</th><th>🎯 MS</th><th>Écart MS</th></tr></thead><tbody>`
     + lignes.map(l => `<tr><td><span class="pastille" style="background:${couleur(l.r)}"></span>${esc(l.r)}</td><td>${l.n}</td><td class="sep">${l.n ? eur(l.ca) : "—"}</td><td>${td(l.obj, eur)}</td><td>${ecartCa(l.caAvecObj, l.obj)}</td><td class="sep">${td(l.ms, pc)}</td><td>${td(l.objMs, pc)}</td><td>${ecartMs(l.ms, l.objMs)}</td></tr>`).join("")
     + `<tr class="total"><td>Total groupe</td><td>${tot.n}</td><td class="sep">${eur(tot.ca)}</td><td>${td(tot.obj, eur)}</td><td>${ecartCa(tot.caAvecObj, tot.obj)}</td><td class="sep">${td(moyL(msL,"ms"), pc)}</td><td>${td(moyL(objL,"objMs"), pc)}</td><td>${ecartMs(moyL(msL,"ms"), moyL(objL,"objMs"))}</td></tr></tbody></table>`;
-  $("#h-tab-note").textContent = "D'après les flashs fermeture de la période. Sur plusieurs jours : CA et objectifs additionnés, MS en moyenne. Écart MS en points (vert = MS sous l'objectif).";
+  $("#h-tab-note").textContent = "D'après les flashs fermeture de la période. Sur plusieurs jours : CA et 🎯 additionnés, MS en moyenne. Écart MS en points (vert = MS sous le 🎯).";
 
   // Récaps en grille, regroupés par jour (le plus récent en haut)
   const parJour = {};

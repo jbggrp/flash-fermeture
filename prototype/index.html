@@ -290,6 +290,10 @@ const CONFIG = {
   /* Script Google des demandes (groupe + achat) (version TEST : écrit dans les copies « TEST » des fichiers).
      Vide = simulation, rien n'est écrit nulle part. */
   urlGroupes: "https://script.google.com/macros/s/AKfycbyd2ngrzhQyTy7QQ1pw1TUdVkBtpBo5AqeUTxJ9fX1MznhpRD5LPY4ArdmtsBxYHHhR/exec",
+  /* Tuiles de l'accueil en plus de « Flash », dans l'ordre. Sur le site des équipes : seulement ce qui est validé.
+     applis = formulaires (hebdo, groupe, achat, caisse) ; pages = pages d'info (etapes, annuaire, technique).
+     Les tuiles siège « Fiches hebdo » / « Fiches bureau » et le code Bureau n'existent que si urlGroupes est rempli. */
+  accueil: {applis: ["hebdo", "groupe", "achat", "caisse"], pages: ["etapes", "annuaire", "technique"]},
   /* Codes d'accès : vérifiés par le script Google (onglet du script « CODES_RESTO »), plus rien ici. */
   restaurants: [
     /* logo : image blanche détourée (dossier logos/), affichée à la place du nom en haut de l'accueil seulement ; sans logo = nom écrit */
@@ -748,7 +752,7 @@ try {
 } catch(e) { brouillons = {}; }
 
 /* Code personnel « Bureau » déjà tapé sur cet appareil : on va directement dans l'espace Bureau */
-try { const bs = JSON.parse(localStorage.getItem("flash-jbg-proto-bureau")); if (bs && !bs.depuisSiege) location.replace("bureau/"); } catch(e) {}
+try { const bs = JSON.parse(localStorage.getItem("flash-jbg-proto-bureau")); if (CONFIG.urlGroupes && bs && !bs.depuisSiege) location.replace("bureau/"); } catch(e) {}
 let session = null;   // {h, resto} : restaurant ouvert par le code
 try { session = JSON.parse(localStorage.getItem("flash-jbg-proto-session")); } catch(e) {}
 if (!session || !session.c || !session.resto) session = null;   // {c: code, resto}
@@ -817,7 +821,7 @@ function ecranConnexion(msg){
   document.documentElement.style.setProperty("--c", "#212221");
   enTete("Flash JBG", "Groupe JBG", "", false);
   app.innerHTML = `<section class="card login"><h2>🔑 Ton code</h2>
-    <p>Entre le code à 4 chiffres de ton restaurant, ou ton code personnel si tu es au bureau. Tu ne le tapes qu'une fois sur cet appareil.</p>
+    <p>Entre le code à 4 chiffres de ton restaurant${CONFIG.urlGroupes ? ", ou ton code personnel si tu es au bureau" : ""}. Tu ne le tapes qu'une fois sur cet appareil.</p>
     <form id="form-login" class="stack">
       <input type="text" id="code-resto" autocomplete="off" autocapitalize="characters" placeholder="Code" aria-label="Code" maxlength="12">
       <div class="statut ko" id="login-err" ${msg?"":"hidden"}>${esc(msg||"")}</div>
@@ -830,14 +834,14 @@ function ecranConnexion(msg){
     let r = null;
     try { r = await fetch(CONFIG.urlScript + "?connexion=" + encodeURIComponent(code.trim().toUpperCase())).then(x => x.json()); }
     catch(err) { return ecranConnexion("Pas de connexion internet. Réessaie dans un instant."); }
-    if (!r || !r.ok){
+    if ((!r || !r.ok) && CONFIG.urlGroupes){
       // pas un code de restaurant : peut-être le code personnel d'une personne du bureau
       try {
         const b = await fetch(CONFIG.urlGroupes, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action: "bureau", op: "connexion", code: code.trim()})}).then(x => x.json());
         if (b && b.ok){ delete b.ok; localStorage.setItem("flash-jbg-proto-bureau", JSON.stringify({c: code.trim(), ...b})); return location.replace("bureau/"); }
       } catch(err) {}
-      return ecranConnexion("Code incorrect.");
     }
+    if (!r || !r.ok) return ecranConnexion("Code incorrect.");
     session = {c: code.trim().toUpperCase(), resto: r.restaurant};
     try { localStorage.setItem("flash-jbg-proto-session", JSON.stringify(session)); } catch(err) {}
     accueil(); chargerObjectifs();
@@ -846,19 +850,25 @@ function ecranConnexion(msg){
 function deconnecter(){ session = null; objectifs = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} type = null; ecranConnexion(); }
 
 /* ---------- Écran 2 : accueil, 2 grandes tuiles ---------- */
+function tuilesAccueil(resto){
+  return {tuiles: CONFIG.accueil.applis.filter(t => !verrouille() || demandeOuverte(t, resto)),
+    pages: CONFIG.accueil.pages.filter(k => CONFIG.pages[k]), siege: !verrouille() && !!CONFIG.urlGroupes};
+}
+function accueilVide(){ const t = tuilesAccueil(verrouille() ? session.resto : ""); return !t.tuiles.length && !t.pages.length && !t.siege; }
 function accueil(){
   if (!session) return ecranConnexion();
   type = null; ecran = "accueil"; document.body.className = "accueil";
   const resto = verrouille() ? session.resto : "";
   document.documentElement.style.setProperty("--c", couleur(resto));
   enTete("Flash JBG", resto || "Groupe JBG", dateLongue(dateParDefaut()), false, true);
-  const tuiles = APPLIS.filter(t => !verrouille() || demandeOuverte(t, resto));
+  const {tuiles, pages, siege} = tuilesAccueil(resto);
+  if (accueilVide()) return ecranRecaps(true);   // seulement « Flash » : on ouvre directement le choix du récap
   app.innerHTML = `<div class="apps">
       <button type="button" class="appli" id="t-recap"><span class="ic">⚡</span><b>Flash</b></button>
       ${tuiles.map(t => `<button type="button" class="appli" id="t-${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>`).join("")}
-      ${Object.entries(CONFIG.pages).map(([k, p]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${p.emoji}</span><b>${esc(p.titre)}</b></button>`).join("")}
-      ${verrouille() ? "" : `<button type="button" class="appli" id="t-histo-hebdo"><span class="ic">🗂️</span><b>Fiches hebdo</b><small>Historique</small></button>`}
-      ${verrouille() ? "" : `<button type="button" class="appli" id="t-bureau"><span class="ic">🏢</span><b>Fiches bureau</b><small>Suivi mensuel</small></button>`}
+      ${pages.map(k => [k, CONFIG.pages[k]]).map(([k, p]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${p.emoji}</span><b>${esc(p.titre)}</b></button>`).join("")}
+      ${!siege ? "" : `<button type="button" class="appli" id="t-histo-hebdo"><span class="ic">🗂️</span><b>Fiches hebdo</b><small>Historique</small></button>`}
+      ${!siege ? "" : `<button type="button" class="appli" id="t-bureau"><span class="ic">🏢</span><b>Fiches bureau</b><small>Suivi mensuel</small></button>`}
     </div>
     <div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>`;
   $("#t-recap").addEventListener("click", ecranRecaps);
@@ -942,17 +952,20 @@ async function ouvrirPdfHisto(f){
 }
 
 /* ---------- Écran 2 bis : choix du récap ---------- */
-function ecranRecaps(){
+function ecranRecaps(seul){
   if (!session) return ecranConnexion();
-  type = null; ecran = "recaps"; document.body.className = "choix-recap";
+  seul = seul === true || accueilVide();
+  type = null; ecran = seul ? "accueil" : "recaps"; document.body.className = "choix-recap";
   const resto = verrouille() ? session.resto : "";
   document.documentElement.style.setProperty("--c", couleur(resto));
-  enTete("⚡ Flash", resto || "Groupe JBG", dateLongue(dateParDefaut()), "← Accueil");
+  if (seul) enTete("⚡ Flash", resto || "Groupe JBG", dateLongue(dateParDefaut()), false, true);   // accueil réduit à « Flash »
+  else enTete("⚡ Flash", resto || "Groupe JBG", dateLongue(dateParDefaut()), "← Accueil");
   app.innerHTML = `<section class="card"><h2>Que veux-tu envoyer ?</h2><div class="envois">
     ${Object.entries(CONFIG.envois).map(([k,e]) => `<button type="button" class="envoi" data-envoi="${k}">
       <span class="e">${e.emoji}</span><span><b>${esc(e.titre)}</b><small>${esc(e.resume)}</small></span></button>`).join("")}
-    </div></section>`;
+    </div></section>${seul ? `<div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>` : ""}`;
   app.querySelectorAll("[data-envoi]").forEach(b => b.addEventListener("click", () => ouvrir(b.dataset.envoi)));
+  if (seul) $("#changer-code").addEventListener("click", deconnecter);
   scrollTo(0,0);
 }
 
