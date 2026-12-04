@@ -28,7 +28,8 @@ header{background:var(--c);color:#fff;padding:26px 18px 54px;transition:backgrou
 .hd-in{max-width:640px;margin:0 auto}
 .sur{margin:0;font-size:13px;font-weight:600;opacity:.75}
 header h1{margin:2px 0 0;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
-header h1 .logo-titre{display:block;height:64px;width:auto;max-width:min(300px,85%);object-fit:contain;object-position:left center;margin:6px 0 2px}
+header h1 .logo-titre{display:block;height:64px;width:auto;max-width:min(300px,85%);object-fit:contain;margin:6px auto 2px}
+header.avec-logo .hd-in{text-align:center}
 #sub{margin:6px 0 0;font-size:15px;opacity:.85}#sub::first-letter{text-transform:uppercase}
 main{max-width:640px;margin:-34px auto 0;padding:0 12px 170px;position:relative}
 
@@ -724,6 +725,8 @@ function logo(nom){ const r = CONFIG.restaurants.find(x => x.nom === nom); retur
 function couleur(nom){ const r = CONFIG.restaurants.find(x => x.nom === nom); return r ? r.couleur : "#212221"; }
 function enTete(sur, titre, sub, retour){
   $("#sur").textContent = sur;
+  document.querySelector("header").classList.toggle("avec-logo", !!logo(titre));
+  $("#sur").hidden = !!logo(titre) && sur === "Flash JBG";   // logo affiché : plus besoin de « Flash JBG »
   if (logo(titre)) $("#titre").innerHTML = `<img class="logo-titre" src="${logo(titre)}" alt="${esc(titre)}">`; else $("#titre").textContent = titre; $("#sub").textContent = sub || "";
   $("#retour").hidden = !retour;
   if (retour) $("#retour").textContent = typeof retour === "string" ? retour : "← Autres envois";
