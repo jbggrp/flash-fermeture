@@ -40,6 +40,16 @@ main{max-width:640px;margin:-34px auto 0;padding:0 12px 170px;position:relative}
 .cpt.fini{background:var(--okf);color:var(--ok)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;align-items:start}
 .f{grid-column:1/-1}.f.demi{grid-column:auto}.f.cache{display:none}
+/* Cases côte à côte toujours au même niveau (demande Léo 4/12) : chaque champ occupe 4 rangées partagées
+   (libellé, case, détail, aide, « À remplir ») ; un libellé sur 2 lignes ne décale plus la case voisine */
+@supports (grid-template-rows: subgrid){
+  .grid{row-gap:0}
+  .f{display:grid;grid-row:span 5;grid-template-rows:subgrid;row-gap:0;margin-bottom:14px;align-content:start}
+  .f>.l{grid-row:1;align-self:end}
+  .f>.detail{grid-row:3}
+  .f>.aide{grid-row:4}
+  .f>.miss{grid-row:5}
+}
 label.l,span.l{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
 label.l .req{color:var(--ko);white-space:nowrap}
 .aide{font-size:12.5px;color:var(--mute);margin-top:5px}
@@ -67,6 +77,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);backg
 .tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .tuile{min-height:52px;border:0;border-radius:12px;background:var(--t);color:#fff;font-weight:700;font-size:15px;cursor:pointer;padding:6px 10px;text-align:left;line-height:1.2}
 .tuile.on{outline:3px solid var(--ink);outline-offset:2px}
+.f.demi .resto-choisi b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
 .resto-choisi{display:flex;align-items:center;gap:10px;background:var(--champ);border-radius:12px;padding:8px 8px 8px 14px;min-height:52px}
 .pastille{width:14px;height:14px;border-radius:50%;flex:none}
 .resto-choisi b{flex:1}
@@ -1061,7 +1072,7 @@ function champ(f){
     html = `<label class="photo${p?" a":""}" for="${f.id}">${p?`<img src="${p.url}" alt="">`:""}<span>${p?"✓ Photo prise · reprendre":f.galerie?"📸 Ajouter la capture":"📸 Prendre la photo"}</span></label>
       <input type="file" accept="image/*" ${f.galerie ? "" : `capture="environment" `}id="${f.id}" data-photo="${f.id}" hidden>`;
   } else if (f.type === "date"){
-    html = `<div class="resto-choisi"><b>${esc(dateLongue(val))}</b></div>`;
+    html = `<div class="resto-choisi"><b>${esc(f.demi ? dateCourte(val) : dateLongue(val))}</b></div>`;   // version courte dans une demi-case : tient sur une ligne
   } else if (f.type === "zone"){
     html = `<textarea id="${f.id}" data-id="${f.id}" ${f.max?`maxlength="${f.max}"`:""} placeholder="${esc(f.placeholder||"")}">${esc(val)}</textarea>`;
   } else {
@@ -1740,6 +1751,7 @@ function pct(n){ return num(n) + " %"; }
 function signe(n){ const r = Math.round(n); return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r).toLocaleString("fr-FR").replace(/ | /g," "); }
 function btn(x){ if (!x) return "—"; if (x.r === "❌") return `❌ (${x.d})`; if (x.r === "À signaler" || x.r === "Problème") return x.d; return x.r; }
 function heure(h){ return String(h||"").replace(":", "h"); }
+function dateCourte(s){ if (!s) return ""; const d = new Date(s + "T12:00"); return isNaN(d) ? s : d.toLocaleDateString("fr-FR", {weekday:"short", day:"numeric", month:"long"}); }
 function dateLongue(s){ const d = new Date(s+"T12:00"); return isNaN(d) ? s : d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}); }
 </script>
 </body>
