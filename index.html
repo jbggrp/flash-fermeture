@@ -554,7 +554,8 @@ const CONFIG = {
      type "texte" = réponse écrite (ex. produit phare) ; sans type = un nombre */
   modeleVentes: {   /* restaurant -> modèle ; un restaurant absent d'ici = chic */
     "Les Turbines": "festif",
-    "Café Ribe": "touristique"
+    "Café Ribe": "touristique",
+    "L'Apostrophe": "apostrophe"
   },
   ventesCles: {
     chic: [
@@ -581,6 +582,19 @@ const CONFIG = {
       {id:"champagne", emoji:"🥂", label:"Coupes de champagne"},
       {id:"vins", emoji:"🍾", label:"Bouteilles vin / champagne"},
       {id:"pdj", emoji:"🥘", label:"Plat du jour", type:"pdj"}
+    ],
+    /* L'Apostrophe : comme chic, mais bouteilles de vin et de champagne séparées (Léo 4/12) */
+    apostrophe: [
+      {id:"aperitifs", emoji:"🫒", label:"Apéritifs"},
+      {id:"eaux", emoji:"💧", label:"Eaux"},
+      {id:"pintes", emoji:"🍻", label:"Doubles / pintes"},
+      {id:"desserts", emoji:"🍰", label:"Desserts"},
+      {id:"champagne", emoji:"🥂", label:"Coupes de champagne"},
+      {id:"digestifs", emoji:"🥃", label:"Digestifs"},
+      {id:"vins", emoji:"🍷", label:"Bouteilles de vin"},
+      {id:"bouteilles_champagne", emoji:"🍾", label:"Bouteilles de champagne"},
+      {id:"pdj", emoji:"🥘", label:"Plat du jour", type:"pdj"},
+      {id:"phare", emoji:"⭐", label:"Produit phare du resto", type:"texte"}
     ],
     /* PROPOSITION à valider par Léo (liste du Café Ribe) */
     touristique: [
