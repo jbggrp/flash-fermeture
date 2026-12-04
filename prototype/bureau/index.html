@@ -329,7 +329,8 @@ function ecranTodo(){
 /* ---------- Contrôle hygiène cuisine (grille de fin de mois) : Marius, Hélio, Adeline + siège ---------- */
 const HYG = {
   personnes: ["Marius BRICE", "Hélio SANTOS", "Adeline BAUDON"],
-  restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","L'Apostrophe","Le Grand Bleu","Chez Lulu"],
+  /* restaurants parisiens seulement (Léo 4/12) : sans L'Apostrophe, Le Grand Bleu, Chez Lulu — liste à confirmer */
+  restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes"],
   criteres: ["Propreté générale de la cuisine", "État des plans de travail (propres, intacts)", "Hygiène du matériel (ustensiles, machines)", "Stockage des aliments (sec, froid, congel.)",
     "Gestion des DLC/DLUO (produits périmés)", "Température des chambres froides", "Tenue et hygiène du personnel", "Lavage et désinfection des mains"],
   notes: ["Très satisfaisant", "Satisfaisant", "Passable", "Non conforme"],
@@ -344,7 +345,7 @@ function ecranHygiene(){
   enTete("🧼 Inventaire hygiène", session.depuisSiege ? "Groupe JBG" : session.nom, "Grille de fin de mois · " + libelleMois(moisParDefaut()), "← Bureau");
   const m = moisParDefaut(), faites = grilles().filter(g => g.mois === m), faits = new Set(faites.map(g => g.restaurant));
   app.innerHTML = `<section class="card"><h2>📋 ${esc(libelleMois(m))} <span class="etat ${faits.size === HYG.restaurants.length ? "ok" : "en"}">${faits.size} / ${HYG.restaurants.length}</span></h2>
-      <p class="intro">Chaque fin de mois, une grille par restaurant. Choisis le restaurant à contrôler.</p>
+      <p class="intro">Chaque fin de mois, une grille par restaurant parisien. Choisis le restaurant à contrôler.</p>
       <div class="tuiles">${HYG.restaurants.map(r => `<button type="button" class="tuile" data-r="${esc(r)}"><span><b>${esc(r)}</b></span><span class="etat ${faits.has(r) ? "ok" : ""}">${faits.has(r) ? "✓ Fait" : "À faire"}</span></button>`).join("")}</div></section>
     <p class="intro" style="text-align:center">📱 Prototype : les grilles sont gardées sur ce téléphone, le PDF se partage ou se télécharge.</p>`;
   app.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => {
