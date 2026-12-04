@@ -399,24 +399,21 @@ const CONFIG = {
         {id:"trav_cours", label:"En cours", type:"zone", max:300, placeholder:"Écris « Rien » s'il n'y a rien"},
         {id:"trav_prevoir", label:"À prévoir", type:"zone", max:300, placeholder:"Écris « Rien » s'il n'y a rien"}
       ]},
-      /* au moins l'action 1 ; pour les suivantes, « qui » et « pour quand » apparaissent (et sont obligatoires) dès que « quoi » est rempli */
+      /* seule l'action 1 est obligatoire (quoi, qui, pour quand) ; pour les suivantes, « qui » et « pour quand » apparaissent dès que « quoi » est rempli, en facultatif (décision Léo 4/12 : un facultatif ne bloque jamais) */
       {titre:"5. Plan d'action", champs:[
         ...[1,2,3,4,5].flatMap(n => {
           const ecrite = v => n === 1 || String(v[`pa${n}_quoi`] ?? "").trim() !== "";
           return [
             {id:`pa${n}_quoi`, label:`Action ${n} : quoi ?`, type:"texte", optionnel: n > 1},
-            {id:`pa${n}_qui`, label:"Qui ?", type:"texte", demi:true, si: ecrite},
-            {id:`pa${n}_quand`, label:"Pour quand ?", type:"jour", demi:true, si: ecrite}];
+            {id:`pa${n}_qui`, label:"Qui ?", type:"texte", demi:true, si: ecrite, optionnel: n > 1},
+            {id:`pa${n}_quand`, label:"Pour quand ?", type:"jour", demi:true, si: ecrite, optionnel: n > 1}];
         })
       ]},
       {titre:"6. À venir & idées", champs:[
-        /* au moins une date à venir et une idée ; les lignes 2 et 3 sont facultatives (date et quoi vont ensemble) */
-        ...[1,2,3].flatMap(n => {
-          const rien = v => !String(v[`av${n}_date`] ?? "").trim() && !String(v[`av${n}_quoi`] ?? "").trim();
-          return [
-            {id:`av${n}_date`, label:`À venir ${n} : date`, type:"jour", demi:true, optionnel: n > 1 ? v => rien(v) : false},
-            {id:`av${n}_quoi`, label:"Quoi ?", type:"texte", demi:true, optionnel: n > 1 ? v => rien(v) : false, placeholder: n === 1 ? "Événement, groupe, contrôle…" : ""}];
-        }),
+        /* au moins une date à venir et une idée ; les lignes 2 et 3 sont entièrement facultatives (même à moitié remplies, elles ne bloquent pas) */
+        ...[1,2,3].flatMap(n => [
+            {id:`av${n}_date`, label:`À venir ${n} : date`, type:"jour", demi:true, optionnel: n > 1},
+            {id:`av${n}_quoi`, label:"Quoi ?", type:"texte", demi:true, optionnel: n > 1, placeholder: n === 1 ? "Événement, groupe, contrôle…" : ""}]),
         ...[1,2,3].map(n => ({id:`idee${n}`, label:`Idée, question ou suggestion ${n}`, type:"texte", optionnel: n > 1}))
       ]}
     ]
