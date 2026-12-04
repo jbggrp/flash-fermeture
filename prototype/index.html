@@ -409,7 +409,11 @@ const CONFIG = {
             {id:`pa${n}_quoi`, label:`Action ${n} : quoi ?`, type:"texte", optionnel: n > 1},
             {id:`pa${n}_qui`, label:"Qui ?", type:"texte", demi:true, si: ecrite, optionnel: n > 1},
             {id:`pa${n}_quand`, label:"Pour quand ?", type:"jour", demi:true, si: ecrite, optionnel: n > 1}];
-        })
+        }),
+        /* analyse obligatoire (demande Léo 4/12) : obliger l'équipe à expliquer ses chiffres et à chercher des idées */
+        {id:"analyse", label:"Analyse CA / MS de la semaine", type:"zone", max:600,
+          placeholder:"Pourquoi le CA ou la MS est positif ou négatif ? Quelles actions pour améliorer le CA ou la MS ?",
+          aide:"Obligatoire : explique les chiffres (météo, groupes, planning, ventes…) et donne au moins une idée pour faire mieux."}
       ]},
       {titre:"6. À venir & idées", champs:[
         /* au moins une date à venir et une idée ; les lignes 2 et 3 sont entièrement facultatives (même à moitié remplies, elles ne bloquent pas) */
@@ -1456,6 +1460,12 @@ function dessinerHebdo(v, quand){
     if (aide){ doc.setFont("helvetica", "italic"); doc.setFontSize(7.5); doc.setTextColor(...GRIS); doc.text(aide, M + 7 + larg, y); }
     y += 4;
   };
+  // lignes à imprimer : celles qui sont remplies, et au moins « min » (pour que la fiche tienne sur 1 page)
+  const lignes = (ns, cles, min) => {
+    const pleines = ns.filter(n => [].concat(cles(n)).some(k => String(v[k] ?? "").trim()));
+    let vides = Math.max(0, min - pleines.length);
+    return ns.filter(n => pleines.includes(n) || vides-- > 0);
+  };
   const tableau = opts => {
     doc.autoTable(Object.assign({startY: y, margin: {left: M, right: M}, theme: "grid",
       styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, valign: "middle"},
@@ -1529,23 +1539,27 @@ function dessinerHebdo(v, quand){
   // 5. Plan d'action
   titre(5, "PLAN D'ACTION — le récap à envoyer", "Une ligne = une action, un responsable, une date.");
   tableau({head: [["Quoi ?", "Qui ?", "Pour quand ?", "Fait ?"]],
-    body: [1,2,3,4,5].map(n => [t(v[`pa${n}_quoi`]), t(v[`pa${n}_qui`]), dateC(v[`pa${n}_quand`]), {content: "", cases: {opts: [""], sel: ""}}]),
-    columnStyles: {0: {cellWidth: 98}, 1: {cellWidth: 36}, 2: {cellWidth: 30}, 3: {cellWidth: 22}},
+    body: lignes([1,2,3,4,5], n => `pa${n}_quoi`, 2).map(n => [t(v[`pa${n}_quoi`]), t(v[`pa${n}_qui`]), dateC(v[`pa${n}_quand`]), {content: "", cases: {opts: [""], sel: ""}}]),
+    columnStyles: {0: {cellWidth: 94}, 1: {cellWidth: 36}, 2: {cellWidth: 30}, 3: {cellWidth: 22}},
     styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: 6.5, valign: "middle"},
     didDrawCell: d => { if (d.section === "body" && d.cell.raw && d.cell.raw.cases){ doc.setDrawColor(...ENCRE); doc.setLineWidth(0.25); doc.rect(d.cell.x + d.cell.width/2 - 1.5, d.cell.y + d.cell.height/2 - 1.5, 3, 3); } }});
-  // 6. À venir & idées (deux tableaux côte à côte)
+  y -= 3;
+  tableau({head: [["Analyse CA / MS : pourquoi positif ou négatif ? Actions pour améliorer le CA ou la MS"]], body: [[t(v.analyse)]],
+    bodyStyles: {minCellHeight: 12, valign: "top"}});
+  // 6. À venir & idées (deux tableaux côte à côte) ; le titre ne reste pas seul en bas de page
+  place(32);
   titre(6, "À VENIR & IDÉES", "Dates importantes, événements, groupes, contrôles… / questions et suggestions de l'équipe");
   place(30);
   const y5 = y, demi = (L - 6) / 2;
   doc.autoTable({startY: y5, margin: {left: M, right: M + demi + 6}, theme: "grid", tableWidth: demi,
     styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: 6.5},
     headStyles: {fillColor: C, textColor: 255, fontStyle: "bold", fontSize: 8}, columnStyles: {0: {cellWidth: 16}},
-    head: [["Date", "Quoi ?"]], body: [1,2,3].map(n => [dateC(v[`av${n}_date`]), t(v[`av${n}_quoi`])])});
+    head: [["Date", "Quoi ?"]], body: lignes([1,2,3], n => [`av${n}_date`, `av${n}_quoi`], 2).map(n => [dateC(v[`av${n}_date`]), t(v[`av${n}_quoi`])])});
   const fin1 = doc.lastAutoTable.finalY;
   doc.autoTable({startY: y5, margin: {left: M + demi + 6, right: M}, theme: "grid", tableWidth: demi,
     styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: 6.5},
     headStyles: {fillColor: C, textColor: 255, fontStyle: "bold", fontSize: 8},
-    head: [["Idées, questions, suggestions"]], body: [1,2,3].map(n => ["– " + t(v[`idee${n}`])])});
+    head: [["Idées, questions, suggestions"]], body: lignes([1,2,3], n => `idee${n}`, 2).map(n => ["– " + t(v[`idee${n}`])])});
   y = Math.max(fin1, doc.lastAutoTable.finalY) + 6;
 
   y -= 1; place(3);
