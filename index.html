@@ -999,6 +999,21 @@ function verifierJour(){
   if (!session) return;
   if (type){ majDate(); rendu(); } else if (ecran === "recaps") ecranRecaps(); else accueil();
 }
+/* Code toujours valable ? (code changé par le siège → on redemande le code) */
+let dernierControleCode = 0;
+async function controlerCode(force){
+  if (!session || !CONFIG.urlScript) return true;
+  if (!force && Date.now() - dernierControleCode < 2*60e3) return true;
+  dernierControleCode = Date.now();
+  try {
+    const r = await fetch(CONFIG.urlScript + "?connexion=" + encodeURIComponent(session.c)).then(x => x.json());
+    if (r && ((r.ok === false && r.erreur === "code") || (r.ok && r.restaurant !== session.resto))){ deconnecter(); return false; }
+  } catch(e) {}
+  return true;   // pas de réseau : on ne bloque pas
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) controlerCode(); });
+addEventListener("focus", () => controlerCode());
+setInterval(() => { if (!document.hidden) controlerCode(); }, 5*60e3);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierJour(); });
 addEventListener("pageshow", verifierJour);
 addEventListener("focus", verifierJour);
@@ -1272,8 +1287,11 @@ $("#envoyer-photo").addEventListener("click", async () => {
 /* ---------- Enregistrement dans l'historique (Google Sheet) ---------- */
 let envoiEnCours = null;
 function enregistrer(msg){
+  if (!CONFIG.urlScript){ $("#statut").hidden = true; return; }
+  controlerCode(true).then(ok => { if (ok) enregistrerSuite(msg); });   // code refusé : déconnexion, rien n'est enregistré
+}
+function enregistrerSuite(msg){
   const st = $("#statut");
-  if (!CONFIG.urlScript){ st.hidden = true; return; }
   if (CONFIG.prototype){ st.hidden = false; st.className = "statut"; st.textContent = "🧪 Prototype : ce récap n'est pas enregistré dans l'historique."; return; }
   const c = calculs();
   if (!envoiEnCours || envoiEnCours.message !== msg){
