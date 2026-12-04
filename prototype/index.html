@@ -210,7 +210,7 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
     <section class="card"><h2>Sur la période</h2><div class="kpis" id="h-kpis"></div><p class="aide" id="h-kpis-note"></p></section>
     <section class="card"><h2>Envois manquants</h2><div class="manque h-manque-max" id="h-manque"></div></section>
     </div>
-    <section class="card" id="h-tab-carte"><h2>CA et masse salariale par restaurant</h2><div class="tab-wrap" id="h-tab"></div><p class="aide" id="h-tab-note"></p></section>
+    <section class="card" id="h-tab-carte"><h2>CA et MS par restaurant</h2><div class="tab-wrap" id="h-tab"></div><p class="aide" id="h-tab-note"></p></section>
     <div id="h-liste"></div>
     <div class="stack">
       <button class="btn sec" id="h-maj" type="button">Actualiser</button>
@@ -420,8 +420,8 @@ const CONFIG = {
     start: {titre:"Let's start", emoji:"🚀", resume:"À l'ouverture : 2 photos", message: msgStart, photosAvant:true, sections:[
       {titre:"🎯 Objectifs du jour", champs:[
         {id:"objectif", label:"Objectif CA TTC du jour", type:"nombre", unite:"€"},
-        {id:"obj_ms", label:"Objectif masse salariale cible du mois", type:"nombre", unite:"%", max:100, demi:true},
-        {id:"obj_ms_jour", label:"Objectif masse salariale du jour", type:"nombre", unite:"%", max:100, demi:true, aide:"C'est toi qui le fixes"}
+        {id:"obj_ms", label:"Objectif MS cible du mois", type:"nombre", unite:"%", max:100, demi:true},
+        {id:"obj_ms_jour", label:"Objectif MS du jour", type:"nombre", unite:"%", max:100, demi:true, aide:"C'est toi qui le fixes"}
       ]},
       {titre:"📸 Photos", champs:[
         {id:"ph_match", label:"Feuille de match", type:"photo"},
@@ -461,7 +461,7 @@ const CONFIG = {
           si: v => ["objectif","ca_midi","ca_soir"].every(k => String(v[k] ?? "").trim() !== "") && (+v.ca_midi || 0) + (+v.ca_soir || 0) < +v.objectif},
         {id:"ca_cumul", label:"CA cumulé du mois TTC", type:"nombre", unite:"€", demi:true, aide:"Du 1er à aujourd'hui inclus (Cashpad)"},
         {id:"obj_cumul", label:"Objectif cumulé du mois TTC", type:"nombre", unite:"€", demi:true},
-        {id:"ms", label:"Masse salariale", type:"nombre", unite:"%", max:100, demi:true},
+        {id:"ms", label:"MS", type:"nombre", unite:"%", max:100, demi:true},
         {id:"obj_ms", label:"Objectif MS", type:"nombre", unite:"%", max:100, demi:true},
         {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
         {id:"cv_soir", label:"Couverts soir", type:"nombre", demi:true},
@@ -556,8 +556,8 @@ function entete(v, emoji, titre){
 function msgStart(v){
   return [...entete(v, "🚀", "Let's start"), L,
     `🎯 Objectif CA TTC du jour : ${eur(v.objectif)}`,
-    `🧳 Objectif masse salariale cible du mois : ${pct(v.obj_ms)}`,
-    `📌 Objectif masse salariale du jour (manager) : ${pct(v.obj_ms_jour)}`,
+    `🧳 Objectif MS cible du mois : ${pct(v.obj_ms)}`,
+    `📌 Objectif MS du jour (manager) : ${pct(v.obj_ms_jour)}`,
     `📸 En photo : feuille de match, présentation extérieure`].join("\n");
 }
 function msgMidi(v){
@@ -588,7 +588,7 @@ function msgFermeture(v, c){
     `🎯 Objectif CA TTC : ${eur(v.objectif)} → ${c.ecart >= 0 ? "✅" : "❌"} (écart ${signe(c.ecart)} €)`,
     ...(c.ecart < 0 ? [`❓ Pourquoi : ${v.obj_pourquoi}`] : []),
     `📊 CA cumulé du mois TTC : ${eur(v.ca_cumul)} / objectif ${eur(v.obj_cumul)} → ${c.ecartCumul >= 0 ? "✅" : "❌"} (écart ${signe(c.ecartCumul)} €)`,
-    `➗Masse Salariale : ${pct(v.ms)}`,
+    `➗ MS : ${pct(v.ms)}`,
     `🧳 Objectif MS : ${pct(v.obj_ms)}`,
     ``,
     `👥 Couverts : ${c.cv} (midi ${v.cv_midi} / soir ${v.cv_soir})`,
@@ -1505,7 +1505,7 @@ function chiffres(f){
   const champ = (k, re) => String(f[k] ?? "").trim() !== "" && !isNaN(+f[k]) ? +f[k] : lu(re);
   return {ca: +f.ca_total || lu(/CA total TTC : ([\d\s  .,]+)/) || 0,
     obj: champ("objectif", /Objectif CA TTC : ([\d\s  .,]+)/),
-    ms: champ("ms", /Masse Salariale : ([\d.,]+)/i),
+    ms: champ("ms", /(?:Masse Salariale|➗ ?MS) : ([\d.,]+)/i),
     objMs: champ("obj_ms", /Objectif MS : ([\d.,]+)/)};
 }
 function ecartPt(d){ const r = Math.round(d*10)/10; return (r > 0 ? "+" : r < 0 ? "−" : "") + num(Math.abs(r)); }
