@@ -305,6 +305,8 @@ const CONFIG = {
      applis = formulaires (hebdo, groupe, achat, caisse) ; pages = pages d'info (etapes, annuaire, technique).
      Les tuiles siège « Fiches hebdo » / « Fiches bureau » et le code Bureau n'existent que si urlGroupes est rempli. */
   accueil: {applis: ["hebdo", "groupe", "achat"], pages: []},
+  /* Restaurants limités à certains envois (et sans aucune autre tuile). Ex. L'Apostrophe : seulement le Flash du soir (Léo 4/12). */
+  envoisLimites: {"L'Apostrophe": ["fermeture"]},
   /* Codes d'accès : vérifiés par le script Google (onglet du script « CODES_RESTO »), plus rien ici. */
   restaurants: [
     /* logo : image blanche détourée (dossier logos/), affichée à la place du nom en haut de l'accueil seulement ; sans logo = nom écrit */
@@ -804,6 +806,8 @@ const estAppli = (t = type) => APPLIS.includes(t);
 const envoi = () => CONFIG.envois[type] || (estAppli() ? CONFIG[type] : null);
 let ecran = "accueil";   // sans formulaire ouvert : "accueil" (2 tuiles) ou "recaps" (choix du récap)
 const demandeOuverte = (t, r) => CONFIG[t].restaurants.includes(r);
+const limite = r => (CONFIG.envoisLimites || {})[r];   // envois autorisés pour ce restaurant, ou rien = tous
+const envoisVisibles = () => { const l = verrouille() && limite(session.resto); return Object.entries(CONFIG.envois).filter(([k]) => !l || l.includes(k)); };
 
 function dateParDefaut(){
   // heure de Paris, quel que soit le réglage du téléphone ; avant 6h du matin = service de la veille
@@ -863,6 +867,7 @@ function deconnecter(){ session = null; objectifs = null; try { localStorage.rem
 
 /* ---------- Écran 2 : accueil, 2 grandes tuiles ---------- */
 function tuilesAccueil(resto){
+  if (resto && limite(resto)) return {tuiles: [], pages: [], siege: false};   // restaurant limité : seulement le Flash
   return {tuiles: CONFIG.accueil.applis.filter(t => !verrouille() || demandeOuverte(t, resto)),
     pages: CONFIG.accueil.pages.filter(k => CONFIG.pages[k]), siege: !verrouille() && !!CONFIG.urlGroupes};
 }
@@ -973,7 +978,7 @@ function ecranRecaps(seul){
   if (seul) enTete("⚡ Flash", resto || "Groupe JBG", dateLongue(dateParDefaut()), false, true);   // accueil réduit à « Flash »
   else enTete("⚡ Flash", resto || "Groupe JBG", dateLongue(dateParDefaut()), "← Accueil");
   app.innerHTML = `<section class="card"><h2>Que veux-tu envoyer ?</h2><div class="envois">
-    ${Object.entries(CONFIG.envois).map(([k,e]) => `<button type="button" class="envoi" data-envoi="${k}">
+    ${envoisVisibles().map(([k,e]) => `<button type="button" class="envoi" data-envoi="${k}">
       <span class="e">${e.emoji}</span><span><b>${esc(e.titre)}</b><small>${esc(e.resume)}</small></span></button>`).join("")}
     </div></section>${seul ? `<div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>` : ""}`;
   app.querySelectorAll("[data-envoi]").forEach(b => b.addEventListener("click", () => ouvrir(b.dataset.envoi)));
