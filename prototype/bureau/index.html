@@ -294,9 +294,11 @@ function accueil(){
   app.innerHTML = `<div class="apps">
       <button type="button" class="appli" id="t-todo"><span class="ic">✅</span><b>To-do</b><small>${reste ? reste + " à faire" : "Rien en attente"}</small></button>
       <button type="button" class="appli" id="t-evals"><span class="ic">📝</span><b>Évaluations mensuelles</b></button>
+      ${voitHygiene() ? `<button type="button" class="appli" id="t-hyg"><span class="ic">🧼</span><b>Inventaire</b><small>Grille hygiène · fin de mois</small></button>` : ""}
     </div>${session.depuisSiege ? "" : `<button type="button" class="lien" id="deco">Se déconnecter</button>`}`;
   $("#t-todo").addEventListener("click", ecranTodo);
   $("#t-evals").addEventListener("click", () => evaluations());
+  if ($("#t-hyg")) $("#t-hyg").addEventListener("click", ecranHygiene);
   if ($("#deco")) $("#deco").addEventListener("click", deconnecter);
   scrollTo(0, 0);
 }
@@ -322,6 +324,100 @@ function ecranTodo(){
   app.querySelectorAll("[data-sup]").forEach(b => b.addEventListener("click", () => { sauverTodos(todos().filter(y => y.id !== b.dataset.sup)); ecranTodo(); }));
   if ($("#todo-vider")) $("#todo-vider").addEventListener("click", () => { sauverTodos(todos().filter(y => !y.fait)); ecranTodo(); });
   scrollTo(0, 0);
+}
+
+/* ---------- Contrôle hygiène cuisine (grille de fin de mois) : Marius, Hélio, Adeline + siège ---------- */
+const HYG = {
+  personnes: ["Marius BRICE", "Hélio SANTOS", "Adeline BAUDON"],
+  restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","L'Apostrophe","Le Grand Bleu","Chez Lulu"],
+  criteres: ["Propreté générale de la cuisine", "État des plans de travail (propres, intacts)", "Hygiène du matériel (ustensiles, machines)", "Stockage des aliments (sec, froid, congel.)",
+    "Gestion des DLC/DLUO (produits périmés)", "Température des chambres froides", "Tenue et hygiène du personnel", "Lavage et désinfection des mains"],
+  notes: ["Très satisfaisant", "Satisfaisant", "Passable", "Non conforme"],
+  couleurs: [[205,231,214], [204,225,238], [246,228,150], [244,196,185]]
+};
+const voitHygiene = () => !!session && (!!session.depuisSiege || !!session.siege || HYG.personnes.includes(session.nom));
+const cleHyg = () => "flash-jbg-proto-hygiene";
+function grilles(){ try { return JSON.parse(localStorage.getItem(cleHyg())) || []; } catch(e) { return []; } }
+let grille = null;
+function ecranHygiene(){
+  ecran = "hygiene"; barre(false); afficherStatut("");
+  enTete("🧼 Inventaire hygiène", session.depuisSiege ? "Groupe JBG" : session.nom, "Grille de fin de mois · " + libelleMois(moisParDefaut()), "← Bureau");
+  const m = moisParDefaut(), faites = grilles().filter(g => g.mois === m), faits = new Set(faites.map(g => g.restaurant));
+  app.innerHTML = `<section class="card"><h2>📋 ${esc(libelleMois(m))} <span class="etat ${faits.size === HYG.restaurants.length ? "ok" : "en"}">${faits.size} / ${HYG.restaurants.length}</span></h2>
+      <p class="intro">Chaque fin de mois, une grille par restaurant. Choisis le restaurant à contrôler.</p>
+      <div class="tuiles">${HYG.restaurants.map(r => `<button type="button" class="tuile" data-r="${esc(r)}"><span><b>${esc(r)}</b></span><span class="etat ${faits.has(r) ? "ok" : ""}">${faits.has(r) ? "✓ Fait" : "À faire"}</span></button>`).join("")}</div></section>
+    <p class="intro" style="text-align:center">📱 Prototype : les grilles sont gardées sur ce téléphone, le PDF se partage ou se télécharge.</p>`;
+  app.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => {
+    const ex = grilles().find(g => g.mois === m && g.restaurant === b.dataset.r);
+    grille = ex ? JSON.parse(JSON.stringify(ex)) : {mois: m, restaurant: b.dataset.r, date: iso(new Date()), zone: "Cuisine", par: session.depuisSiege ? "Siège" : session.nom, notes: {}, com: {}, general: ""};
+    ecranGrille(); }));
+  scrollTo(0, 0);
+}
+const grilleComplete = () => !!grille.date && HYG.criteres.every((_, i) => grille.notes[i]);
+function ecranGrille(){
+  ecran = "grille"; barre(false);
+  enTete("🧼 Contrôle hygiène", grille.restaurant, "Grille de contrôle d'hygiène – Cuisine", "← Restaurants");
+  app.innerHTML = `<section class="card"><h2>📍 Contrôle</h2>
+      <div class="f"><label class="l" for="g-date">Date <span class="req">*</span></label><input type="date" id="g-date" value="${esc(grille.date)}"></div>
+      <div class="f"><label class="l" for="g-zone">Établissement / zone</label><input type="text" id="g-zone" value="${esc(grille.zone)}" placeholder="Cuisine, plonge, réserve…"></div></section>
+    <section class="card"><h2>✅ Critères d'évaluation <span class="etat" id="g-cpt"></span></h2>
+      ${HYG.criteres.map((c, i) => `<div class="f obj"><label class="l">${i + 1}. ${esc(c)} <span class="req">*</span></label>
+        <div class="seg app4" data-i="${i}">${HYG.notes.map((n, k) => `<button type="button" data-n="${esc(n)}" class="${grille.notes[i] === n ? "on v" + (k < 2 ? 1 : k < 3 ? 2 : 3) : ""}">${esc(n)}</button>`).join("")}</div>
+        <input type="text" data-c="${i}" placeholder="Commentaire (facultatif)" value="${esc(grille.com[i] || "")}"></div>`).join("")}</section>
+    <section class="card"><h2>📝 Remarques générales</h2><textarea id="g-gen" placeholder="Points à corriger, à revoir le mois prochain… (facultatif)">${esc(grille.general)}</textarea></section>
+    <section class="card"><button type="button" class="btn" id="g-pdf">Enregistrer et créer le PDF</button><p class="intro" id="g-reste" style="margin:8px 0 0;text-align:center"></p>
+      <div class="pdf-actions" id="g-actions" hidden style="display:grid;gap:8px;margin-top:10px"><button type="button" class="btn vert" id="g-partager">📤 Partager le PDF</button><button type="button" class="btn sec" id="g-telecharger">⬇️ Télécharger le PDF</button></div></section>`;
+  const maj = () => { const n = HYG.criteres.filter((_, i) => grille.notes[i]).length; $("#g-cpt").textContent = `${n} / ${HYG.criteres.length}`; $("#g-cpt").className = "etat " + (n === HYG.criteres.length ? "ok" : "en");
+    $("#g-pdf").disabled = !grilleComplete(); $("#g-reste").textContent = grilleComplete() ? "" : `Encore ${HYG.criteres.length - n + (grille.date ? 0 : 1)} élément(s) à remplir`; };
+  $("#g-date").addEventListener("input", e => { grille.date = e.target.value; maj(); });
+  $("#g-zone").addEventListener("input", e => { grille.zone = e.target.value; });
+  $("#g-gen").addEventListener("input", e => { grille.general = e.target.value; });
+  app.querySelectorAll("[data-c]").forEach(el => el.addEventListener("input", () => { grille.com[el.dataset.c] = el.value; }));
+  app.querySelectorAll(".seg[data-i] button").forEach(b => b.addEventListener("click", () => {
+    const i = b.parentNode.dataset.i, k = HYG.notes.indexOf(b.dataset.n); grille.notes[i] = b.dataset.n;
+    b.parentNode.querySelectorAll("button").forEach(x => x.className = ""); b.className = "on v" + (k < 2 ? 1 : k < 3 ? 2 : 3); maj(); }));
+  $("#g-pdf").addEventListener("click", () => {
+    if (!grilleComplete()) return;
+    grille.fait = new Date().toISOString();
+    const l = grilles().filter(g => !(g.mois === grille.mois && g.restaurant === grille.restaurant)); l.unshift(grille);
+    try { localStorage.setItem(cleHyg(), JSON.stringify(l)); } catch(e) {}
+    $("#g-actions").hidden = false; $("#g-reste").textContent = "✅ Grille enregistrée. Partage ou télécharge le PDF.";
+  });
+  $("#g-partager").addEventListener("click", async () => { const f = pdfGrille();
+    try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: f.name}); return; } } catch(e) { if (e.name === "AbortError") return; }
+    telecharger(f); });
+  $("#g-telecharger").addEventListener("click", () => telecharger(pdfGrille()));
+  maj(); scrollTo(0, 0);
+}
+function pdfGrille(){
+  const { jsPDF } = window.jspdf, doc = new jsPDF({unit: "mm", format: "a4"}), W = 210, M = 15, L = W - 2*M;
+  const net = s => String(s ?? "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/ | /g, " ");
+  doc.setFillColor(31,111,67); doc.roundedRect(M, 14, L, 18, 3, 3, "F");
+  doc.setTextColor(255); doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.text(net("Grille de contrôle d'hygiène – Cuisine de restaurant"), M + 6, 25.5);
+  doc.setTextColor(23); doc.setFontSize(10);
+  const info = (lab, val, x) => { doc.setFont("helvetica","normal"); doc.setTextColor(110); doc.text(lab, x, 42); doc.setFont("helvetica","bold"); doc.setTextColor(23); doc.text(net(val), x, 47.5); };
+  info("Restaurant", grille.restaurant, M); info("Zone", grille.zone || "—", M + 62); info("Date", new Date(grille.date + "T12:00").toLocaleDateString("fr-FR"), M + 112); info("Contrôlé par", grille.par, M + 145);
+  let y = 56; const c0 = 62, cw = (L - c0) / 4;
+  doc.setFillColor(31,111,67); doc.rect(M, y, c0, 12, "F"); doc.setTextColor(255); doc.setFontSize(9.5); doc.text(net("Critères d'évaluation"), M + 3, y + 7.3);
+  HYG.notes.forEach((n, k) => { doc.setFillColor(...HYG.couleurs[k]); doc.rect(M + c0 + k*cw, y, cw, 12, "F"); doc.setTextColor(23); doc.setFontSize(8.5);
+    doc.text(doc.splitTextToSize(net(n), cw - 4), M + c0 + k*cw + cw/2, y + (n.length > 14 ? 5 : 7.3), {align: "center"}); });
+  y += 12;
+  HYG.criteres.forEach((c, i) => {
+    const com = (grille.com[i] || "").trim(), lc = com ? doc.splitTextToSize(net("› " + com), c0 - 5) : [], lt = doc.splitTextToSize(net(c), c0 - 5);
+    const h = Math.max(11, 4 + lt.length * 4.2 + lc.length * 3.6);
+    doc.setDrawColor(31,111,67); doc.setLineWidth(0.3); doc.rect(M, y, L, h);
+    for (let k = 0; k <= 4; k++) doc.line(M + c0 + k*cw, y, M + c0 + k*cw, y + h);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9.5); doc.setTextColor(23); doc.text(lt, M + 3, y + 5);
+    if (lc.length){ doc.setFontSize(8); doc.setTextColor(150,60,40); doc.text(lc, M + 3, y + 5 + lt.length * 4.2); }
+    HYG.notes.forEach((n, k) => { const x = M + c0 + k*cw + cw/2 - 2.2, yy = y + h/2 - 2.2; doc.setDrawColor(60); doc.setLineWidth(0.35); doc.rect(x, yy, 4.4, 4.4);
+      if (grille.notes[i] === n){ doc.setLineWidth(0.8); doc.line(x + 0.7, yy + 0.7, x + 3.7, yy + 3.7); doc.line(x + 3.7, yy + 0.7, x + 0.7, yy + 3.7); } });
+    y += h;
+  });
+  y += 8; doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.setTextColor(23); doc.text(net("Remarques générales"), M, y); y += 5;
+  doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(60); doc.text(doc.splitTextToSize(net(grille.general || "—"), L), M, y);
+  doc.setFontSize(8); doc.setTextColor(130); doc.text(net(`JBG GROUPE — Contrôle hygiène ${libelleMois(grille.mois)} — document interne`), W/2, 290, {align: "center"});
+  const nom = (`Controle hygiene ${grille.restaurant} ${grille.date}`).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 _-]/g, "").trim().replace(/\s+/g, "_") + ".pdf";
+  return new File([doc.output("blob")], nom, {type: "application/pdf"});
 }
 
 /* ---------- Évaluations mensuelles ---------- */
@@ -599,7 +695,7 @@ $("#valider").addEventListener("click", async () => {
     b.disabled = false; afficherStatut(""); rendu(); scrollTo(0, 0);
   } catch(e) { afficherStatut("⚠️ Pas enregistré (" + (e.message || "connexion") + "). Réessaie.", "ko"); b.disabled = false; }
 });
-$("#retour").addEventListener("click", () => ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : ecran === "evals" || ecran === "todo" ? accueil() : evaluations());
+$("#retour").addEventListener("click", () => ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : ecran === "grille" ? ecranHygiene() : ecran === "evals" || ecran === "todo" || ecran === "hygiene" ? accueil() : evaluations());
 
 /* ---------- PDF : envoi WhatsApp / téléchargement ---------- */
 function nomFichier(){ return ("Fiche " + cible.nom + " " + libelleMois(mois)).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 _-]/g, "").trim().replace(/\s+/g, "_") + ".pdf"; }
