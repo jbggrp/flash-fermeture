@@ -89,6 +89,22 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--c);backg
 .stack{display:grid;gap:8px}
 .lien{display:block;margin:10px auto 0;background:none;border:0;color:var(--mute);font-size:14px;text-decoration:underline;cursor:pointer;min-height:44px}
 body.sans-barre .bar{display:none}
+/* Accueil Bureau : grandes tuiles façon icônes d'appli */
+.apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.appli{aspect-ratio:1/1;border:0;border-radius:26px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;padding:14px;text-align:center;font:inherit;color:inherit}
+.appli:active{transform:scale(.97)}
+.appli .ic{width:46%;aspect-ratio:1/1;border-radius:24%;background:var(--c);display:grid;place-items:center;font-size:clamp(34px,11vw,58px);box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+.appli b{font-size:clamp(15px,4.4vw,19px);font-weight:800;line-height:1.2}
+.appli small{display:block;color:var(--mute);font-size:12.5px;font-weight:500;margin-top:-6px}
+/* To-do */
+.todo-ajout{display:flex;gap:8px}.todo-ajout input{flex:1}
+.todo-ajout button{flex:none;border:0;border-radius:12px;background:var(--c);color:#fff;font-weight:700;padding:0 16px;min-height:48px;cursor:pointer;font-size:15px}
+.todos{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.todos li{display:flex;align-items:center;gap:12px;background:var(--champ);border-radius:12px;padding:10px 12px;min-height:52px}
+.todos li input{width:22px;height:22px;flex:none;accent-color:var(--ok);cursor:pointer}
+.todos li span{flex:1;font-size:15px;word-break:break-word}.todos li small{display:block;color:var(--mute);font-size:12px}
+.todos li.fait span{text-decoration:line-through;color:var(--mute)}
+.todos li button{flex:none;border:0;background:none;font-size:18px;cursor:pointer;color:var(--mute);min-width:36px;min-height:36px}
 @media(max-width:420px){.seg.app4{display:grid;grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -267,12 +283,54 @@ function deconnecter(){ try { localStorage.removeItem(CLE_SESSION); } catch(e) {
 /* ---------- Accueil : mon dossier ---------- */
 const ETATS = {"": ["À remplir", ""], "brouillon": ["En cours", "en"], "envoyée": ["Prête pour le responsable", "en"], "finalisée": ["✓ PDF créé", "ok"]};
 const etatPour = (st, moi) => st === "envoyée" && !moi ? (session && session.siege ? ["Chez le responsable", "en"] : ["À compléter par toi", "en"]) : st === "envoyée" ? ["Envoyée ✓", "ok"] : (ETATS[st] || ETATS[""]);
-function accueil(sansAppel){
+/* ---------- Accueil Bureau : 2 tuiles (To-do, Évaluations mensuelles) ---------- */
+function accueil(){
   if (!session) return deconnecter();
   ecran = "accueil"; barre(false); cible = null; modif = false; afficherStatut("");
   if (session.depuisSiege) { document.querySelector('meta[name=theme-color]').content = "#212221"; document.documentElement.style.setProperty("--c", "#212221"); }
-  if (session.depuisSiege) enTete("🏢 Fiches bureau", "Groupe JBG", "Fiches mensuelles du bureau", "← Accueil");
-  else enTete("Flash JBG · Bureau", session.nom, "Mon dossier", false);
+  if (session.depuisSiege) enTete("🏢 Bureau", "Groupe JBG", "Espace bureau", "← Accueil");
+  else enTete("Flash JBG · Bureau", session.nom, "Mon espace", false);
+  const reste = todos().filter(x => !x.fait).length;
+  app.innerHTML = `<div class="apps">
+      <button type="button" class="appli" id="t-todo"><span class="ic">✅</span><b>To-do</b><small>${reste ? reste + " à faire" : "Rien en attente"}</small></button>
+      <button type="button" class="appli" id="t-evals"><span class="ic">📝</span><b>Évaluations mensuelles</b></button>
+    </div>${session.depuisSiege ? "" : `<button type="button" class="lien" id="deco">Se déconnecter</button>`}`;
+  $("#t-todo").addEventListener("click", ecranTodo);
+  $("#t-evals").addEventListener("click", () => evaluations());
+  if ($("#deco")) $("#deco").addEventListener("click", deconnecter);
+  scrollTo(0, 0);
+}
+
+/* ---------- To-do : liste personnelle (prototype : gardée sur cet appareil) ---------- */
+const cleTodo = () => "flash-jbg-proto-todo-" + (session ? session.nom : "");
+function todos(){ try { return JSON.parse(localStorage.getItem(cleTodo())) || []; } catch(e) { return []; } }
+function sauverTodos(l){ try { localStorage.setItem(cleTodo(), JSON.stringify(l)); } catch(e) {} }
+function ecranTodo(){
+  ecran = "todo"; barre(false);
+  enTete("✅ To-do", session.nom, "Ma liste de choses à faire", "← Bureau");
+  const l = todos(), a = l.filter(x => !x.fait), f = l.filter(x => x.fait);
+  const ligne = x => `<li class="${x.fait ? "fait" : ""}"><input type="checkbox" data-t="${esc(x.id)}" ${x.fait ? "checked" : ""} aria-label="Fait"><span>${esc(x.t)}${x.pour ? `<small>Pour le ${esc(dateFr(x.pour + "T12:00"))}</small>` : ""}</span><button type="button" data-sup="${esc(x.id)}" aria-label="Supprimer">🗑️</button></li>`;
+  app.innerHTML = `<section class="card"><h2>➕ Ajouter</h2>
+      <form class="todo-ajout" id="todo-form"><input type="text" id="todo-t" placeholder="Ex. Appeler le fournisseur de vin" maxlength="200" autocomplete="off"><button type="submit">Ajouter</button></form>
+      <div style="margin-top:8px"><label class="intro" for="todo-pour" style="display:block;margin:0 0 4px">Pour quand ? (facultatif)</label><input type="date" id="todo-pour"></div></section>
+    <section class="card"><h2>📋 À faire <span class="etat">${a.length}</span></h2>${a.length ? `<ul class="todos">${a.map(ligne).join("")}</ul>` : `<p class="intro" style="margin:0">Rien à faire pour l'instant 👍</p>`}</section>
+    ${f.length ? `<section class="card"><h2>✔️ Fait <span class="etat ok">${f.length}</span></h2><ul class="todos">${f.map(ligne).join("")}</ul><button type="button" class="lien" id="todo-vider">Effacer les tâches faites</button></section>` : ""}
+    <p class="intro" style="text-align:center">🧪 Prototype : la liste est gardée sur cet appareil.</p>`;
+  $("#todo-form").addEventListener("submit", e => { e.preventDefault(); const t = $("#todo-t").value.trim(); if (!t) return;
+    const l = todos(); l.unshift({id: Date.now().toString(36), t, pour: $("#todo-pour").value || "", fait: false}); sauverTodos(l); ecranTodo(); $("#todo-t").focus(); });
+  app.querySelectorAll("[data-t]").forEach(c => c.addEventListener("change", () => { const l = todos(), x = l.find(y => y.id === c.dataset.t); if (x) x.fait = c.checked; sauverTodos(l); ecranTodo(); }));
+  app.querySelectorAll("[data-sup]").forEach(b => b.addEventListener("click", () => { sauverTodos(todos().filter(y => y.id !== b.dataset.sup)); ecranTodo(); }));
+  if ($("#todo-vider")) $("#todo-vider").addEventListener("click", () => { sauverTodos(todos().filter(y => !y.fait)); ecranTodo(); });
+  scrollTo(0, 0);
+}
+
+/* ---------- Évaluations mensuelles ---------- */
+function evaluations(sansAppel){
+  if (!session) return deconnecter();
+  ecran = "evals"; barre(false); cible = null; modif = false; afficherStatut("");
+  if (session.depuisSiege) { document.querySelector('meta[name=theme-color]').content = "#212221"; document.documentElement.style.setProperty("--c", "#212221"); }
+  if (session.depuisSiege) enTete("📝 Évaluations mensuelles", "Groupe JBG", "Fiches mensuelles du bureau", "← Bureau");
+  else enTete("📝 Évaluations mensuelles", session.nom, "Mon dossier", "← Bureau");
   const equipe = session.equipe || [];
   let h = `<section class="card"><h2>Mois</h2><div class="mois">${listeMois().map(m => `<button type="button" data-m="${m}" class="${m===mois?"on":""}">${libelleMois(m)}</button>`).join("")}</div></section>`;
   if (session.fiche) h += `<section class="card"><h2>📝 Ma fiche mensuelle</h2><p class="intro">Remplis ta partie, puis envoie-la à ${esc(session.responsable || "ton responsable")}. Il complète la sienne et le PDF final est créé.</p>
@@ -282,12 +340,10 @@ function accueil(sansAppel){
   if (session.siege) h += `<section class="card"><h2>🗂️ Historique des fiches</h2><p class="intro">Choisis une personne pour voir toutes ses fiches.</p>
       <div class="tuiles"><button type="button" class="tuile" id="histo"><span><b>Historique par personne</b><small>${equipe.length} personne${equipe.length > 1 ? "s" : ""}</small></span><span class="etat">›</span></button></div></section>`;
   if (!session.fiche && !equipe.length) h += `<section class="card"><p class="intro" style="margin:0">${session.charge ? "Aucune fiche à remplir pour l'instant." : "Chargement…"}</p></section>`;
-  if (!session.depuisSiege) h += `<button type="button" class="lien" id="deco">Se déconnecter</button>`;
   app.innerHTML = h;
-  app.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { mois = b.dataset.m; accueil(); }));
+  app.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { mois = b.dataset.m; evaluations(); }));
   app.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
     const n = b.dataset.p; cible = n === session.nom ? {nom: n, fiche: session.fiche} : equipe.find(a => a.nom === n); ouvrirFiche(); }));
-  if ($("#deco")) $("#deco").addEventListener("click", deconnecter);
   if ($("#histo")) $("#histo").addEventListener("click", ecranHisto);
   scrollTo(0, 0);
   if (sansAppel === true) return;
@@ -295,11 +351,11 @@ function accueil(sansAppel){
   const vu = mois;
   appel("connexion", {mois}).then(r => {
     if (!r.ok){ if (r.erreur === "code") deconnecter(); return; }
-    if (ecran !== "accueil" || vu !== mois) return;
+    if (ecran !== "evals" || vu !== mois) return;
     const avant = JSON.stringify([session.fiche, session.equipe, session.charge]);
     ["nom", "fiche", "responsable", "siege", "equipe"].forEach(k => session[k] = r[k]); session.charge = true;
     try { localStorage.setItem(CLE_SESSION, JSON.stringify(session)); } catch(e) {}
-    if (JSON.stringify([session.fiche, session.equipe, session.charge]) !== avant) { accueil(true); return etatsAccueil(r.etats); }
+    if (JSON.stringify([session.fiche, session.equipe, session.charge]) !== avant) { evaluations(true); return etatsAccueil(r.etats); }
     etatsAccueil(r.etats);
   }).catch(() => app.querySelectorAll("[data-etat]").forEach(e => e.textContent = ""));
 }
@@ -310,7 +366,7 @@ function etatsAccueil(etats){
 /* ---------- Historique par personne (compte siège) ---------- */
 function ecranHisto(){
   ecran = "histo"; barre(false); cible = null;
-  enTete("Flash JBG · Bureau", "Historique", "Choisis une personne", (session.depuisSiege ? "← Fiches bureau" : "← Mon dossier"));
+  enTete("Flash JBG · Bureau", "Historique", "Choisis une personne", "← Évaluations");
   const liste = [...(session.equipe || [])].sort((a, b) => a.nom.localeCompare(b.nom));
   app.innerHTML = `<section class="card"><h2>👤 Personnes</h2><div class="tuiles">${liste.map(a => `<button type="button" class="tuile" data-hp="${esc(a.nom)}"><span><b>${esc(a.nom)}</b><small>${esc(nomFiche(a.fiche) + " · " + titreFiche(a.fiche))}</small></span><span class="etat">›</span></button>`).join("")}</div></section>`;
   app.querySelectorAll("[data-hp]").forEach(b => b.addEventListener("click", () => histoPersonne(liste.find(a => a.nom === b.dataset.hp))));
@@ -332,7 +388,7 @@ async function histoPersonne(a){
 /* ---------- Fiche ---------- */
 async function ouvrirFiche(){
   ecran = "fiche"; sig.apprenti = sig.tuteur = null; modif = false; afficherStatut("");
-  enTete(lecture() ? "Consultation" : resp() ? "Fiche de mon équipe" : "Mon dossier", cible.nom, `${titreFiche(cible.fiche)} · ${libelleMois(mois)}`, (session.depuisSiege ? "← Fiches bureau" : "← Mon dossier"));
+  enTete(lecture() ? "Consultation" : resp() ? "Fiche de mon équipe" : "Mon dossier", cible.nom, `${titreFiche(cible.fiche)} · ${libelleMois(mois)}`, "← Évaluations");
   barre(false); app.innerHTML = `<section class="card"><p class="intro" style="margin:0">Chargement…</p></section>`;
   let r; try { r = await appel("lire", {personne: cible.nom, mois}); } catch(e) { app.innerHTML = `<section class="card"><div class="statut ko">Pas de connexion internet. Réessaie dans un instant.</div></section>`; return; }
   if (!r.ok){ if (r.erreur === "code") return deconnecter(); app.innerHTML = `<section class="card"><div class="statut ko">Erreur : ${esc(r.erreur)}</div></section>`; return; }
@@ -543,7 +599,7 @@ $("#valider").addEventListener("click", async () => {
     b.disabled = false; afficherStatut(""); rendu(); scrollTo(0, 0);
   } catch(e) { afficherStatut("⚠️ Pas enregistré (" + (e.message || "connexion") + "). Réessaie.", "ko"); b.disabled = false; }
 });
-$("#retour").addEventListener("click", () => ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : accueil());
+$("#retour").addEventListener("click", () => ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : ecran === "evals" || ecran === "todo" ? accueil() : evaluations());
 
 /* ---------- PDF : envoi WhatsApp / téléchargement ---------- */
 function nomFichier(){ return ("Fiche " + cible.nom + " " + libelleMois(mois)).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 _-]/g, "").trim().replace(/\s+/g, "_") + ".pdf"; }
