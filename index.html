@@ -39,7 +39,7 @@ main{max-width:640px;margin:-34px auto 0;padding:0 12px 170px;position:relative}
 .cpt.fini{background:var(--okf);color:var(--ok)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;align-items:start}
 .f{grid-column:1/-1}.f.demi{grid-column:auto}.f.cache{display:none}
-/* Cases côte à côte toujours au même niveau (demande Léo 4/12) : chaque champ occupe 5 rangées partagées
+/* Cases côte à côte toujours au même niveau (demande Léo 4/12) : chaque champ occupe 4 rangées partagées
    (libellé, case, détail, aide, « À remplir ») ; un libellé sur 2 lignes ne décale plus la case voisine */
 @supports (grid-template-rows: subgrid){
   .grid{row-gap:0}
@@ -86,6 +86,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);backg
 .photo{display:flex;align-items:center;gap:12px;min-height:56px;border:1.5px dashed #c9c6bf;border-radius:12px;padding:8px 14px;cursor:pointer;font-weight:600;color:var(--mute);background:var(--champ)}
 .photo.a{border-style:solid;border-color:#cfe6d8;background:#fff;color:var(--ok)}
 .photo img{width:54px;height:54px;object-fit:cover;border-radius:8px;flex:none}
+.photo{position:relative}
+.photo input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
 
 /* Calculs */
 .calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
@@ -1086,8 +1088,9 @@ function champ(f){
       + (f.detailSi ? `<div class="detail" ${r===f.detailSi?"":"hidden"}><input type="text" data-det="${f.id}" placeholder="${esc(f.detailLabel)}" value="${esc(val?.d)}"></div>` : "");
   } else if (f.type === "photo"){
     const p = photos[f.id];
-    html = `<label class="photo${p?" a":""}" for="${f.id}">${p?`<img src="${p.url}" alt="">`:""}<span>${p?"✓ Photo prise · reprendre":f.galerie?"📸 Ajouter la capture":"📸 Prendre la photo"}</span></label>
-      <input type="file" accept="image/*" ${f.galerie ? "" : `capture="environment" `}id="${f.id}" data-photo="${f.id}" hidden>`;
+    // l'input fichier est posé (invisible) sur toute la zone : sur iPhone, le toucher arrive directement dessus
+    html = `<div class="photo${p?" a":""}">${p?`<img src="${p.url}" alt="">`:""}<span>${p?"✓ Photo prise · reprendre":f.galerie?"📸 Ajouter la capture":"📸 Prendre la photo"}</span>
+      <input type="file" accept="image/*" ${f.galerie ? "" : `capture="environment" `}id="${f.id}" data-photo="${f.id}" aria-label="${esc(f.label)}"></div>`;
   } else if (f.type === "date"){
     html = `<div class="resto-choisi"><b>${esc(f.demi ? dateCourte(val) : dateLongue(val))}</b></div>`;   // version courte dans une demi-case : tient sur une ligne
   } else if (f.type === "zone"){
@@ -1129,13 +1132,52 @@ function lier(){
   }));
   app.querySelectorAll("[data-det]").forEach(el => el.addEventListener("input", () => {
     v[el.dataset.det] = {...(v[el.dataset.det]||{}), d:el.value}; maj(); }));
-  app.querySelectorAll("[data-photo]").forEach(el => el.addEventListener("change", async () => {
+  app.querySelectorAll("[data-photo]").forEach(brancherPhoto);
+}
+function brancherPhoto(el){
+  el.addEventListener("change", async () => {
     const fichier = el.files && el.files[0]; if (!fichier) return;
     const id = el.dataset.photo, file = await compresser(fichier, id);
     if (photos[id]) URL.revokeObjectURL(photos[id].url);
     photos[id] = {file, url: URL.createObjectURL(file)};
+    photoGarder(id, file);
     rendu();
-  }));
+  });
+}
+// Retour sur l'appli après être passé sur une autre appli : iPhone peut laisser les boutons photo « morts ».
+// On remplace les champs photo par des neufs (sans toucher au reste du formulaire).
+function photosNeuves(){
+  if (!type || $("#modal").classList.contains("open")) return;
+  app.querySelectorAll("[data-photo]").forEach(el => { const n = el.cloneNode(false); n.value = ""; el.replaceWith(n); brancherPhoto(n); });
+}
+let minuteurRetour = null;
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(minuteurRetour);
+  if (document.visibilityState === "visible") minuteurRetour = setTimeout(photosNeuves, 1200);   // délai : laisse arriver une photo qu'on vient de prendre
+});
+addEventListener("pageshow", e => { if (e.persisted) photosNeuves(); });
+
+/* Photos gardées sur le téléphone (IndexedDB) pour la journée : si iPhone recharge la page, elles reviennent */
+const PHOTOS_DB = "flash-jbg-photos";
+function basePhotos(){ return new Promise((ok, ko) => { const q = indexedDB.open(PHOTOS_DB, 1); q.onupgradeneeded = () => q.result.createObjectStore("p"); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); }); }
+async function photoGarder(id, file){
+  try { const db = await basePhotos(); db.transaction("p", "readwrite").objectStore("p").put({jour: dateParDefaut(), blob: file, nom: file.name, mime: file.type}, id); } catch(e) {}
+}
+async function photosOublier(ids){
+  try { const db = await basePhotos(), st = db.transaction("p", "readwrite").objectStore("p"); ids.forEach(id => st.delete(id)); } catch(e) {}
+}
+async function photosReprendre(){
+  try {
+    const db = await basePhotos(), jour = dateParDefaut();
+    const tout = await new Promise((ok, ko) => { const st = db.transaction("p", "readwrite").objectStore("p"), res = {}, q = st.openCursor();
+      q.onsuccess = () => { const c = q.result; if (!c) return ok(res); if (c.value && c.value.jour === jour) res[c.key] = c.value; else c.delete(); c.continue(); };
+      q.onerror = () => ko(q.error); });
+    let n = 0;
+    Object.entries(tout).forEach(([id, x]) => { if (photos[id] || !x.blob) return;
+      const file = new File([x.blob], x.nom || id + ".jpg", {type: x.mime || "image/jpeg"});
+      photos[id] = {file, url: URL.createObjectURL(file)}; n++; });
+    if (n && type && document.body.classList.contains("formulaire") && !$("#modal").classList.contains("open")) rendu();
+  } catch(e) {}
 }
 
 function majAide(id){
@@ -1247,14 +1289,19 @@ $("#valider").addEventListener("click", () => {
   $("#envoyer-photo").style.order = avant ? -1 : 0;
   $("#envoyer-photo").textContent = (avant ? "1. " : "") + (n > 1 ? `Envoyer les ${n} photos` : "Envoyer la photo");
   $("#wa").textContent = avant ? "2. Puis envoyer le message" : "Envoyer le message sur WhatsApp";
-  const unClic = n > 0 && partageTout(ph, msg);
+  // WhatsApp coupe la légende d'une photo à 1 024 caractères : un message plus long (Flash fermeture) part à part, en entier
+  const unClic = n > 0 && msg.length <= LEGENDE_MAX && partageTout(ph, msg);
   // Un seul bouton quand le téléphone sait partager photos + message d'un coup ; sinon envoi en 2 fois
   $("#tout").hidden = !unClic;
   $("#tout").textContent = n > 1 ? `Envoyer les ${n} photos + le message` : "Envoyer la photo + le message";
   $("#tout").style.order = -2;
   if (unClic) { $("#wa").hidden = true; $("#envoyer-photo").hidden = true; }
+  const long = n > 0 && !avant && msg.length > LEGENDE_MAX;   // message trop long pour une légende : 1. le message, 2. la photo
+  if (long){ $("#wa").style.order = -1; $("#wa").textContent = "1. Envoyer le message sur WhatsApp"; $("#envoyer-photo").textContent = n > 1 ? `2. Puis envoyer les ${n} photos` : "2. Puis envoyer la photo"; }
+  else $("#wa").style.order = 0;
   $("#rappel").hidden = !n;
   $("#rappel").textContent = unClic ? "📸 Un seul clic : choisis le groupe WhatsApp, le message part avec les photos."
+    : long ? `📸 Message trop long pour partir avec ${n > 1 ? "les photos" : "la photo"} (WhatsApp le couperait) : envoie d'abord le message, puis ${n > 1 ? "les photos" : "la photo"} dans le même groupe.`
     : avant ? "📸 Envoie d'abord les photos dans le groupe, puis le message : il arrivera juste sous la dernière photo."
     : `📸 Envoie d'abord le message, puis ${n > 1 ? "les photos" : "la photo"} dans le même groupe.`;
   $("#modal").classList.add("open");
@@ -1275,6 +1322,7 @@ $("#wa").addEventListener("click", async e => {
   location.href = "whatsapp://send?text=" + encodeURIComponent(msg);
 });
 
+const LEGENDE_MAX = 1000;   // marge sous la limite WhatsApp (1 024)
 function partageTout(files, text){ try { return !!(navigator.canShare && navigator.canShare({files, text})); } catch(e) { return false; } }
 // Photos + message en un seul envoi (le message devient la légende des photos)
 function montrerSecours(){
@@ -1610,7 +1658,7 @@ $("#nouveau").addEventListener("click", () => {
   }
   if (type === "caisse"){
     brouillons.caisse = {restaurant: v.restaurant, manager: v.manager}; sauver();
-    Object.keys(photos).forEach(k => { URL.revokeObjectURL(photos[k].url); delete photos[k]; });
+    photosOublier(Object.keys(photos)); Object.keys(photos).forEach(k => { URL.revokeObjectURL(photos[k].url); delete photos[k]; });
     $("#modal").classList.remove("open"); return accueil();
   }
   if (estDemande()){
@@ -1623,7 +1671,7 @@ $("#nouveau").addEventListener("click", () => {
   if (avecObjectif()) Object.assign(garder, {objectif:v.objectif, obj_ms:v.obj_ms, obj_cumul:v.obj_cumul});
   if (type === "fermeture") garder.phare = v.phare;
   brouillons[type] = garder; sauver();
-  Object.keys(photos).forEach(k => { URL.revokeObjectURL(photos[k].url); delete photos[k]; });
+  photosOublier(Object.keys(photos)); Object.keys(photos).forEach(k => { URL.revokeObjectURL(photos[k].url); delete photos[k]; });
   envoiEnCours = null;
   $("#modal").classList.remove("open"); ecranRecaps();
 });
@@ -1758,7 +1806,7 @@ function afficherHistorique(){
   }).join("");
 }
 
-rendu(); chargerObjectifs();
+rendu(); chargerObjectifs(); photosReprendre();
 }
 
 function iso(d){ const p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
