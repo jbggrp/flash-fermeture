@@ -803,6 +803,32 @@ async function chargerObjectifs(){
     if (avecObjectif()) rendu();
   } catch(e) {}
 }
+/* ---------- CA cumulé du mois calculé tout seul (onglet « CA cumulé » du Google Sheet, via le script des demandes) ----------
+   caJours = {restaurant: {"2026-12-01": 3049.99, …}} : CA TTC de chaque jour déjà connu (Flash fermeture, sinon rattrapage Cashpad).
+   Cumul du soir = CA des jours du mois AVANT aujourd'hui + CA midi + CA soir saisis. Sans ces données (hors ligne, script pas à jour) : saisie à la main comme avant. */
+let caJours = null;
+try { caJours = JSON.parse(localStorage.getItem("flash-jbg-proto-cajours")); } catch(e) {}
+async function chargerCumul(){
+  if (!session || !CONFIG.urlGroupes) return;
+  try {
+    const r = await fetch(CONFIG.urlGroupes + "?cumul=1&code=" + encodeURIComponent(session.c)).then(r => r.json());
+    if (!r.ok || !r.jours) return;
+    caJours = r.jours;
+    try { localStorage.setItem("flash-jbg-proto-cajours", JSON.stringify(caJours)); } catch(e) {}
+    if (type === "fermeture") rendu();
+  } catch(e) {}
+}
+function cumulVeille(){
+  const j = caJours && caJours[v.restaurant];
+  if (!j || !v.date) return null;
+  const mois = String(v.date).slice(0, 7);
+  return Object.keys(j).filter(d => d.slice(0, 7) === mois && d < v.date).reduce((s, d) => s + (+j[d] || 0), 0);
+}
+const cumulAuto = () => type === "fermeture" && cumulVeille() !== null;
+function appliquerCumul(){
+  if (cumulAuto()){ const n = k => +v[k] || 0; v.ca_cumul = String(Math.round((cumulVeille() + n("ca_midi") + n("ca_soir")) * 100) / 100); v.cumulAuto = true; }
+  else if (v.cumulAuto){ v.ca_cumul = ""; v.cumulAuto = false; }
+}
 function objectifDuJour(){
   const o = objectifs && objectifs[v.restaurant], ca = o && o.jours[v.date];
   if (!ca) return null;
@@ -816,7 +842,7 @@ function appliquerObjectif(){
   if (o){ v.objectif = String(o.ca); v.obj_ms = String(o.ms); if (type === "fermeture") v.obj_cumul = String(o.cumul); v.objAuto = true; }
   else if (v.objAuto){ v.objectif = ""; v.obj_ms = ""; v.obj_cumul = ""; v.objAuto = false; }   // pas d'objectif prévu ce jour-là : à saisir
 }
-const fixe = id => avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour();
+const fixe = id => (avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour()) || (id === "ca_cumul" && cumulAuto());
 const DEMANDES = ["groupe", "achat"];   // formulaires qui s'enregistrent dans un fichier (pas de WhatsApp)
 const estDemande = (t = type) => DEMANDES.includes(t);
 const APPLIS = ["hebdo", ...DEMANDES, "caisse"];   // tuiles-formulaires de l'accueil, dans l'ordre (en plus de Flash) ; Point hebdo juste après Flash
@@ -878,10 +904,10 @@ function ecranConnexion(msg){
     if (!r || !r.ok) return ecranConnexion("Code incorrect.");
     session = {c: code.trim().toUpperCase(), resto: r.restaurant};
     try { localStorage.setItem("flash-jbg-proto-session", JSON.stringify(session)); } catch(err) {}
-    accueil(); chargerObjectifs();
+    accueil(); chargerObjectifs(); chargerCumul();
   });
 }
-function deconnecter(){ session = null; objectifs = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} type = null; ecranConnexion(); }
+function deconnecter(){ session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); localStorage.removeItem("flash-jbg-proto-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} type = null; ecranConnexion(); }
 
 /* ---------- Écran 2 : accueil, 2 grandes tuiles ---------- */
 function tuilesAccueil(resto){
@@ -1062,7 +1088,7 @@ function rendu(){
   if (!session) return ecranConnexion();
   if (!type) return ecran === "recaps" ? ecranRecaps() : ecran === "page" ? ecranPage(pageOuverte) : accueil();
   document.body.className = "formulaire";
-  appliquerObjectif();
+  appliquerObjectif(); appliquerCumul();
   const y = scrollY;
   sections = [{titre:"🍽️ Infos", champs: envoi().infos || CONFIG.infos}, ...envoi().sections.map(s => s.ventes ? {...s, champs: champsVentes(v.restaurant)} : s)];
   champs = sections.flatMap(s => s.champs);
@@ -1110,6 +1136,7 @@ function aideDe(f){
   if (f.type === "jour" && v[f.id] && v[f.id] < dateParDefaut()) return "⚠️ Date déjà passée";
   if (f.type === "tel" && String(v[f.id] ?? "").trim() && !rempli(f)) return "Au moins 10 chiffres";
   if (f.id === "fin" && v.fin && v.debut && v.fin < v.debut) return "⚠️ La fin est avant le début";
+  if (f.id === "ca_cumul" && cumulAuto()) return `Auto : ${eur(cumulVeille())} jusqu'à hier + CA du jour`;
   if (fixe(f.id) && f.id !== "objectif") return type === "start" && f.id === "obj_ms" ? "Fixé par le siège pour le mois" : "Fixé par le siège pour ce jour";
   return f.aide;
 }
@@ -1228,6 +1255,7 @@ function calculs(){
 }
 
 function maj(){
+  appliquerCumul(); { const i = $("#ca_cumul"); if (i && v.cumulAuto) i.value = v.ca_cumul; }
   sauver();
   const r = CONFIG.restaurants.find(x => x.nom === v.restaurant);
   document.documentElement.style.setProperty("--c", r ? r.couleur : "#212221");
@@ -1808,7 +1836,7 @@ function afficherHistorique(){
   }).join("");
 }
 
-rendu(); chargerObjectifs(); photosReprendre();
+rendu(); chargerObjectifs(); chargerCumul(); photosReprendre();
 }
 
 function iso(d){ const p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
