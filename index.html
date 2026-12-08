@@ -103,7 +103,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);backg
 .prog i{display:block;height:100%;background:var(--c);width:0;transition:width .25s}
 .btn{width:100%;min-height:52px;font-size:17px;font-weight:700;border:0;border-radius:14px;background:var(--c);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;gap:8px}
 .btn:disabled{background:#cfcdc8;cursor:not-allowed}
-.btn.wa{background:#1fa855}.btn.sec{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.wa{background:#1fa855}.btn.wa.verrou{background:#9bb8a5}#reste.alerte{color:#c0392b;font-weight:700}.btn.sec{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
 .lien-siege{display:block;margin:10px auto 0;background:none;border:0;color:var(--mute);font-size:14px;text-decoration:underline;cursor:pointer;min-height:44px}
 .miss{color:var(--ko);font-size:12.5px;margin-top:5px;display:none;font-weight:600}
 .show-miss .f:not(.done):not(.cache) .miss{display:block}
@@ -447,7 +447,9 @@ const CONFIG = {
 
   envois: {
     /* photosAvant:true = on envoie d'abord les photos, puis le message, qui arrive juste sous la dernière photo */
-    start: {titre:"Let's start", emoji:"🚀", resume:"À l'ouverture : cibles du jour + photos", message: msgStart, photosAvant:true, sections:[
+    start: {titre:"Let's start", emoji:"🚀", resume:"À l'ouverture : cibles du jour + photos", message: msgStart, photosAvant:true,
+      /* photos exigées (demande Léo 8/12) : formulaire bloqué sans elles, 2 photos différentes, et le message ne peut pas partir sans les photos */
+      photosObligatoires:["ph_match","ph_exterieur"], sections:[
       /* 🎯 = objectif (le mot « objectif » n'est plus écrit). D'abord CA du jour et MS du jour, la MS du mois en dessous */
       {titre:"🎯 Cibles du jour", champs:[
         {id:"objectif", label:"🎯 CA TTC du jour", type:"nombre", unite:"€", demi:true},
@@ -1168,7 +1170,7 @@ function brancherPhoto(el){
     if (photos[id]) URL.revokeObjectURL(photos[id].url);
     photos[id] = {file, url: URL.createObjectURL(file)};
     photoGarder(id, file);
-    rendu();
+    rendu(); verifierPhotosDifferentes();
   });
 }
 // Retour sur l'appli après être passé sur une autre appli : iPhone peut laisser les boutons photo « morts ».
@@ -1203,7 +1205,7 @@ async function photosReprendre(){
     Object.entries(tout).forEach(([id, x]) => { if (photos[id] || !x.blob) return;
       const file = new File([x.blob], x.nom || id + ".jpg", {type: x.mime || "image/jpeg"});
       photos[id] = {file, url: URL.createObjectURL(file)}; n++; });
-    if (n && type && document.body.classList.contains("formulaire") && !$("#modal").classList.contains("open")) rendu();
+    if (n && type && document.body.classList.contains("formulaire") && !$("#modal").classList.contains("open")) { rendu(); verifierPhotosDifferentes(); }
   } catch(e) {}
 }
 
@@ -1271,8 +1273,12 @@ function maj(){
   const reste = total - ok;
   $("#pg").style.width = (total ? ok / total * 100 : 0) + "%";
   $("#compte").textContent = `${ok} / ${total}`;
-  $("#reste").textContent = reste ? `Encore ${reste} élément${reste>1?"s":""} à remplir` : "Tout est rempli 👍";
-  $("#valider").disabled = reste > 0;
+  const phManque = photosManquantes(), phIdem = !phManque.length && photosIdentiques;
+  $("#reste").textContent = phManque.length ? `📸 Photo obligatoire : ${phManque.join(" + ")}`
+    : phIdem ? "📸 Les 2 photos sont identiques : reprendre chaque photo"
+    : reste ? `Encore ${reste} élément${reste>1?"s":""} à remplir` : "Tout est rempli 👍";
+  $("#reste").classList.toggle("alerte", !!(phManque.length || phIdem));
+  $("#valider").disabled = reste > 0 || phIdem;
   $("#valider").textContent = type === "hebdo" ? "Créer le PDF" : estDemande() ? "Enregistrer la demande" : `Valider : ${envoi().titre}`;
   const c = calculs(), el = $("#calc");
   if (el && type === "caisse"){ const e = ecartCaisse(v), z = String(v.z_cashpad ?? "").trim() !== "";
@@ -1284,13 +1290,27 @@ function maj(){
     + `<div><b>${c.cv}</b><span>Couverts</span></div>`;
 }
 
+/* Photos obligatoires (Let's start) : liste des photos manquantes, et contrôle que ce ne sont pas 2 fois la même */
+const photosExigees = () => (envoi()?.photosObligatoires || []).map(id => champs.find(f => f.id === id)).filter(Boolean);
+const photosManquantes = () => photosExigees().filter(f => !photos[f.id]).map(f => f.label.toLowerCase());
+let photosIdentiques = false;
+async function verifierPhotosDifferentes(){
+  const fs = photosExigees().map(f => photos[f.id]?.file).filter(Boolean);
+  let idem = false;
+  for (let i = 0; i < fs.length && !idem; i++) for (let j = i + 1; j < fs.length && !idem; j++){
+    if (fs[i].size !== fs[j].size) continue;
+    try { const [a, b] = await Promise.all([fs[i].arrayBuffer(), fs[j].arrayBuffer()]);
+      const x = new Uint8Array(a), y = new Uint8Array(b); idem = x.every((o, k) => o === y[k]); } catch(e) {}
+  }
+  if (idem !== photosIdentiques){ photosIdentiques = idem; if (type) maj(); }
+}
 const photosJointes = () => champs.filter(f => f.type === "photo" && visible(f) && photos[f.id]).map(f => photos[f.id].file);
 
 $("#retour").addEventListener("click", () => {
   if (type && !estAppli()) ecranRecaps(); else accueil();
 });
 $("#valider").addEventListener("click", () => {
-  if (champs.some(f => !rempli(f))) { document.body.classList.add("show-miss"); return; }
+  if (champs.some(f => !rempli(f)) || photosManquantes().length || photosIdentiques) { document.body.classList.add("show-miss"); return; }
   const msg = envoi().message(v, calculs());
   $("#apercu").textContent = msg;
   $("#modal h3").textContent = estAppli() ? envoi().titre : "Prêt à envoyer";
@@ -1332,9 +1352,24 @@ $("#valider").addEventListener("click", () => {
     : long ? `📸 Message trop long pour partir avec ${n > 1 ? "les photos" : "la photo"} (WhatsApp le couperait) : envoie d'abord le message, puis ${n > 1 ? "les photos" : "la photo"} dans le même groupe.`
     : avant ? "📸 Envoie d'abord les photos dans le groupe, puis le message : il arrivera juste sous la dernière photo."
     : `📸 Envoie d'abord le message, puis ${n > 1 ? "les photos" : "la photo"} dans le même groupe.`;
+  verrouMessage(photosExigees().length > 0);
   $("#modal").classList.add("open");
   enregistrer(msg);
 });
+
+/* Let's start : impossible d'envoyer le message seul. Pas de « Copier le message », et le bouton du message
+   reste verrouillé tant que les photos n'ont pas été partagées (envoi en 2 fois de secours). */
+function verrouMessage(on){
+  const w = $("#wa");
+  w.classList.toggle("verrou", on); w.setAttribute("aria-disabled", on ? "true" : "false");
+  if (on){ $("#copier").hidden = true; if (!w.hidden && !$("#envoyer-photo").hidden) w.textContent = "🔒 2. Puis envoyer le message"; }
+}
+$("#wa").addEventListener("click", e => {
+  if (!$("#wa").classList.contains("verrou")) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  $("#rappel").hidden = false;
+  $("#rappel").textContent = "⛔ Envoi des photos obligatoire avant le message : appuyer d'abord sur « 1. Envoyer les photos ».";
+}, true);
 
 // Android : le lien wa.me échoue souvent (message long, appli installée sur l'écran d'accueil).
 // On passe par le menu de partage du téléphone, sinon on ouvre WhatsApp directement.
@@ -1358,6 +1393,7 @@ function montrerSecours(){
   $("#tout").hidden = true;
   $("#wa").hidden = false;
   $("#envoyer-photo").hidden = !n;
+  if (photosExigees().length) verrouMessage(true);
 }
 $("#tout").addEventListener("click", async () => {
   const files = photosJointes(), text = $("#apercu").textContent;
@@ -1380,11 +1416,13 @@ $("#envoyer-photo").addEventListener("click", async () => {
   try {
     if (partageFichiers(files)) {
       await navigator.share({files});
+      if (photosExigees().length) { verrouMessage(false); $("#wa").textContent = "2. Puis envoyer le message"; }
       if (envoi().photosAvant) $("#rappel").textContent = "✅ Photos envoyées. Appuie maintenant sur « 2. Puis envoyer le message ».";
       return;
     }
   } catch(e) { if (e.name === "AbortError") return; }
   $("#wa").hidden = false;
+  if (photosExigees().length){ verrouMessage(false); $("#rappel").textContent = "Ce téléphone ne permet pas l'envoi direct : dans WhatsApp, joindre obligatoirement les photos (feuille de match + présentation extérieure) depuis la galerie, puis le message."; return; }
   $("#rappel").textContent = "Ton téléphone ne permet pas l'envoi direct : dans WhatsApp, joins les photos depuis ta galerie.";
 });
 
