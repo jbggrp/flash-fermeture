@@ -554,7 +554,7 @@ const CONFIG = {
         {id:"remises", label:"Remises", type:"nombre", unite:"€", demi:true, aide:"0 si aucune", si: apo},
         {id:"offerts", label:"Offerts", type:"nombre", unite:"€", demi:true, aide:"0 si aucun", si: apo},
         {id:"annulations", label:"Annulations", type:"nombre", unite:"€", demi:true, aide:"0 si aucune", si: apo},
-        {id:"personnels", label:"Personnels", type:"nombre", unite:"€", demi:true, aide:"Repas du personnel, 0 si aucun", si: apo},
+        {id:"personnels", label:"Personnels", type:"nombre", unite:"€", demi:true, aide:"Conso du personnel (café, verre de fin de service…), 0 si aucune", si: apo},
         {id:"annul_detail", label:"Justification remises / offerts / annulations / personnels", type:"texte", placeholder:"Quoi et pourquoi", si: v => apo(v) && ANNULS_APO.some(k => +v[k] > 0)},
         {id:"traqfood", label:"Traqfood", type:"boutons", options:["✅","❌"], detailSi:"❌", detailLabel:"Pourquoi", si: v => !apo(v)},
         {id:"traqfood_photo", label:"Capture Traqfood", type:"photo", galerie:true, si: v => !apo(v) && v.traqfood?.r === "✅"},
