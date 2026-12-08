@@ -92,6 +92,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);backg
 
 /* Calculs */
 .calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+#calc-cumul div:last-child{grid-column:1/-1}
+.cumul-note{font-size:12px;color:var(--mute);margin:6px 2px 0}
 .calc div{background:var(--champ);border-radius:12px;padding:10px 12px}
 .calc b{display:block;font-size:19px;font-weight:800;white-space:nowrap}.calc span{font-size:12.5px;color:var(--mute)}
 
@@ -313,6 +315,7 @@ const CONFIG = {
   accueil: {applis: ["hebdo", "groupe", "achat", "caisse"], pages: ["etapes", "annuaire", "technique"]},
   /* Restaurants limités à certains envois (et sans aucune autre tuile). Ex. L'Apostrophe : seulement le Flash du soir (Léo 4/12). */
   envoisLimites: {"L'Apostrophe": ["fermeture"]},
+  applisLimitees: {"L'Apostrophe": ["hebdo"]},   /* tuiles de l'accueil d'un restaurant limité (en plus du Flash) */
   /* Codes d'accès : vérifiés par le script Google (onglet du script « CODES_RESTO »), plus rien ici. */
   restaurants: [
     /* logo : image blanche détourée (dossier logos/), affichée à la place du nom en haut de l'accueil seulement ; sans logo = nom écrit */
@@ -381,7 +384,7 @@ const CONFIG = {
   /* Point hebdo : le directeur remplit la fiche « Point hebdo » et l'appli en fait un PDF
      (même mise en page que la fiche Word). Rien n'est envoyé : le PDF est partagé ou téléchargé. */
   hebdo: {titre:"Point hebdo", emoji:"📋", message: msgHebdo,
-    restaurants: ["Les Romantiques","Les Turbines","La Java","La Casa di Alfio","Café Ribe"],
+    restaurants: ["Les Romantiques","Les Turbines","La Java","La Casa di Alfio","Café Ribe","L'Apostrophe"],   /* L'Apostrophe ajoutée le 8/12 (Léo), avec son CA cumulé du mois */
     infos: [
       {id:"restaurant", label:"Restaurant", type:"liste"},
       {id:"debut", label:"Du", type:"dateLibre", demi:true},
@@ -419,7 +422,7 @@ const CONFIG = {
         {id:"trav_prevoir", label:"À prévoir", type:"zone", max:300, placeholder:"Écris « Rien » s'il n'y a rien"}
       ]},
       /* seule l'action 1 est obligatoire (quoi, qui, pour quand) ; pour les suivantes, « qui » et « pour quand » apparaissent dès que « quoi » est rempli, en facultatif (décision Léo 4/12 : un facultatif ne bloque jamais) */
-      {titre:"5. Plan d'action", champs:[
+      {titre:"5. Plan d'action", cumul:true, champs:[   /* cumul : CA cumulé du mois + 🎯 sous l'analyse (L'Apostrophe seulement, automatique) */
         ...[1,2,3,4,5].flatMap(n => {
           const ecrite = v => n === 1 || String(v[`pa${n}_quoi`] ?? "").trim() !== "";
           return [
@@ -821,7 +824,7 @@ async function chargerObjectifs(){
     if (!r.ok){ if (r.erreur === "code") deconnecter(); return; }   // code changé : on redemande le code
     objectifs = r.objectifs;
     try { localStorage.setItem("flash-jbg-proto-objectifs", JSON.stringify(objectifs)); } catch(e) {}
-    if (avecObjectif()) rendu();
+    if (avecObjectif() || type === "hebdo") rendu();
   } catch(e) {}
 }
 /* ---------- CA cumulé du mois calculé tout seul (onglet « CA cumulé » du Google Sheet, via le script des demandes) ----------
@@ -836,8 +839,18 @@ async function chargerCumul(){
     if (!r.ok || !r.jours) return;
     caJours = r.jours;
     try { localStorage.setItem("flash-jbg-proto-cajours", JSON.stringify(caJours)); } catch(e) {}
-    if (type === "fermeture") rendu();
+    if (type === "fermeture" || type === "hebdo") rendu();
   } catch(e) {}
+}
+// Point hebdo de L'Apostrophe : {au, ca, obj} = CA cumulé du mois TTC et 🎯 cumulé, du 1er du mois jusqu'à « au » (fin de la semaine, au plus tard hier)
+function cumulHebdo(x){
+  if (!x.restaurant || !x.fin) return null;
+  const hier = new Date(dateParDefaut() + "T12:00"); hier.setDate(hier.getDate() - 1);
+  const h = `${hier.getFullYear()}-${String(hier.getMonth()+1).padStart(2,"0")}-${String(hier.getDate()).padStart(2,"0")}`;
+  const au = x.fin < h ? x.fin : h, mois = au.slice(0, 7);
+  const somme = j => { const ds = j ? Object.keys(j).filter(d => d.slice(0, 7) === mois && d <= au) : []; return ds.length ? Math.round(ds.reduce((s, d) => s + (+j[d] || 0), 0)) : null; };
+  const o = objectifs && objectifs[x.restaurant];
+  return {au, ca: somme(caJours && caJours[x.restaurant]), obj: somme(o && o.jours)};
 }
 function cumulVeille(){
   const j = caJours && caJours[v.restaurant];
@@ -932,7 +945,7 @@ function deconnecter(){ session = null; objectifs = null; caJours = null; try { 
 
 /* ---------- Écran 2 : accueil, 2 grandes tuiles ---------- */
 function tuilesAccueil(resto){
-  if (resto && limite(resto)) return {tuiles: [], pages: [], siege: false};   // restaurant limité : seulement le Flash
+  if (resto && limite(resto)) return {tuiles: (CONFIG.applisLimitees || {})[resto] || [], pages: [], siege: false};   // restaurant limité : le Flash (+ ses tuiles autorisées)
   return {tuiles: CONFIG.accueil.applis.filter(t => !verrouille() || demandeOuverte(t, resto)),
     pages: CONFIG.accueil.pages.filter(k => CONFIG.pages[k]), siege: !verrouille() && !!CONFIG.urlGroupes};
 }
@@ -1117,6 +1130,7 @@ function rendu(){
     <section class="card"><h2>${esc(s.titre)}<span class="cpt" id="cpt-${i}"></span></h2>
       <div class="grid">${s.champs.map(champ).join("")}</div>
       ${s.calc || s.groupe || s.caisse ? `<div class="calc" id="calc"></div>` : ""}
+      ${s.cumul && apo(v) ? `<div class="calc" id="calc-cumul"></div><p class="cumul-note" id="cumul-note"></p>` : ""}
     </section>`).join("");
   lier(); maj(); scrollTo(0, y);
 }
@@ -1301,6 +1315,11 @@ function maj(){
   $("#reste").classList.toggle("alerte", !!(phManque.length || phIdem));
   $("#valider").disabled = reste > 0 || phIdem;
   $("#valider").textContent = type === "hebdo" ? "Créer le PDF" : estDemande() ? "Enregistrer la demande" : `Valider : ${envoi().titre}`;
+  const k = $("#calc-cumul");
+  if (k){ const x = cumulHebdo(v), au = x && new Date(x.au + "T12:00").toLocaleDateString("fr-FR", {day:"numeric", month:"long"});
+    const e = x && x.ca !== null && x.obj !== null ? x.ca - x.obj : null;
+    k.innerHTML = `<div><b>${x && x.ca !== null ? eur(x.ca) : "—"}</b><span>CA cumulé du mois TTC</span></div><div><b>${x && x.obj !== null ? eur(x.obj) : "—"}</b><span>🎯 CA cumulé TTC</span></div><div><b>${e === null ? "—" : (e >= 0 ? "✅ " : "❌ ") + signe(e) + " €"}</b><span>Écart</span></div>`;
+    $("#cumul-note").textContent = x ? `Automatique : du 1er au ${au} inclus (Flash fermeture, sinon Cashpad).` : "Choisis les dates."; }
   const c = calculs(), el = $("#calc");
   if (el && type === "caisse"){ const e = ecartCaisse(v), z = String(v.z_cashpad ?? "").trim() !== "";
     el.innerHTML = `<div><b>${eur(totalCaisse(v), 2)}</b><span>Total compté</span></div><div><b>${z ? (Math.abs(e) < 0.01 ? "✅ 0 €" : "❌ " + (e > 0 ? "+" : "−") + eur(Math.abs(e), 2)) : "—"}</b><span>Écart avec Cashpad</span></div>`; }
@@ -1543,6 +1562,8 @@ async function creerPdfHebdo(){
   try {
     if (!window.jspdf) await chargerScript("lib/jspdf.umd.min.js");
     if (!window.jspdf.jsPDF.API.autoTable) await chargerScript("lib/jspdf.plugin.autotable.min.js");
+    const k = apo(v) && cumulHebdo(v);   // CA cumulé figé dans la fiche (l'historique siège refait le PDF avec ces chiffres)
+    if (k) Object.assign(v, {cumul_au: k.au, ca_cumul: k.ca ?? "", obj_cumul: k.obj ?? ""});
     const blob = dessinerHebdo(v);
     const nom = nomPdf(v);
     pdfHebdo = new File([blob], nom, {type: "application/pdf"});
@@ -1600,6 +1621,16 @@ function dessinerHebdo(v, quand){
   doc.text("POINT HEBDO", M + 4, y + 7.6);
   const lt = doc.getTextWidth("DÉBRIEF HEBDO");
   doc.setTextColor(...OR); doc.text(" · " + t(v.restaurant).toUpperCase(), M + 4 + lt, y + 7.6);
+  // L'Apostrophe : CA cumulé du mois et objectif cumulé, à droite dans le bandeau (Léo 8/12 ; ne prend pas de place en hauteur)
+  if (v.cumul_au){
+    const e = String(v.ca_cumul) !== "" && String(v.obj_cumul) !== "" ? +v.ca_cumul - +v.obj_cumul : null;
+    const au = new Date(v.cumul_au + "T12:00").toLocaleDateString("fr-FR", {day:"numeric", month:"long"});
+    const mt = x => String(x) === "" ? "—" : t(eur(x));
+    doc.setFontSize(8.5); doc.setTextColor(255); doc.setFont("helvetica", "bold");
+    doc.text(`CA cumulé du mois TTC au ${au} : ${mt(v.ca_cumul)}`, M + L - 3, y + 4.6, {align: "right"});
+    doc.setFont("helvetica", "normal");
+    doc.text(`Objectif : ${mt(v.obj_cumul)}${e === null ? "" : "   Écart : " + t(signe(e).replace("−", "-")) + " €"}`, M + L - 3, y + 8.6, {align: "right"});
+  }
   y += 16;
   doc.setTextColor(...ENCRE); doc.setFontSize(9.5);
   doc.setFont("helvetica", "bold"); doc.text("Dates :", M, y); doc.setFont("helvetica", "normal"); doc.text(t(periode(v)), M + 13, y);
