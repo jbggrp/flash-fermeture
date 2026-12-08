@@ -92,8 +92,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);backg
 
 /* Calculs */
 .calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
-#calc-cumul div:last-child{grid-column:1/-1}
-.cumul-note{font-size:12px;color:var(--mute);margin:6px 2px 0}
 .calc div{background:var(--champ);border-radius:12px;padding:10px 12px}
 .calc b{display:block;font-size:19px;font-weight:800;white-space:nowrap}.calc span{font-size:12.5px;color:var(--mute)}
 
@@ -253,7 +251,7 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
   <div class="stack">
     <a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">Envoyer le message sur WhatsApp</a>
     <button class="btn wa" id="tout" type="button" hidden>Envoyer les photos + le message</button>
-    <button class="btn wa" id="envoyer-photo" type="button" hidden>Envoyer la photo</button>
+    <button class="btn wa" id="envoyer-photo" type="button" hidden>Envoyer la capture Traqfood</button>
     <button class="btn" id="pdf-partager" type="button" hidden>Partager le PDF</button>
     <a class="btn sec" id="pdf-telecharger" hidden>Télécharger le PDF</a>
     <div class="note" id="rappel" hidden></div>
@@ -296,6 +294,8 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 /* Exemples affichés dans les commentaires : on guide les managers sur ce qu'il faut raconter */
 const GUIDE_COMMENTAIRE = "Ex. Service fluide, équipe souriante. Grosse affluence 12h30-13h30, 20 min d'attente au pic. Bonne interaction : beaucoup de suggestions du plat du jour. Une table d'habitués ravie du nouveau dessert.";
 const GUIDE_RETOUR = "Ex. Table 12 : tartare trop salé, on a offert le café. Couple d'Anglais : « meilleur service du quartier ». Plusieurs clients trouvent l'attente longue au dessert.";
+const apo = v => v.restaurant === "L'Apostrophe";   // changements demandés par Léo le 8/12 pour L'Apostrophe uniquement
+const ANNULS_APO = ["remises", "offerts", "annulations", "personnels"];
 const CONFIG = {
   /* Adresse du script Google (Déployer > Application Web > URL). Vide = pas d'historique. */
   urlScript: "https://script.google.com/macros/s/AKfycbx-yDm6S8iKo4OuMTIEJ0Z9W-LdEjSEbvphQORXYPnu8N2_HruP92tSlvK_9dIdnHjZ/exec",
@@ -404,7 +404,7 @@ const CONFIG = {
         {id:"form_sujet", label:"Formation de la semaine : sujet", type:"texte", demi:true, placeholder:"Vente, vins, carte…", optionnel:true},
         {id:"form_qui", label:"Formation : qui", type:"texte", demi:true, optionnel:true},
         {id:"serv_nom", label:"Serveur(se) de la semaine", type:"texte", demi:true, placeholder:"Nom"},
-        {id:"serv_pourquoi", label:"Pourquoi", type:"texte", demi:true, placeholder:"CA, bières, challenge"}
+        {id:"serv_pourquoi", label:"Pourquoi", type:"texte", demi:true, placeholder:"CA, doubles, challenge"}
       ]},
       {titre:"3. Opérations & hygiène", champs:[
         {id:"avoirs", label:"Avoirs fournisseurs", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quoi ? (une phrase courte)", aide:"Non conforme, cassé, refusé…"},
@@ -419,7 +419,7 @@ const CONFIG = {
         {id:"trav_prevoir", label:"À prévoir", type:"zone", max:300, placeholder:"Écris « Rien » s'il n'y a rien"}
       ]},
       /* seule l'action 1 est obligatoire (quoi, qui, pour quand) ; pour les suivantes, « qui » et « pour quand » apparaissent dès que « quoi » est rempli, en facultatif (décision Léo 4/12 : un facultatif ne bloque jamais) */
-      {titre:"5. Plan d'action", cumul:true, champs:[   /* cumul : CA cumulé du mois + 🎯 (automatique, lecture seule) sous l'analyse */
+      {titre:"5. Plan d'action", champs:[
         ...[1,2,3,4,5].flatMap(n => {
           const ecrite = v => n === 1 || String(v[`pa${n}_quoi`] ?? "").trim() !== "";
           return [
@@ -484,6 +484,7 @@ const CONFIG = {
         {id:"cm", label:"CM TTC", type:"nombre", unite:"€", aide:"Couvert moyen, celui indiqué dans Cashpad"},
         {id:"grp_ca", label:"Groupes TTC", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
         {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
+        {id:"gocity", label:"Go City", type:"nombre", aide:"Nombre de clients Go City, 0 si aucun", si: v => !apo(v)},
         {id:"emp_plats", label:"🥡 Vente à emporter : plats", type:"nombre", demi:true, si: v => ["Les Turbines","La Java"].includes(v.restaurant)},
         {id:"emp_desserts", label:"🥡 Vente à emporter : desserts", type:"nombre", demi:true, si: v => ["Les Turbines","La Java"].includes(v.restaurant)},
         {id:"comm16", label:"Commentaire", type:"zone", max:600, placeholder:GUIDE_COMMENTAIRE, aide:"Détaille : style de service, affluence, interaction client, retours clients…"}
@@ -497,8 +498,11 @@ const CONFIG = {
         {id:"objectif", label:"🎯 CA TTC du jour", type:"nombre", unite:"€"},
         {id:"obj_pourquoi", label:"Pourquoi le 🎯 CA n'est pas atteint", type:"zone", max:250, placeholder:"Météo, groupe annulé, manque de personnel…",
           si: v => ["objectif","ca_midi","ca_soir"].every(k => String(v[k] ?? "").trim() !== "") && (+v.ca_midi || 0) + (+v.ca_soir || 0) < +v.objectif},
-        /* CA cumulé + 🎯 CA cumulé retirés du Flash fermeture (Léo 8/12) : calculés dans le Sheet (onglet « CA cumulé ») et affichés au Point hebdo */
+        /* L'Apostrophe (Léo 8/12) : pas de CA cumulé ni de 🎯 cumulé (calculés dans le Sheet, onglet « CA cumulé »), pas de Go City, pas de Traqfood ; remises / offerts / annulations / personnels à la place de « Annulations / offerts ».
+           1re ligne : les réels (CA cumulé, MS) ; 2e ligne : les 🎯 (demande Léo 4/12 : MS et 🎯 cumulé inversés) */
+        {id:"ca_cumul", label:"CA cumulé du mois TTC", type:"nombre", unite:"€", demi:true, aide:"Du 1er à aujourd'hui inclus (Cashpad)", si: v => !apo(v)},
         {id:"ms", label:"MS", type:"nombre", unite:"%", max:100, demi:true},
+        {id:"obj_cumul", label:"🎯 CA cumulé du mois TTC", type:"nombre", unite:"€", demi:true, si: v => !apo(v)},
         {id:"obj_ms", label:"🎯 MS", type:"nombre", unite:"%", max:100, demi:true},
         {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
         {id:"cv_soir", label:"Couverts soir", type:"nombre", demi:true},
@@ -507,7 +511,8 @@ const CONFIG = {
         {id:"ticket_midi", label:"TM midi TTC", type:"nombre", unite:"€", demi:true, aide:"Ticket moyen"},
         {id:"ticket_soir", label:"TM soir TTC", type:"nombre", unite:"€", demi:true, aide:"Ticket moyen"},
         {id:"grp_ca", label:"Groupes TTC", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
-        {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true}
+        {id:"grp_pax", label:"Groupes (pax)", type:"nombre", demi:true},
+        {id:"gocity", label:"Go City", type:"nombre", aide:"Nombre de clients Go City, 0 si aucun", si: v => !apo(v)}
       ]},
       {titre:"🛒 Ventes clés", ventes:true, champs:[]},  /* la liste vient de ventesCles ci-dessous */
       {titre:"📝 Service", champs:[
@@ -540,12 +545,16 @@ const CONFIG = {
         {id:"caisse", label:"Caisse", type:"boutons", options:["✅","❌"], detailSi:"❌", detailLabel:"Pourquoi"},
         {id:"ecart", label:"Écart de caisse", type:"nombre", unite:"€", min:-100000, aide:"0 si aucun écart"},
         {id:"ecart_just", label:"Justification de l'écart", type:"texte", placeholder:"D'où vient l'écart", si: v => String(v.ecart ?? "").trim() !== "" && +v.ecart !== 0},
-        /* 4 catégories (Léo 8/12) au lieu d'un seul montant « Annulations / offerts » ; « annul » garde sa colonne du Sheet et ne compte plus que les annulations. Traqfood retiré (Léo 8/12). */
-        {id:"remises", label:"Remises", type:"nombre", unite:"€", demi:true, aide:"0 si aucune"},
-        {id:"offerts", label:"Offerts", type:"nombre", unite:"€", demi:true, aide:"0 si aucun"},
-        {id:"annul", label:"Annulations", type:"nombre", unite:"€", demi:true, aide:"0 si aucune"},
-        {id:"personnels", label:"Personnels", type:"nombre", unite:"€", demi:true, aide:"Repas du personnel, 0 si aucun"},
-        {id:"annul_just", label:"Justification remises / offerts / annulations / personnels", type:"texte", placeholder:"Quoi et pourquoi", si: v => ANNULS.some(k => +v[k] > 0)},
+        {id:"annul", label:"Annulations / offerts", type:"nombre", unite:"€", aide:"Montant total, 0 si aucun", si: v => !apo(v)},
+        {id:"annul_just", label:"Justification des annulations / offerts", type:"texte", placeholder:"Quoi et pourquoi", si: v => !apo(v) && +v.annul > 0},
+        /* L'Apostrophe : 4 montants séparés (nouvelles colonnes du Sheet) */
+        {id:"remises", label:"Remises", type:"nombre", unite:"€", demi:true, aide:"0 si aucune", si: apo},
+        {id:"offerts", label:"Offerts", type:"nombre", unite:"€", demi:true, aide:"0 si aucun", si: apo},
+        {id:"annulations", label:"Annulations", type:"nombre", unite:"€", demi:true, aide:"0 si aucune", si: apo},
+        {id:"personnels", label:"Personnels", type:"nombre", unite:"€", demi:true, aide:"Repas du personnel, 0 si aucun", si: apo},
+        {id:"annul_detail", label:"Justification remises / offerts / annulations / personnels", type:"texte", placeholder:"Quoi et pourquoi", si: v => apo(v) && ANNULS_APO.some(k => +v[k] > 0)},
+        {id:"traqfood", label:"Traqfood", type:"boutons", options:["✅","❌"], detailSi:"❌", detailLabel:"Pourquoi", si: v => !apo(v)},
+        {id:"traqfood_photo", label:"Capture Traqfood", type:"photo", galerie:true, si: v => !apo(v) && v.traqfood?.r === "✅"},
         {id:"fin_cuisine", label:"Fin cuisine", type:"heure", demi:true},
         {id:"h_fermeture", label:"Fermeture", type:"heure", demi:true},
         {id:"fermeture", label:"Fermeture", type:"boutons", options:["RAS","Problème"], detailSi:"Problème", detailLabel:"Quel problème"}
@@ -567,12 +576,10 @@ const CONFIG = {
     chic: [
       {id:"aperitifs", emoji:"🫒", label:"Apéritifs"},
       {id:"eaux", emoji:"💧", label:"Eaux"},
-      {id:"pintes", emoji:"🍺", label:"Bières"},
+      {id:"pintes", emoji:"🍻", label:"Doubles / pintes"},
       {id:"desserts", emoji:"🍰", label:"Desserts"},
-      {id:"crepes", emoji:"🥞", label:"Crêpes / gaufres"},
       {id:"champagne", emoji:"🥂", label:"Coupes de champagne"},
       {id:"digestifs", emoji:"🥃", label:"Digestifs"},
-      {id:"verres_vin", emoji:"🍷", label:"Verres de vin"},
       {id:"vins", emoji:"🍾", label:"Bouteilles vin / champagne"},
       {id:"pdj", emoji:"🥘", label:"Plat du jour", type:"pdj"},
       {id:"phare", emoji:"⭐", label:"Produit phare du resto", type:"texte"}
@@ -580,9 +587,8 @@ const CONFIG = {
     festif: [
       {id:"aperitifs", emoji:"🫒", label:"Apéritifs"},
       {id:"eaux_plates", emoji:"💧", label:"Eaux plates"},
-      {id:"doubles", emoji:"🍺", label:"Bières"},
-      {id:"crepes", emoji:"🥞", label:"Crêpes / gaufres"},
-      {id:"verres_vin", emoji:"🍷", label:"Verres de vin"},
+      {id:"doubles", emoji:"🍻", label:"Doubles"},
+      {id:"crepes", emoji:"🥞", label:"Crêpes"},
       {id:"desserts", emoji:"🍰", label:"Desserts"},
       {id:"digestifs", emoji:"🥃", label:"Digestifs"},
       {id:"tapas", emoji:"🧆", label:"Tapas"},
@@ -593,7 +599,7 @@ const CONFIG = {
       {id:"pdj", emoji:"🥘", label:"Plat du jour", type:"pdj"}
     ],
     /* L'Apostrophe : comme chic, mais bouteilles de vin et de champagne séparées (Léo 4/12) */
-    apostrophe: [
+    apostrophe: [   /* Léo 8/12 : « Doubles / pintes » → Bières (même colonne « pintes »), + crêpes / gaufres, + verres de vin */
       {id:"aperitifs", emoji:"🫒", label:"Apéritifs"},
       {id:"eaux", emoji:"💧", label:"Eaux"},
       {id:"pintes", emoji:"🍺", label:"Bières"},
@@ -611,13 +617,11 @@ const CONFIG = {
     touristique: [
       {id:"aperitifs", emoji:"🫒", label:"Apéritifs"},
       {id:"eaux", emoji:"💧", label:"Eaux"},
-      {id:"pintes", emoji:"🍺", label:"Bières"},
+      {id:"pintes", emoji:"🍻", label:"Doubles / pintes"},
       {id:"champagne", emoji:"🥂", label:"Coupes de champagne"},
-      {id:"verres_vin", emoji:"🍷", label:"Verres de vin"},
       {id:"vins", emoji:"🍾", label:"Bouteilles vin / champagne"},
       {id:"formules", emoji:"🍽️", label:"Formules / menus"},
       {id:"desserts", emoji:"🍰", label:"Desserts"},
-      {id:"crepes", emoji:"🥞", label:"Crêpes / gaufres"},
       {id:"cafes_gourmands", emoji:"☕", label:"Cafés gourmands"},
       {id:"digestifs", emoji:"🥃", label:"Digestifs"},
       {id:"pdj", emoji:"🥘", label:"Plat du jour", type:"pdj"},
@@ -661,7 +665,6 @@ const CONFIG = {
     ]
   }
 };
-const ANNULS = ["remises", "offerts", "annul", "personnels"];   // Flash fermeture : montants remises / offerts / annulations / personnels
 function ventesDe(resto){ return CONFIG.ventesCles[CONFIG.modeleVentes[resto] || "chic"]; }
 function totalCaisse(v){ return ["especes","cb","tickets_resto","cheques","autres"].reduce((s, k) => s + (+v[k] || 0), 0); }
 function ecartCaisse(v){ return Math.round((totalCaisse(v) - (+v.z_cashpad || 0)) * 100) / 100; }
@@ -688,13 +691,14 @@ function msg16(v, c){
     `🎫 TM TTC : ${eur(v.ticket, 2)}`,
     `🥄 CM TTC : ${eur(v.cm, 2)}`,
     `🚎 Groupes TTC : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
+    ...(apo(v) ? [] : [`🎟️ Go City : ${v.gocity}`]),
     ...(["Les Turbines","La Java"].includes(v.restaurant) ? [`🥡 Vente à emporter : ${v.emp_plats} plats / ${v.emp_desserts} desserts`] : []),
     `💬 Commentaire : ${v.comm16}`
   ].join("\n");
 }
 function msgFermeture(v, c){
   const ecart = +v.ecart ? `${num(v.ecart)} € (${v.ecart_just})` : "0 €";
-  const annuls = ANNULS.some(k => +v[k] > 0);
+  const annul = +v.annul ? `${num(v.annul)} € (${v.annul_just})` : "RAS";
   return [
     `🍽️ *FLASH FERMETURE – ${v.restaurant.toUpperCase()}*`,
     `📆 Date : ${dateLongue(v.date)}`,
@@ -703,6 +707,7 @@ function msgFermeture(v, c){
     `📈 CA total TTC : ${eur(c.ca)} (midi ${eur(v.ca_midi)} / soir ${eur(v.ca_soir)})`,
     `🎯 CA TTC : ${eur(v.objectif)} → ${c.ecart >= 0 ? "✅" : "❌"} (écart ${signe(c.ecart)} €)`,
     ...(c.ecart < 0 ? [`❓ Pourquoi : ${v.obj_pourquoi}`] : []),
+    ...(apo(v) ? [] : [`📊 CA cumulé du mois TTC : ${eur(v.ca_cumul)} / 🎯 ${eur(v.obj_cumul)} → ${c.ecartCumul >= 0 ? "✅" : "❌"} (écart ${signe(c.ecartCumul)} €)`]),
     `➗ MS : ${pct(v.ms)}`,
     `🎯 MS : ${pct(v.obj_ms)}`,
     ``,
@@ -711,6 +716,7 @@ function msgFermeture(v, c){
     `🎫 TM TTC : midi ${eur(v.ticket_midi, 2)} / soir ${eur(v.ticket_soir, 2)}`,
     ``,
     `🚎 Groupes TTC : ${eur(v.grp_ca)} (${v.grp_pax} pax)`,
+    ...(apo(v) ? [] : [`🎟️ Go City : ${v.gocity}`]),
     L, `🛒 *VENTES CLÉS*`, L,
     ...ventesDe(v.restaurant).map(it => it.type === "pdj"
       ? `${it.emoji} ${it.label} : ${v.pdj_nb} vendus (${v.pdj_nom})`
@@ -734,12 +740,16 @@ function msgFermeture(v, c){
     `🧽 Nettoyage du jour : ${v.nettoyage}`,
     L, `✅ *CONTRÔLES*`, L,
     `COMBO : ${btn(v.combo)}`,
-    `CAISSE : ${btn(v.caisse)} écart ${ecart}`,
-    `🏷️ Remises : ${eur(v.remises, 2)}`,
-    `🎁 Offerts : ${eur(v.offerts, 2)}`,
-    `↩️ Annulations : ${eur(v.annul, 2)}`,
-    `🧑‍🍳 Personnels : ${eur(v.personnels, 2)}`,
-    ...(annuls ? [`📝 Justification : ${v.annul_just}`] : []),
+    ...(apo(v) ? [
+      `CAISSE : ${btn(v.caisse)} écart ${ecart}`,
+      `🏷️ Remises : ${eur(v.remises, 2)}`,
+      `🎁 Offerts : ${eur(v.offerts, 2)}`,
+      `↩️ Annulations : ${eur(v.annulations, 2)}`,
+      `🧑‍🍳 Personnels : ${eur(v.personnels, 2)}`,
+      ...(ANNULS_APO.some(k => +v[k] > 0) ? [`📝 Justification : ${v.annul_detail}`] : [])
+    ] : [
+      `CAISSE : ${btn(v.caisse)} écart ${ecart} / annulations-offerts : ${annul}`,
+      `TRAQFOOD : ${btn(v.traqfood)}${v.traqfood.r === "✅" ? " (capture jointe)" : ""}`]),
     `🔪 Fin cuisine : ${heure(v.fin_cuisine)}`,
     `🔐 Fermeture : ${heure(v.h_fermeture)} → ${btn(v.fermeture)}`
   ].join("\n");
@@ -811,12 +821,12 @@ async function chargerObjectifs(){
     if (!r.ok){ if (r.erreur === "code") deconnecter(); return; }   // code changé : on redemande le code
     objectifs = r.objectifs;
     try { localStorage.setItem("flash-jbg-proto-objectifs", JSON.stringify(objectifs)); } catch(e) {}
-    if (avecObjectif() || type === "hebdo") rendu();
+    if (avecObjectif()) rendu();
   } catch(e) {}
 }
-/* ---------- CA cumulé du mois (onglet « CA cumulé » du Google Sheet, via le script des demandes) ----------
+/* ---------- CA cumulé du mois calculé tout seul (onglet « CA cumulé » du Google Sheet, via le script des demandes) ----------
    caJours = {restaurant: {"2026-12-01": 3049.99, …}} : CA TTC de chaque jour déjà connu (Flash fermeture, sinon rattrapage Cashpad).
-   Plus affiché au Flash fermeture (Léo 8/12) : il est montré au Point hebdo, du 1er du mois à la fin de la semaine (au plus tard hier). */
+   Cumul du soir = CA des jours du mois AVANT aujourd'hui + CA midi + CA soir saisis. Sans ces données (hors ligne, script pas à jour) : saisie à la main comme avant. */
 let caJours = null;
 try { caJours = JSON.parse(localStorage.getItem("flash-jbg-proto-cajours")); } catch(e) {}
 async function chargerCumul(){
@@ -826,32 +836,34 @@ async function chargerCumul(){
     if (!r.ok || !r.jours) return;
     caJours = r.jours;
     try { localStorage.setItem("flash-jbg-proto-cajours", JSON.stringify(caJours)); } catch(e) {}
-    if (type === "hebdo") rendu();
+    if (type === "fermeture") rendu();
   } catch(e) {}
 }
-// Point hebdo : {au, ca, obj} = CA cumulé du mois TTC et 🎯 cumulé, du 1er du mois jusqu'à « au » (fin de la semaine, au plus tard hier)
-function cumulHebdo(x){
-  if (!x.restaurant || !x.fin) return null;
-  const hier = new Date(dateParDefaut() + "T12:00"); hier.setDate(hier.getDate() - 1);
-  const h = `${hier.getFullYear()}-${String(hier.getMonth()+1).padStart(2,"0")}-${String(hier.getDate()).padStart(2,"0")}`;
-  const au = x.fin < h ? x.fin : h, mois = au.slice(0, 7);
-  const somme = j => { const ds = j ? Object.keys(j).filter(d => d.slice(0, 7) === mois && d <= au) : []; return ds.length ? Math.round(ds.reduce((s, d) => s + (+j[d] || 0), 0)) : null; };
-  const o = objectifs && objectifs[x.restaurant];
-  return {au, ca: somme(caJours && caJours[x.restaurant]), obj: somme(o && o.jours)};
+function cumulVeille(){
+  const j = caJours && caJours[v.restaurant];
+  if (!j || !v.date) return null;
+  const mois = String(v.date).slice(0, 7);
+  return Object.keys(j).filter(d => d.slice(0, 7) === mois && d < v.date).reduce((s, d) => s + (+j[d] || 0), 0);
+}
+const cumulAuto = () => type === "fermeture" && !apo(v) && cumulVeille() !== null;
+function appliquerCumul(){
+  if (cumulAuto()){ const n = k => +v[k] || 0; v.ca_cumul = String(Math.round((cumulVeille() + n("ca_midi") + n("ca_soir")) * 100) / 100); v.cumulAuto = true; }
+  else if (v.cumulAuto){ v.ca_cumul = ""; v.cumulAuto = false; }
 }
 function objectifDuJour(){
   const o = objectifs && objectifs[v.restaurant], ca = o && o.jours[v.date];
   if (!ca) return null;
-  return {ca, ms:o.ms};
+  const mois = String(v.date).slice(0, 7), cumul = Object.keys(o.jours).filter(d => d.slice(0, 7) === mois && d <= v.date).reduce((s, d) => s + (+o.jours[d] || 0), 0);
+  return {ca, ms:o.ms, cumul};
 }
 const avecObjectif = () => type === "fermeture" || type === "start";
 function appliquerObjectif(){
   if (!avecObjectif()) return;
   const o = objectifDuJour();
-  if (o){ v.objectif = String(o.ca); v.obj_ms = String(o.ms); v.objAuto = true; }
-  else if (v.objAuto){ v.objectif = ""; v.obj_ms = ""; v.objAuto = false; }   // pas d'objectif prévu ce jour-là : à saisir
+  if (o){ v.objectif = String(o.ca); v.obj_ms = String(o.ms); if (type === "fermeture") v.obj_cumul = String(o.cumul); v.objAuto = true; }
+  else if (v.objAuto){ v.objectif = ""; v.obj_ms = ""; v.obj_cumul = ""; v.objAuto = false; }   // pas d'objectif prévu ce jour-là : à saisir
 }
-const fixe = id => (avecObjectif() && (id === "objectif" || id === "obj_ms") && !!objectifDuJour());
+const fixe = id => (avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour()) || (id === "ca_cumul" && cumulAuto() && !apo(v));
 const DEMANDES = ["groupe", "achat"];   // formulaires qui s'enregistrent dans un fichier (pas de WhatsApp)
 const estDemande = (t = type) => DEMANDES.includes(t);
 const APPLIS = ["hebdo", ...DEMANDES, "caisse"];   // tuiles-formulaires de l'accueil, dans l'ordre (en plus de Flash) ; Point hebdo juste après Flash
@@ -1097,7 +1109,7 @@ function rendu(){
   if (!session) return ecranConnexion();
   if (!type) return ecran === "recaps" ? ecranRecaps() : ecran === "page" ? ecranPage(pageOuverte) : accueil();
   document.body.className = "formulaire";
-  appliquerObjectif();
+  appliquerObjectif(); appliquerCumul();
   const y = scrollY;
   sections = [{titre:"🍽️ Infos", champs: envoi().infos || CONFIG.infos}, ...envoi().sections.map(s => s.ventes ? {...s, champs: champsVentes(v.restaurant)} : s)];
   champs = sections.flatMap(s => s.champs);
@@ -1105,7 +1117,6 @@ function rendu(){
     <section class="card"><h2>${esc(s.titre)}<span class="cpt" id="cpt-${i}"></span></h2>
       <div class="grid">${s.champs.map(champ).join("")}</div>
       ${s.calc || s.groupe || s.caisse ? `<div class="calc" id="calc"></div>` : ""}
-      ${s.cumul ? `<div class="calc" id="calc-cumul"></div><p class="cumul-note" id="cumul-note"></p>` : ""}
     </section>`).join("");
   lier(); maj(); scrollTo(0, y);
 }
@@ -1146,6 +1157,7 @@ function aideDe(f){
   if (f.type === "jour" && v[f.id] && v[f.id] < dateParDefaut()) return "⚠️ Date déjà passée";
   if (f.type === "tel" && String(v[f.id] ?? "").trim() && !rempli(f)) return "Au moins 10 chiffres";
   if (f.id === "fin" && v.fin && v.debut && v.fin < v.debut) return "⚠️ La fin est avant le début";
+  if (f.id === "ca_cumul" && cumulAuto()) return `Auto : ${eur(cumulVeille())} jusqu'à hier + CA du jour`;
   if (fixe(f.id) && f.id !== "objectif") return type === "start" && f.id === "obj_ms" ? "Fixé par le siège pour le mois" : "Fixé par le siège pour ce jour";
   return f.aide;
 }
@@ -1260,10 +1272,11 @@ function calculs(){
   const n = k => +v[k] || 0, ca = n("ca_matin") + n("ca_midi") + n("ca_soir"), cv = n("cv_midi") + n("cv_soir");
   // couvert moyen de la journée (historique siège) : moyenne midi/soir pondérée par les couverts
   const cm = type === "fermeture" ? (cv ? (n("cm_midi") * n("cv_midi") + n("cm_soir") * n("cv_soir")) / cv : 0) : n("cm");
-  return {ca, cv, cm, ecart: ca - n("objectif"), montant: Math.round(n("budget") * n("pax"))};   // couvert moyen saisi par le manager (Cashpad)
+  return {ca, cv, cm, ecart: ca - n("objectif"), ecartCumul: n("ca_cumul") - n("obj_cumul"), montant: Math.round(n("budget") * n("pax"))};   // couvert moyen saisi par le manager (Cashpad)
 }
 
 function maj(){
+  appliquerCumul(); { const i = $("#ca_cumul"); if (i && v.cumulAuto) i.value = v.ca_cumul; }
   sauver();
   const r = CONFIG.restaurants.find(x => x.nom === v.restaurant);
   document.documentElement.style.setProperty("--c", r ? r.couleur : "#212221");
@@ -1288,17 +1301,13 @@ function maj(){
   $("#reste").classList.toggle("alerte", !!(phManque.length || phIdem));
   $("#valider").disabled = reste > 0 || phIdem;
   $("#valider").textContent = type === "hebdo" ? "Créer le PDF" : estDemande() ? "Enregistrer la demande" : `Valider : ${envoi().titre}`;
-  const k = $("#calc-cumul");
-  if (k){ const x = cumulHebdo(v), au = x && new Date(x.au + "T12:00").toLocaleDateString("fr-FR", {day:"numeric", month:"long"});
-    const e = x && x.ca !== null && x.obj !== null ? x.ca - x.obj : null;
-    k.innerHTML = `<div><b>${x && x.ca !== null ? eur(x.ca) : "—"}</b><span>CA cumulé du mois TTC</span></div><div><b>${x && x.obj !== null ? eur(x.obj) : "—"}</b><span>🎯 CA cumulé TTC</span></div><div><b>${e === null ? "—" : (e >= 0 ? "✅ " : "❌ ") + signe(e) + " €"}</b><span>Écart</span></div>`;
-    $("#cumul-note").textContent = x ? `Automatique : du 1er au ${au} inclus (Flash fermeture, sinon Cashpad).` : "Choisis le restaurant et les dates."; }
   const c = calculs(), el = $("#calc");
   if (el && type === "caisse"){ const e = ecartCaisse(v), z = String(v.z_cashpad ?? "").trim() !== "";
     el.innerHTML = `<div><b>${eur(totalCaisse(v), 2)}</b><span>Total compté</span></div><div><b>${z ? (Math.abs(e) < 0.01 ? "✅ 0 €" : "❌ " + (e > 0 ? "+" : "−") + eur(Math.abs(e), 2)) : "—"}</b><span>Écart avec Cashpad</span></div>`; }
   else if (el && type === "groupe") el.innerHTML = `<div><b>${+v.pax || "—"}</b><span>Participants</span></div><div><b>${c.montant ? eur(c.montant) : "—"}</b><span>Montant estimé TTC</span></div>`;
   else if (el) el.innerHTML = `<div><b>${eur(c.ca)}</b><span>CA total TTC</span></div>`
     + (champs.some(f => f.id === "objectif") ? `<div><b>${String(v.objectif??"").trim() ? (c.ecart>=0?"✅ ":"❌ ") + signe(c.ecart) + " €" : "—"}</b><span>Écart au 🎯 (TTC)</span></div>` : "")
+    + (champs.some(f => f.id === "ca_cumul" && visible(f)) ? `<div><b>${String(v.ca_cumul??"").trim() && String(v.obj_cumul??"").trim() ? (c.ecartCumul>=0?"✅ ":"❌ ") + signe(c.ecartCumul) + " €" : "—"}</b><span>Écart cumulé du mois (TTC)</span></div>` : "")
     + `<div><b>${c.cv}</b><span>Couverts</span></div>`;
 }
 
@@ -1534,8 +1543,6 @@ async function creerPdfHebdo(){
   try {
     if (!window.jspdf) await chargerScript("lib/jspdf.umd.min.js");
     if (!window.jspdf.jsPDF.API.autoTable) await chargerScript("lib/jspdf.plugin.autotable.min.js");
-    const k = cumulHebdo(v);   // CA cumulé figé dans la fiche (l'historique siège refait le PDF avec ces chiffres)
-    if (k) Object.assign(v, {cumul_au: k.au, ca_cumul: k.ca ?? "", obj_cumul: k.obj ?? ""});
     const blob = dessinerHebdo(v);
     const nom = nomPdf(v);
     pdfHebdo = new File([blob], nom, {type: "application/pdf"});
@@ -1593,16 +1600,6 @@ function dessinerHebdo(v, quand){
   doc.text("POINT HEBDO", M + 4, y + 7.6);
   const lt = doc.getTextWidth("DÉBRIEF HEBDO");
   doc.setTextColor(...OR); doc.text(" · " + t(v.restaurant).toUpperCase(), M + 4 + lt, y + 7.6);
-  // CA cumulé du mois et objectif cumulé, à droite dans le bandeau (Léo 8/12 : retirés du Flash fermeture, mis au point hebdo ; ne prend pas de place en hauteur)
-  if (v.cumul_au){
-    const e = String(v.ca_cumul) !== "" && String(v.obj_cumul) !== "" ? +v.ca_cumul - +v.obj_cumul : null;
-    const au = new Date(v.cumul_au + "T12:00").toLocaleDateString("fr-FR", {day:"numeric", month:"long"});
-    const mt = x => String(x) === "" ? "—" : t(eur(x));
-    doc.setFontSize(8.5); doc.setTextColor(255); doc.setFont("helvetica", "bold");
-    doc.text(`CA cumulé du mois TTC au ${au} : ${mt(v.ca_cumul)}`, M + L - 3, y + 4.6, {align: "right"});
-    doc.setFont("helvetica", "normal");
-    doc.text(`Objectif : ${mt(v.obj_cumul)}${e === null ? "" : "   Écart : " + t(signe(e).replace("−", "-")) + " €"}`, M + L - 3, y + 8.6, {align: "right"});
-  }
   y += 16;
   doc.setTextColor(...ENCRE); doc.setFontSize(9.5);
   doc.setFont("helvetica", "bold"); doc.text("Dates :", M, y); doc.setFont("helvetica", "normal"); doc.text(t(periode(v)), M + 13, y);
@@ -1678,7 +1675,7 @@ function dessinerHebdo(v, quand){
       ligneChoix("Ambiance & motivation", "tensions, bonnes initiatives", "ambiance", ["RAS", "À signaler"]),
       ligneChoix("Qualité & retours clients", "plats, attente, service", "qualite", ["RAS", "À signaler"]),
       [{content: "x\nx", raw2: {lab: "Formation de la semaine", aide: "vente, vins, carte…"}}, "Sujet : " + t(v.form_sujet), "Qui : " + t(v.form_qui)],
-      [{content: "x\nx", raw2: {lab: "Serveur(se) de la semaine", aide: "CA, bières, challenge"}}, "Nom : " + t(v.serv_nom), "Pourquoi : " + t(v.serv_pourquoi)]
+      [{content: "x\nx", raw2: {lab: "Serveur(se) de la semaine", aide: "CA, doubles, challenge"}}, "Nom : " + t(v.serv_nom), "Pourquoi : " + t(v.serv_pourquoi)]
     ],
     columnStyles: {0: {cellWidth: 58, minCellHeight: 7.6, fontSize: 6.5}, 1: {cellWidth: 50}}, didDrawCell: dessinCellule});
 
@@ -1758,7 +1755,7 @@ $("#nouveau").addEventListener("click", () => {
     return t === "achat" ? ouvrir("achat") : accueil();   // achat : on enchaîne un autre produit, le chef est gardé
   }
   const garder = {restaurant:v.restaurant, manager:v.manager};
-  if (avecObjectif()) Object.assign(garder, {objectif:v.objectif, obj_ms:v.obj_ms});
+  if (avecObjectif()) Object.assign(garder, {objectif:v.objectif, obj_ms:v.obj_ms, obj_cumul:v.obj_cumul});
   if (type === "fermeture") garder.phare = v.phare;
   brouillons[type] = garder; sauver();
   photosOublier(Object.keys(photos)); Object.keys(photos).forEach(k => { URL.revokeObjectURL(photos[k].url); delete photos[k]; });
