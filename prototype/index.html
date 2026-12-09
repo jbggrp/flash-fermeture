@@ -505,7 +505,7 @@ const CONFIG = {
            1re ligne : les réels (CA cumulé, MS) ; 2e ligne : les 🎯 (demande Léo 4/12 : MS et 🎯 cumulé inversés) */
         {id:"ca_cumul", label:"CA cumulé du mois TTC", type:"nombre", unite:"€", demi:true, aide:"Du 1er à aujourd'hui inclus (Cashpad)", si: v => !apo(v)},
         {id:"ms", label:"MS", type:"nombre", unite:"%", max:100, demi:true},
-        {id:"obj_cumul", label:"🎯 CA cumulé du mois TTC", type:"nombre", unite:"€", demi:true, si: v => !apo(v)},
+        {id:"obj_cumul", label:"🎯 CA cumulé à date TTC", type:"nombre", unite:"€", demi:true, si: v => !apo(v) && !!objectifDuJour()},   /* Léo 9/12 : toujours calculé (somme des 🎯 du jour du 1er au jour du flash), jamais l'objectif du mois ; caché sans 🎯 jour par jour */
         {id:"obj_ms", label:"🎯 MS", type:"nombre", unite:"%", max:100, demi:true},
         {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
         {id:"cv_soir", label:"Couverts soir", type:"nombre", demi:true},
@@ -710,7 +710,7 @@ function msgFermeture(v, c){
     `📈 CA total TTC : ${eur(c.ca)} (midi ${eur(v.ca_midi)} / soir ${eur(v.ca_soir)})`,
     `🎯 CA TTC : ${eur(v.objectif)} → ${c.ecart >= 0 ? "✅" : "❌"} (écart ${signe(c.ecart)} €)`,
     ...(c.ecart < 0 ? [`❓ Pourquoi : ${v.obj_pourquoi}`] : []),
-    ...(apo(v) ? [] : [`📊 CA cumulé du mois TTC : ${eur(v.ca_cumul)} / 🎯 ${eur(v.obj_cumul)} → ${c.ecartCumul >= 0 ? "✅" : "❌"} (écart ${signe(c.ecartCumul)} €)`]),
+    ...(apo(v) ? [] : [String(v.obj_cumul ?? "").trim() ? `📊 CA cumulé au ${jourMois(v.date)} TTC : ${eur(v.ca_cumul)} / 🎯 à date ${eur(v.obj_cumul)} → ${c.ecartCumul >= 0 ? "✅" : "❌"} (écart ${signe(c.ecartCumul)} €)` : `📊 CA cumulé au ${jourMois(v.date)} TTC : ${eur(v.ca_cumul)}`]),
     `➗ MS : ${pct(v.ms)}`,
     `🎯 MS : ${pct(v.obj_ms)}`,
     ``,
@@ -847,7 +847,10 @@ function cumulHebdo(x){
   if (!x.restaurant || !x.fin) return null;
   const hier = new Date(dateParDefaut() + "T12:00"); hier.setDate(hier.getDate() - 1);
   const h = `${hier.getFullYear()}-${String(hier.getMonth()+1).padStart(2,"0")}-${String(hier.getDate()).padStart(2,"0")}`;
-  const au = x.fin < h ? x.fin : h, mois = au.slice(0, 7);
+  let au = x.fin < h ? x.fin : h; const mois = au.slice(0, 7);
+  // Léo 9/12 : 🎯 et CA arrêtés au même jour (dernier jour dont le CA est connu), jamais l'objectif du mois entier
+  const cj = caJours && caJours[x.restaurant], connus = cj ? Object.keys(cj).filter(d => d.slice(0, 7) === mois && d <= au).sort() : [];
+  if (connus.length) au = connus[connus.length - 1];
   const somme = j => { const ds = j ? Object.keys(j).filter(d => d.slice(0, 7) === mois && d <= au) : []; return ds.length ? Math.round(ds.reduce((s, d) => s + (+j[d] || 0), 0)) : null; };
   const o = objectifs && objectifs[x.restaurant];
   return {au, ca: somme(caJours && caJours[x.restaurant]), obj: somme(o && o.jours)};
@@ -869,12 +872,14 @@ function objectifDuJour(){
   const mois = String(v.date).slice(0, 7), cumul = Object.keys(o.jours).filter(d => d.slice(0, 7) === mois && d <= v.date).reduce((s, d) => s + (+o.jours[d] || 0), 0);
   return {ca, ms:o.ms, cumul};
 }
+function jourMois(d){ return new Date(d + "T12:00").toLocaleDateString("fr-FR", {day:"numeric", month:"short"}).replace(".", ""); }
 const avecObjectif = () => type === "fermeture" || type === "start";
 function appliquerObjectif(){
   if (!avecObjectif()) return;
   const o = objectifDuJour();
   if (o){ v.objectif = String(o.ca); v.obj_ms = String(o.ms); if (type === "fermeture") v.obj_cumul = String(o.cumul); v.objAuto = true; }
   else if (v.objAuto){ v.objectif = ""; v.obj_ms = ""; v.obj_cumul = ""; v.objAuto = false; }   // pas d'objectif prévu ce jour-là : à saisir
+  if (!o) v.obj_cumul = "";   // 🎯 cumulé jamais saisi à la main (Léo 9/12 : sinon les managers mettent l'objectif du mois)
 }
 const fixe = id => (avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour()) || (id === "ca_cumul" && cumulAuto() && !apo(v));
 const DEMANDES = ["groupe", "achat"];   // formulaires qui s'enregistrent dans un fichier (pas de WhatsApp)
@@ -1172,6 +1177,7 @@ function aideDe(f){
   if (f.type === "tel" && String(v[f.id] ?? "").trim() && !rempli(f)) return "Au moins 10 chiffres";
   if (f.id === "fin" && v.fin && v.debut && v.fin < v.debut) return "⚠️ La fin est avant le début";
   if (f.id === "ca_cumul" && cumulAuto()) return `Auto : ${eur(cumulVeille())} jusqu'à hier + CA du jour`;
+  if (f.id === "obj_cumul" && fixe(f.id)) return `Somme des 🎯 du 1er au ${new Date(v.date + "T12:00").toLocaleDateString("fr-FR", {day:"numeric", month:"long"})} inclus`;
   if (fixe(f.id) && f.id !== "objectif") return type === "start" && f.id === "obj_ms" ? "Fixé par le siège pour le mois" : "Fixé par le siège pour ce jour";
   return f.aide;
 }
@@ -1318,7 +1324,7 @@ function maj(){
   const k = $("#calc-cumul");
   if (k){ const x = cumulHebdo(v), au = x && new Date(x.au + "T12:00").toLocaleDateString("fr-FR", {day:"numeric", month:"long"});
     const e = x && x.ca !== null && x.obj !== null ? x.ca - x.obj : null;
-    k.innerHTML = `<div><b>${x && x.ca !== null ? eur(x.ca) : "—"}</b><span>CA cumulé du mois TTC</span></div><div><b>${x && x.obj !== null ? eur(x.obj) : "—"}</b><span>🎯 CA cumulé TTC</span></div><div><b>${e === null ? "—" : (e >= 0 ? "✅ " : "❌ ") + signe(e) + " €"}</b><span>Écart</span></div>`;
+    k.innerHTML = `<div><b>${x && x.ca !== null ? eur(x.ca) : "—"}</b><span>CA cumulé du mois TTC</span></div><div><b>${x && x.obj !== null ? eur(x.obj) : "—"}</b><span>🎯 CA cumulé à date TTC</span></div><div><b>${e === null ? "—" : (e >= 0 ? "✅ " : "❌ ") + signe(e) + " €"}</b><span>Écart</span></div>`;
     $("#cumul-note").textContent = x ? `Automatique : du 1er au ${au} inclus (Flash fermeture, sinon Cashpad).` : "Choisis les dates."; }
   const c = calculs(), el = $("#calc");
   if (el && type === "caisse"){ const e = ecartCaisse(v), z = String(v.z_cashpad ?? "").trim() !== "";
@@ -1326,7 +1332,7 @@ function maj(){
   else if (el && type === "groupe") el.innerHTML = `<div><b>${+v.pax || "—"}</b><span>Participants</span></div><div><b>${c.montant ? eur(c.montant) : "—"}</b><span>Montant estimé TTC</span></div>`;
   else if (el) el.innerHTML = `<div><b>${eur(c.ca)}</b><span>CA total TTC</span></div>`
     + (champs.some(f => f.id === "objectif") ? `<div><b>${String(v.objectif??"").trim() ? (c.ecart>=0?"✅ ":"❌ ") + signe(c.ecart) + " €" : "—"}</b><span>Écart au 🎯 (TTC)</span></div>` : "")
-    + (champs.some(f => f.id === "ca_cumul" && visible(f)) ? `<div><b>${String(v.ca_cumul??"").trim() && String(v.obj_cumul??"").trim() ? (c.ecartCumul>=0?"✅ ":"❌ ") + signe(c.ecartCumul) + " €" : "—"}</b><span>Écart cumulé du mois (TTC)</span></div>` : "")
+    + (champs.some(f => f.id === "obj_cumul" && visible(f)) ? `<div><b>${String(v.ca_cumul??"").trim() && String(v.obj_cumul??"").trim() ? (c.ecartCumul>=0?"✅ ":"❌ ") + signe(c.ecartCumul) + " €" : "—"}</b><span>Écart cumulé à date (TTC)</span></div>` : "")
     + `<div><b>${c.cv}</b><span>Couverts</span></div>`;
 }
 
@@ -1629,7 +1635,7 @@ function dessinerHebdo(v, quand){
     doc.setFontSize(8.5); doc.setTextColor(255); doc.setFont("helvetica", "bold");
     doc.text(`CA cumulé du mois TTC au ${au} : ${mt(v.ca_cumul)}`, M + L - 3, y + 4.6, {align: "right"});
     doc.setFont("helvetica", "normal");
-    doc.text(`Objectif : ${mt(v.obj_cumul)}${e === null ? "" : "   Écart : " + t(signe(e).replace("−", "-")) + " €"}`, M + L - 3, y + 8.6, {align: "right"});
+    doc.text(`Objectif au ${au} : ${mt(v.obj_cumul)}${e === null ? "" : "   Écart : " + t(signe(e).replace("−", "-")) + " €"}`, M + L - 3, y + 8.6, {align: "right"});
   }
   y += 16;
   doc.setTextColor(...ENCRE); doc.setFontSize(9.5);
