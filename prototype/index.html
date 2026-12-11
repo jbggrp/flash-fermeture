@@ -296,6 +296,7 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 /* Exemples affichés dans les commentaires : on guide les managers sur ce qu'il faut raconter */
 const GUIDE_COMMENTAIRE = "Ex. Service fluide, équipe souriante. Grosse affluence 12h30-13h30, 20 min d'attente au pic. Bonne interaction : beaucoup de suggestions du plat du jour. Une table d'habitués ravie du nouveau dessert.";
 const GUIDE_RETOUR = "Ex. Table 12 : tartare trop salé, on a offert le café. Couple d'Anglais : « meilleur service du quartier ». Plusieurs clients trouvent l'attente longue au dessert.";
+const sansOpenTable = v => v.restaurant === "La Java";   // pas d'OpenTable à la Java (Léo 11/12)
 const apo = v => v.restaurant === "L'Apostrophe";   // changements demandés par Léo le 8/12 pour L'Apostrophe uniquement
 const ANNULS_APO = ["remises", "offerts", "annulations", "personnels"];
 const CONFIG = {
@@ -530,8 +531,9 @@ const CONFIG = {
         {id:"g_note", label:"Note Google ★", type:"nombre", max:5, demi:true},
         {id:"t_nb", label:"Nombre d'avis Trip", type:"nombre", demi:true},
         {id:"t_note", label:"Note Trip ★", type:"nombre", max:5, demi:true},
-        {id:"o_nb", label:"Nombre d'avis OpenTable", type:"nombre", demi:true},
-        {id:"o_note", label:"Note OpenTable ★", type:"nombre", max:5, demi:true}
+        /* La Java n'a pas OpenTable (Léo 11/12) : pas d'avis OpenTable */
+        {id:"o_nb", label:"Nombre d'avis OpenTable", type:"nombre", demi:true, si: v => !sansOpenTable(v)},
+        {id:"o_note", label:"Note OpenTable ★", type:"nombre", max:5, demi:true, si: v => !sansOpenTable(v)}
       ]},
       {titre:"👥 Social", champs:[
         {id:"retards", label:"Retards", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Prénoms des retardataires"},
@@ -734,7 +736,7 @@ function msgFermeture(v, c){
     `🔨 Maintenance : ${btn(v.maint)}`,
     `📱 Avis Google : ${v.g_nb} (note ${num(v.g_note)} ★)`,
     `📱 Avis Trip : ${v.t_nb} (note ${num(v.t_note)} ★)`,
-    `📱 Avis OpenTable : ${v.o_nb} (note ${num(v.o_note)} ★)`,
+    ...(sansOpenTable(v) ? [] : [`📱 Avis OpenTable : ${v.o_nb} (note ${num(v.o_note)} ★)`]),
     L, `👥 *SOCIAL*`, L,
     `⏰ Retards : ${btn(v.retards)}`,
     `🚫 Absences : ${btn(v.absences)}`,
@@ -863,6 +865,25 @@ function appliquerCumul(){
   if (cumulAuto()){ const n = k => +v[k] || 0; v.ca_cumul = String(Math.round((cumulVeille() + n("ca_midi") + n("ca_soir")) * 100) / 100); v.cumulAuto = true; }
   else if (v.cumulAuto){ v.ca_cumul = ""; v.cumulAuto = false; }
 }
+/* ---------- CA midi TTC : saisi au Flash 16h, repris tout seul dans le Flash fermeture du même restaurant et du même jour (Léo 11/12) ----------
+   Gardé sur le téléphone : {"restaurant|date": "1234.5"}. Pré-rempli tant que le manager ne l'a pas changé (il reste modifiable). */
+const KEY_MIDI = "flash-jbg-proto-camidi";
+function caMidi16h(){ try { return (JSON.parse(localStorage.getItem(KEY_MIDI)) || {})[v.restaurant + "|" + v.date] ?? null; } catch(e) { return null; } }
+function noterCaMidi(){
+  if (type !== "flash16" || !v.restaurant || !v.date) return;
+  let m = {}; try { m = JSON.parse(localStorage.getItem(KEY_MIDI)) || {}; } catch(e) {}
+  const k = v.restaurant + "|" + v.date, ca = String(v.ca_midi ?? "").trim();
+  if (ca === "") delete m[k]; else m[k] = ca;
+  Object.keys(m).forEach(x => { if (x.split("|")[1] < v.date) delete m[x]; });   // on ne garde que le jour en cours
+  try { localStorage.setItem(KEY_MIDI, JSON.stringify(m)); } catch(e) {}
+}
+function appliquerCaMidi(){
+  if (type !== "fermeture") return;
+  const ca = caMidi16h(), vide = String(v.ca_midi ?? "").trim() === "", auto = v.caMidiAuto !== undefined && v.ca_midi === v.caMidiAuto;
+  if (ca !== null && (vide || auto)){ v.ca_midi = ca; v.caMidiAuto = ca; }
+  else if (ca === null && auto){ v.ca_midi = ""; delete v.caMidiAuto; }   // autre restaurant / autre jour : plus de Flash 16h
+}
+const caMidiRepris = () => type === "fermeture" && v.caMidiAuto !== undefined && v.ca_midi === v.caMidiAuto;
 function objectifDuJour(){
   const o = objectifs && objectifs[v.restaurant], ca = o && o.jours[v.date];
   if (!ca) return null;
@@ -1122,7 +1143,7 @@ function rendu(){
   if (!session) return ecranConnexion();
   if (!type) return ecran === "recaps" ? ecranRecaps() : ecran === "page" ? ecranPage(pageOuverte) : accueil();
   document.body.className = "formulaire";
-  appliquerObjectif(); appliquerCumul();
+  appliquerObjectif(); appliquerCaMidi(); appliquerCumul();
   const y = scrollY;
   sections = [{titre:"🍽️ Infos", champs: envoi().infos || CONFIG.infos}, ...envoi().sections.map(s => s.ventes ? {...s, champs: champsVentes(v.restaurant)} : s)];
   champs = sections.flatMap(s => s.champs);
@@ -1171,6 +1192,7 @@ function aideDe(f){
   if (f.type === "jour" && v[f.id] && v[f.id] < dateParDefaut()) return "⚠️ Date déjà passée";
   if (f.type === "tel" && String(v[f.id] ?? "").trim() && !rempli(f)) return "Au moins 10 chiffres";
   if (f.id === "fin" && v.fin && v.debut && v.fin < v.debut) return "⚠️ La fin est avant le début";
+  if (f.id === "ca_midi" && caMidiRepris()) return "Repris du Flash 16h (modifiable)";
   if (f.id === "ca_cumul" && cumulAuto()) return `Auto : ${eur(cumulVeille())} jusqu'à hier + CA du jour`;
   if (fixe(f.id) && f.id !== "objectif") return type === "start" && f.id === "obj_ms" ? "Fixé par le siège pour le mois" : "Fixé par le siège pour ce jour";
   return f.aide;
@@ -1245,7 +1267,7 @@ async function photosReprendre(){
 }
 
 function majAide(id){
-  const f = champs.find(x => x.id === id), el = $("#f-" + id); if (!f || !el || (f.type !== "jour" && f.type !== "tel" && f.type !== "dateLibre")) return;
+  const f = champs.find(x => x.id === id), el = $("#f-" + id); if (!f || !el || (f.type !== "jour" && f.type !== "tel" && f.type !== "dateLibre" && id !== "ca_midi")) return;
   let a = el.querySelector(".aide"); const t = aideDe(f);
   if (!t){ if (a) a.remove(); return; }
   if (!a){ a = document.createElement("div"); a.className = "aide"; el.insertBefore(a, el.querySelector(".miss")); }
@@ -1291,7 +1313,7 @@ function calculs(){
 
 function maj(){
   appliquerCumul(); { const i = $("#ca_cumul"); if (i && v.cumulAuto) i.value = v.ca_cumul; }
-  sauver();
+  noterCaMidi(); sauver();
   const r = CONFIG.restaurants.find(x => x.nom === v.restaurant);
   document.documentElement.style.setProperty("--c", r ? r.couleur : "#212221");
   enTete(`${envoi().emoji} ${envoi().titre}`, r ? r.nom : "Groupe JBG", v.date ? dateLongue(v.date) : "", estAppli() ? "← Accueil" : "← Flash");
