@@ -1040,7 +1040,48 @@ function ecranPage(k){
   document.documentElement.style.setProperty("--c", couleur(resto));
   enTete(`${p.emoji} ${p.titre}`, resto || "Groupe JBG", "", "← Accueil");
   if (p.versions) return pageEtapes(p);
+  if (k === "annuaire") return pageAnnuaire(p);
   app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 ${esc(p.vide)}</div></section>`;
+  scrollTo(0,0);
+}
+
+/* Annuaire (14/12/2026) : contacts lus dans le Sheet « Annuaire fournisseurs » via le script des demandes (code d'accès requis) */
+let contactsAnnuaire = null, filtreAnnuaire = "";
+async function pageAnnuaire(p, recharger = true){
+  if (!session) return ecranConnexion();
+  if (recharger || !contactsAnnuaire){
+    app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">⏳ Chargement des contacts…</div></section>`;
+    try {
+      if (!CONFIG.urlGroupes) throw new Error("script");
+      const r = await fetch(`${CONFIG.urlGroupes}?annuaire=1&code=${encodeURIComponent(session.c)}`).then(r => r.json());
+      if (!r.ok) throw new Error(r.erreur || "refus");
+      contactsAnnuaire = r.contacts || [];
+    } catch(e) {
+      if (pageOuverte !== "annuaire") return;
+      app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut ko">⚠️ Annuaire indisponible (${e.message === "code" ? "code refusé" : "connexion ?"}).</div>
+        <button type="button" class="btn sec" id="re-annuaire">Réessayer</button></section>`;
+      $("#re-annuaire").addEventListener("click", () => pageAnnuaire(p));
+      return;
+    }
+    if (pageOuverte !== "annuaire" || ecran !== "page") return;
+  }
+  app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2>
+    <input type="search" id="annuaire-recherche" placeholder="Rechercher : plombier, Cashpad…" value="${esc(filtreAnnuaire)}" autocomplete="off"
+      style="width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid transparent;border-radius:12px;background:var(--champ);min-height:48px;margin-bottom:12px">
+    <div class="fiches" id="annuaire-liste"></div></section>`;
+  const liste = $("#annuaire-liste"), champ = $("#annuaire-recherche");
+  const telHref = t => { const n = String(t).replace(/[^0-9+]/g, ""); return n.length >= 3 && n.length === String(t).replace(/[\s.\-]/g, "").length ? "tel:" + n : ""; };
+  const afficher = () => {
+    const f = filtreAnnuaire.trim().toLowerCase();
+    const items = contactsAnnuaire.filter(c => !f || [c.metier, c.societe, c.contact].join(" ").toLowerCase().includes(f));
+    liste.innerHTML = items.length ? items.map(c => { const h = telHref(c.tel); return `<div class="fiche" style="--t:var(--c)"><div>
+        <b>${esc(c.metier)}</b>${c.societe || c.contact ? `<small>${esc([c.societe, c.contact].filter(Boolean).join(" · "))}</small>` : ""}
+        <small>📞 ${esc(c.tel)}${c.code ? ` · Code client : ${esc(c.code)}` : ""}</small></div>
+        ${h ? `<a href="${h}" style="flex:none;border-radius:12px;background:var(--c);color:#fff;font-weight:700;padding:10px 12px;font-size:14px;text-decoration:none">Appeler</a>` : ""}</div>`; }).join("")
+      : `<div class="statut">${contactsAnnuaire.length ? "Aucun contact pour cette recherche." : "Aucun contact pour l'instant."}</div>`;
+  };
+  champ.addEventListener("input", () => { filtreAnnuaire = champ.value; afficher(); });
+  afficher();
   scrollTo(0,0);
 }
 
