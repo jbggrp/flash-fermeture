@@ -997,7 +997,7 @@ function ecranConnexion(msg){
     accueil(); chargerObjectifs(); chargerCumul();
   });
 }
-function deconnecter(){ session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); localStorage.removeItem("flash-jbg-proto-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} type = null; ecranConnexion(); }
+function deconnecter(){ session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); localStorage.removeItem("flash-jbg-proto-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} oublierListes(); contactsAnnuaire = null; fichesHebdo = null; type = null; ecranConnexion(); }
 
 /* ---------- Écran 2 : accueil, 2 grandes tuiles ---------- */
 function tuilesAccueil(resto){
@@ -1029,6 +1029,42 @@ function accueil(){
   if ($("#t-histo-hebdo")) $("#t-histo-hebdo").addEventListener("click", () => ecranHistoHebdo());
   if ($("#t-bureau")) $("#t-bureau").addEventListener("click", ouvrirBureau);
   scrollTo(0,0);
+  prechargerListes();
+}
+
+/* ---------- Listes lentes (annuaire, fiches hebdo) : copie gardée sur l'appareil + préchargement (14/12/2026) ----------
+   L'écran s'affiche tout de suite avec la dernière copie connue, puis se met à jour en silence quand le script répond.
+   Le préchargement part dès l'accueil, pour que la 1re ouverture soit déjà prête. */
+const KEY_LISTES = "flash-jbg-proto-liste-";
+function lireListe(nom){ try { const x = JSON.parse(localStorage.getItem(KEY_LISTES + nom)); return x && session && x.c === session.c ? x.d : null; } catch(e) { return null; } }
+function garderListe(nom, d){ try { localStorage.setItem(KEY_LISTES + nom, JSON.stringify({c: session.c, d})); } catch(e) {} }
+function oublierListes(){ try { Object.keys(localStorage).filter(k => k.startsWith(KEY_LISTES)).forEach(k => localStorage.removeItem(k)); } catch(e) {} }
+const appelsEnCours = {};   // un seul appel à la fois par liste (préchargement + ouverture = 1 appel)
+function appelListe(nom, url){
+  if (!appelsEnCours[nom]) appelsEnCours[nom] = fetch(url).then(r => r.json())
+    .then(r => { if (!r.ok) throw new Error(r.erreur || "refus"); return r; })
+    .finally(() => { delete appelsEnCours[nom]; });
+  return appelsEnCours[nom];
+}
+const urlAnnuaire = () => `${CONFIG.urlGroupes}?annuaire=1&code=${encodeURIComponent(session.c)}`;
+const urlHebdo = () => `${CONFIG.urlGroupes}?hebdo=1&code=${encodeURIComponent(session.c)}${CONFIG.baseDemandes ? "&base=" + CONFIG.baseDemandes : ""}`;
+const nomHebdo = () => "hebdo-" + (CONFIG.baseDemandes || "test");
+async function rafraichirAnnuaire(){
+  const r = await appelListe("annuaire", urlAnnuaire());
+  const neuf = r.contacts || [], change = JSON.stringify(neuf) !== JSON.stringify(contactsAnnuaire);
+  contactsAnnuaire = neuf; garderListe("annuaire", neuf); return change;
+}
+async function rafraichirHebdo(){
+  const r = await appelListe(nomHebdo(), urlHebdo());
+  const neuf = r.fiches || [], change = JSON.stringify(neuf) !== JSON.stringify(fichesHebdo);
+  fichesHebdo = neuf; garderListe(nomHebdo(), neuf); return change;
+}
+let dernierPrechargement = 0;
+function prechargerListes(){
+  if (!session || !CONFIG.urlGroupes || Date.now() - dernierPrechargement < 60000) return;   // au plus 1 fois par minute
+  dernierPrechargement = Date.now();
+  if (CONFIG.accueil.pages.includes("annuaire")) rafraichirAnnuaire().catch(() => {});
+  if (tuilesAccueil(verrouille() ? session.resto : "").siege) rafraichirHebdo().catch(() => {});
 }
 
 /* ---------- Pages d'info : 10 étapes de vente, annuaire, technique ---------- */
@@ -1047,42 +1083,46 @@ function ecranPage(k){
 
 /* Annuaire (14/12/2026) : contacts lus dans le Sheet « Annuaire fournisseurs » via le script des demandes (code d'accès requis) */
 let contactsAnnuaire = null, filtreAnnuaire = "";
-async function pageAnnuaire(p, recharger = true){
+async function pageAnnuaire(p){
   if (!session) return ecranConnexion();
-  if (recharger || !contactsAnnuaire){
-    app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">⏳ Chargement des contacts…</div></section>`;
-    try {
-      if (!CONFIG.urlGroupes) throw new Error("script");
-      const r = await fetch(`${CONFIG.urlGroupes}?annuaire=1&code=${encodeURIComponent(session.c)}`).then(r => r.json());
-      if (!r.ok) throw new Error(r.erreur || "refus");
-      contactsAnnuaire = r.contacts || [];
-    } catch(e) {
-      if (pageOuverte !== "annuaire") return;
-      app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut ko">⚠️ Annuaire indisponible (${e.message === "code" ? "code refusé" : "connexion ?"}).</div>
-        <button type="button" class="btn sec" id="re-annuaire">Réessayer</button></section>`;
-      $("#re-annuaire").addEventListener("click", () => pageAnnuaire(p));
-      return;
-    }
-    if (pageOuverte !== "annuaire" || ecran !== "page") return;
+  if (!contactsAnnuaire) contactsAnnuaire = lireListe("annuaire");
+  const ici = () => pageOuverte === "annuaire" && ecran === "page";
+  if (contactsAnnuaire) afficherAnnuaire(p);
+  else app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">⏳ Chargement des contacts…</div></section>`;
+  try {
+    if (!CONFIG.urlGroupes) throw new Error("script");
+    const avant = !!$("#annuaire-liste");
+    const change = await rafraichirAnnuaire();
+    if (ici() && (change || !avant)) afficherAnnuaire(p);
+  } catch(e) {
+    if (!ici() || $("#annuaire-liste")) return;   // on garde la copie affichée si on en a une
+    app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut ko">⚠️ Annuaire indisponible (${e.message === "code" ? "code refusé" : "connexion ?"}).</div>
+      <button type="button" class="btn sec" id="re-annuaire">Réessayer</button></section>`;
+    $("#re-annuaire").addEventListener("click", () => pageAnnuaire(p));
   }
-  app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2>
-    <input type="search" id="annuaire-recherche" placeholder="Rechercher : plombier, Cashpad…" value="${esc(filtreAnnuaire)}" autocomplete="off"
-      style="width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid transparent;border-radius:12px;background:var(--champ);min-height:48px;margin-bottom:12px">
-    <div class="fiches" id="annuaire-liste"></div></section>`;
-  const liste = $("#annuaire-liste"), champ = $("#annuaire-recherche");
+}
+function afficherAnnuaire(p){
+  if (!$("#annuaire-liste")){   // la carte et la recherche ne sont créées qu'une fois (on ne perd pas la saisie)
+    app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2>
+      <input type="search" id="annuaire-recherche" placeholder="Rechercher : plombier, Cashpad…" value="${esc(filtreAnnuaire)}" autocomplete="off"
+        style="width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid transparent;border-radius:12px;background:var(--champ);min-height:48px;margin-bottom:12px">
+      <div class="fiches" id="annuaire-liste"></div></section>`;
+    const champ = $("#annuaire-recherche");
+    champ.addEventListener("input", () => { filtreAnnuaire = champ.value; listeAnnuaire(); });
+    scrollTo(0,0);
+  }
+  listeAnnuaire();
+}
+function listeAnnuaire(){
+  const liste = $("#annuaire-liste"); if (!liste) return;
   const telHref = t => { const n = String(t).replace(/[^0-9+]/g, ""); return n.length >= 3 && n.length === String(t).replace(/[\s.\-]/g, "").length ? "tel:" + n : ""; };
-  const afficher = () => {
-    const f = filtreAnnuaire.trim().toLowerCase();
-    const items = contactsAnnuaire.filter(c => !f || [c.metier, c.societe, c.contact].join(" ").toLowerCase().includes(f));
-    liste.innerHTML = items.length ? items.map(c => { const h = telHref(c.tel); return `<div class="fiche" style="--t:var(--c)"><div>
-        <b>${esc(c.metier)}</b>${c.societe || c.contact ? `<small>${esc([c.societe, c.contact].filter(Boolean).join(" · "))}</small>` : ""}
-        <small>📞 ${esc(c.tel)}${c.code ? ` · Code client : ${esc(c.code)}` : ""}</small></div>
-        ${h ? `<a href="${h}" style="flex:none;border-radius:12px;background:var(--c);color:#fff;font-weight:700;padding:10px 12px;font-size:14px;text-decoration:none">Appeler</a>` : ""}</div>`; }).join("")
-      : `<div class="statut">${contactsAnnuaire.length ? "Aucun contact pour cette recherche." : "Aucun contact pour l'instant."}</div>`;
-  };
-  champ.addEventListener("input", () => { filtreAnnuaire = champ.value; afficher(); });
-  afficher();
-  scrollTo(0,0);
+  const f = filtreAnnuaire.trim().toLowerCase(), tous = contactsAnnuaire || [];
+  const items = tous.filter(c => !f || [c.metier, c.societe, c.contact].join(" ").toLowerCase().includes(f));
+  liste.innerHTML = items.length ? items.map(c => { const h = telHref(c.tel); return `<div class="fiche" style="--t:var(--c)"><div>
+      <b>${esc(c.metier)}</b>${c.societe || c.contact ? `<small>${esc([c.societe, c.contact].filter(Boolean).join(" · "))}</small>` : ""}
+      <small>📞 ${esc(c.tel)}${c.code ? ` · Code client : ${esc(c.code)}` : ""}</small></div>
+      ${h ? `<a href="${h}" style="flex:none;border-radius:12px;background:var(--c);color:#fff;font-weight:700;padding:10px 12px;font-size:14px;text-decoration:none">Appeler</a>` : ""}</div>`; }).join("")
+    : `<div class="statut">${tous.length ? "Aucun contact pour cette recherche." : "Aucun contact pour l'instant."}</div>`;
 }
 
 /* Techniques de vente : 2 versions (avec phrases FR / EN, ou l'essentiel), au choix par un bouton */
@@ -1115,20 +1155,29 @@ async function ecranHistoHebdo(recharger = true){
   type = null; ecran = "histo-hebdo"; document.body.className = "choix-recap";
   document.documentElement.style.setProperty("--c", couleur(""));
   enTete("🗂️ Fiches hebdo", "Groupe JBG", "Toutes les fiches de point hebdo créées", "← Accueil");
-  if (recharger || !fichesHebdo){
-    app.innerHTML = `<section class="card"><div class="statut">⏳ Chargement de l'historique…</div></section>`;
-    try {
+  if (recharger){
+    if (!fichesHebdo) fichesHebdo = lireListe(nomHebdo());
+    const ici = () => ecran === "histo-hebdo";
+    const avant = !!fichesHebdo;
+    if (!avant) app.innerHTML = `<section class="card"><div class="statut">⏳ Chargement de l'historique…</div></section>`;
+    const maj = (async () => {
       if (!CONFIG.urlGroupes) throw new Error("script");
-      const r = await fetch(`${CONFIG.urlGroupes}?hebdo=1&code=${encodeURIComponent(session.c)}${CONFIG.baseDemandes ? "&base=" + CONFIG.baseDemandes : ""}`).then(r => r.json());
-      if (!r.ok) throw new Error(r.erreur || "refus");
-      fichesHebdo = r.fiches || [];
-    } catch(e) {
-      app.innerHTML = `<section class="card"><div class="statut ko">⚠️ Historique indisponible (${e.message === "code" ? "code refusé" : "connexion ?"}).</div>
-        <button type="button" class="btn sec" id="re-histo">Réessayer</button></section>`;
-      $("#re-histo").addEventListener("click", () => ecranHistoHebdo());
-      return;
+      return rafraichirHebdo();
+    })();
+    if (avant){   // on affiche la copie tout de suite, la mise à jour arrive en silence
+      maj.then(change => { if (change && ici()) ecranHistoHebdo(false); }).catch(() => {});
+    } else {
+      try { await maj; } catch(e) {
+        if (!ici()) return;
+        app.innerHTML = `<section class="card"><div class="statut ko">⚠️ Historique indisponible (${e.message === "code" ? "code refusé" : "connexion ?"}).</div>
+          <button type="button" class="btn sec" id="re-histo">Réessayer</button></section>`;
+        $("#re-histo").addEventListener("click", () => ecranHistoHebdo());
+        return;
+      }
+      if (!ici()) return;
     }
   }
+  if (!fichesHebdo) return ecranHistoHebdo();
   const liste = fichesHebdo.filter(f => !filtreHebdo || f.restaurant === filtreHebdo);
   const quand = x => { const d = new Date(x); return isNaN(d) ? "" : `créée le ${d.toLocaleDateString("fr-FR", {day:"2-digit", month:"2-digit", year:"numeric"})} à ${d.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}).replace(":", "h")}`; };
   app.innerHTML = `<section class="card"><h2>Fiches créées <small style="color:var(--mute);font-weight:500">(${liste.length})</small></h2>
