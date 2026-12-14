@@ -443,6 +443,7 @@ function evaluations(sansAppel){
     const n = b.dataset.p; cible = n === session.nom ? {nom: n, fiche: session.fiche} : equipe.find(a => a.nom === n); ouvrirFiche(); }));
   if ($("#histo")) $("#histo").addEventListener("click", ecranHisto);
   scrollTo(0, 0);
+  if (session.etats && session.etats.mois === mois) etatsAccueil(session.etats.etats);   // états préchargés : affichés tout de suite
   if (sansAppel === true) return;
   // un seul appel : équipe à jour + état des fiches du mois
   const vu = mois;
@@ -451,6 +452,8 @@ function evaluations(sansAppel){
     if (ecran !== "evals" || vu !== mois) return;
     const avant = JSON.stringify([session.fiche, session.equipe, session.charge]);
     ["nom", "fiche", "responsable", "siege", "equipe"].forEach(k => session[k] = r[k]); session.charge = true;
+    try { localStorage.setItem(CLE_SESSION, JSON.stringify(session)); } catch(e) {}
+    session.etats = {mois: vu, etats: r.etats || {}};
     try { localStorage.setItem(CLE_SESSION, JSON.stringify(session)); } catch(e) {}
     if (JSON.stringify([session.fiche, session.equipe, session.charge]) !== avant) { evaluations(true); return etatsAccueil(r.etats); }
     etatsAccueil(r.etats);
