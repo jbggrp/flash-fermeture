@@ -201,7 +201,11 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 .etapes{list-style:none;counter-reset:e;margin:0;padding:0;display:grid;gap:10px}
 .etapes li{counter-increment:e;display:grid;grid-template-columns:38px 1fr;gap:2px 12px;background:var(--champ);border-radius:14px;padding:12px 14px}
 .etapes li::before{content:counter(e);grid-row:span 2;width:34px;height:34px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:800}
-.etapes b{font-size:15.5px}.etapes span{font-size:14px;color:var(--mute)}
+.etapes b{font-size:15.5px;line-height:1.3;align-self:center}.etapes li>div:empty{display:none}
+.etapes .note{margin:4px 0 0;font-size:13.5px;font-weight:700;color:var(--ko)}
+.etapes .phr{margin:6px 0 0;font-size:14px;line-height:1.35;background:#fff;border-radius:10px;padding:7px 10px;display:grid;grid-template-columns:22px 1fr;gap:6px}
+.etapes .phr[lang=en]{color:var(--mute);font-style:italic}.etapes .phr i{font-style:normal}
+.seg-etapes button{font-size:14px;line-height:1.2}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -636,17 +640,32 @@ const CONFIG = {
 
   /* Pages d'info de l'accueil (lecture seule). Pas de numéros personnels ni de codes ici : le dépôt est public. */
   pages: {
-    etapes: {titre:"Techniques de vente", emoji:"🗣️", intro:"Les 10 étapes de vente", etapes:[
-      ["Accueillir", "Dans les 30 secondes : sourire, bonjour, regard. Le client se sent attendu."],
-      ["Installer", "Accompagner à la table, présenter la carte et le plat du jour."],
-      ["Proposer l'apéritif", "Une suggestion précise : cocktail du moment, coupe de champagne."],
-      ["Proposer l'eau", "Plate ou gazeuse, en bouteille."],
-      ["Conseiller", "Présenter les suggestions, raconter les plats, orienter vers le produit à pousser."],
-      ["Prendre la commande", "Proposer une entrée ou un plat à partager."],
-      ["Accorder le vin", "Proposer une bouteille adaptée aux plats (vin ou champagne)."],
-      ["Suivre la table", "Vérifier 2 minutes après l'envoi que tout va bien, resservir les boissons."],
-      ["Dessert, café, digestif", "Proposer systématiquement, avec une suggestion précise."],
-      ["Encaisser et remercier", "Remercier, inviter à laisser un avis Google et à revenir."]
+    /* Contenu envoyé par Léo le 14/12/2026 (2 tableaux). Fautes corrigées, phrases remises en face de leur étape. */
+    etapes: {titre:"Techniques de vente", emoji:"🗣️", intro:"Les 10 étapes de vente", versions:[
+      {id:"phrases", titre:"Phrases FR / EN", etapes:[
+        {t:"On pose et on sert l'eau plate"},
+        {t:"On propose l'eau gazeuse", fr:"Souhaitez-vous de l'eau gazeuse ?", en:"Would you like some sparkling water?"},
+        {t:"On propose le pain", fr:"Quel pain souhaiteriez-vous pour accompagner votre repas… ?", en:"What would you like to start with? Focaccia or something to share?"},
+        {t:"On propose un apéritif : coupe de champagne, kir royal, cocktail ou bière", note:"Automatiquement 25 cl pour le vin et 50 cl pour les softs et les bières.", fr:"Quel apéritif souhaiteriez-vous ?", en:"Anything to drink? Champagne, kir royal, cocktail or beer? And which size: small or medium?"},
+        {t:"On pose les boissons et on prend la commande (entrée + plat) en proposant les suppléments à la voix", fr:"Je vous écoute pour les entrées… et pour les plats…", en:"May I take your order, Sir / Madam?"},
+        {t:"On propose de reprendre des boissons au cours du repas : « visite de courtoisie »", fr:"Est-ce que tout se passe bien, Messieurs Dames ? Souhaiteriez-vous autre chose à boire ?", en:"Would you like to order anything else to drink?"},
+        {t:"On débarrasse les plats et on cite 3 à 4 desserts à la voix, en précisant « nos desserts maison… »", fr:"En dessert maison, je peux vous proposer tiramisu, mousse au chocolat, crème brûlée…", en:"We have homemade desserts: tiramisu, macarons, crème brûlée, tart of the day…"},
+        {t:"On propose un café ou un cappuccino", fr:"Souhaitez-vous un café, un thé ou un cappuccino ?", en:"Would you like a coffee, tea or cappuccino?"},
+        {t:"On propose un cognac, un armagnac ou un limoncello", fr:"Messieurs Dames, pour terminer, quel digestif souhaiteriez-vous ? Cognac, armagnac ou limoncello ?", en:"Would you like a cognac, an armagnac or a limoncello?"},
+        {t:"On suggère de laisser un avis une fois que le client a passé un bon moment", fr:"J'espère que vous avez passé un bon moment. N'hésitez pas à nous laisser un avis, c'est très important pour nous, et si vous mettez mon nom, mon patron saura que ça vient de moi 😉", en:"I hope you had a pleasant meal. Don't forget to leave us a review, thank you!"}
+      ]},
+      {id:"essentiel", titre:"L'essentiel", etapes:[
+        {t:"On pose et on sert une bouteille d'eau plate"},
+        {t:"On propose un apéritif en citant 2 ou 3 choix connus"},
+        {t:"On sert les apéritifs et on prend la commande (entrée + plat)"},
+        {t:"On suggère un accord mets-vin suivant les choix et envies des clients"},
+        {t:"Une fois les entrées débarrassées, on propose un réassort de boissons"},
+        {t:"Une fois les plats débarrassés, on propose du fromage (accord mets-vin)"},
+        {t:"On débarrasse et on propose 3 à 4 desserts maison à la voix"},
+        {t:"On propose un café / cappuccino après le débarrassage des desserts"},
+        {t:"On propose 2 ou 3 digestifs connus à la voix"},
+        {t:"On demande un avis Google si tout s'est bien passé"}
+      ]}
     ]},
     annuaire: {titre:"Annuaire", emoji:"📇", vide:"Les contacts utiles (siège, directeurs, restaurants, fournisseurs) arrivent bientôt ici."},
     technique: {titre:"Technique", emoji:"🔧", vide:"Qui appeler en cas de panne (froid, plomberie, électricité, caisse, internet…) : bientôt ici."}
@@ -1020,10 +1039,21 @@ function ecranPage(k){
   const resto = verrouille() ? session.resto : "";
   document.documentElement.style.setProperty("--c", couleur(resto));
   enTete(`${p.emoji} ${p.titre}`, resto || "Groupe JBG", "", "← Accueil");
-  app.innerHTML = p.etapes
-    ? `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2>${p.intro ? `<p class="aide" style="margin:-8px 0 14px">${esc(p.intro)}</p>` : ""}
-        <ol class="etapes">${p.etapes.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ol></section>`
-    : `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 ${esc(p.vide)}</div></section>`;
+  if (p.versions) return pageEtapes(p);
+  app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 ${esc(p.vide)}</div></section>`;
+  scrollTo(0,0);
+}
+
+/* Techniques de vente : 2 versions (avec phrases FR / EN, ou l'essentiel), au choix par un bouton */
+let versionEtapes = "";
+function pageEtapes(p){
+  const v = p.versions.find(x => x.id === versionEtapes) || p.versions[0]; versionEtapes = v.id;
+  const ins = t => esc(t).replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0"); // pas de « ? » seul en début de ligne
+  const phrase = (dr, txt, lg) => txt ? `<p class="phr" lang="${lg}"><i>${dr}</i>${lg === "fr" ? ins(txt) : esc(txt)}</p>` : "";
+  app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2>${p.intro ? `<p class="aide" style="margin:-8px 0 14px">${esc(p.intro)}</p>` : ""}
+      ${p.versions.length > 1 ? `<div class="seg seg-etapes" style="margin-bottom:14px">${p.versions.map(x => `<button type="button" data-v="${x.id}" class="${x.id === v.id ? "on" : ""}">${esc(x.titre)}</button>`).join("")}</div>` : ""}
+      <ol class="etapes">${v.etapes.map(e => `<li><b>${ins(e.t)}</b><div>${e.note ? `<p class="note">${ins(e.note)}</p>` : ""}${phrase("🇫🇷", e.fr, "fr")}${phrase("🇬🇧", e.en, "en")}</div></li>`).join("")}</ol></section>`;
+  app.querySelectorAll(".seg-etapes button").forEach(bt => bt.addEventListener("click", () => { versionEtapes = bt.dataset.v; pageEtapes(p); }));
   scrollTo(0,0);
 }
 
