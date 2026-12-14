@@ -204,6 +204,12 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 .etapes b{font-size:15.5px;line-height:1.3;align-self:center}.etapes li>div:empty{display:none}
 .etapes .note{margin:4px 0 0;font-size:13.5px;font-weight:700;color:var(--ko)}
 .etapes .phr{margin:6px 0 0;font-size:14px;line-height:1.35;background:#fff;border-radius:10px;padding:7px 10px;display:grid;grid-template-columns:22px 1fr;gap:6px}
+.annuaire{display:flex;flex-direction:column;gap:8px}
+.annu{display:flex;align-items:center;gap:10px;text-align:left;background:var(--champ);border-radius:14px;padding:11px 12px 11px 14px;border-left:5px solid var(--c)}
+.annu>div{flex:1;min-width:0}.annu b{display:block;font-size:15px;line-height:1.25}.annu small{display:block;color:var(--mute);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.annu.vide{opacity:.6;border-left-color:var(--mute)}
+.annu-tel{flex:none;border-radius:12px;background:var(--c);color:#fff;font-weight:700;padding:10px 11px;font-size:14px;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.annu-tel.off{background:transparent;color:var(--mute);border:1px dashed var(--mute);font-weight:600}
 .etapes .phr[lang=en]{color:var(--mute);font-style:italic}.etapes .phr i{font-style:normal}
 .seg-etapes button{font-size:14px;line-height:1.2}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -667,7 +673,9 @@ const CONFIG = {
         {t:"On demande un avis Google si tout s'est bien passé"}
       ]}
     ]},
-    annuaire: {titre:"Annuaire", emoji:"📇", vide:"Les contacts utiles (siège, directeurs, restaurants, fournisseurs) arrivent bientôt ici."},
+    /* Annuaire fournisseurs : lu dans le Sheet « Annuaire fournisseurs (appli JBG – prototype) » (Drive, dossier Applications prototype)
+       par le script des demandes (?annuaire=1) : aucun numéro dans ce dépôt public. Le siège modifie le Sheet, l'appli suit. */
+    annuaire: {titre:"Annuaire", emoji:"📇", annuaire:true, intro:"Fournisseurs et prestataires : touchez un numéro pour appeler."},
     technique: {titre:"Technique", emoji:"🔧", vide:"Qui appeler en cas de panne (froid, plomberie, électricité, caisse, internet…) : bientôt ici."}
   },
 
@@ -1040,6 +1048,7 @@ function ecranPage(k){
   document.documentElement.style.setProperty("--c", couleur(resto));
   enTete(`${p.emoji} ${p.titre}`, resto || "Groupe JBG", "", "← Accueil");
   if (p.versions) return pageEtapes(p);
+  if (p.annuaire) return pageAnnuaire(p);
   app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 ${esc(p.vide)}</div></section>`;
   scrollTo(0,0);
 }
@@ -1055,6 +1064,46 @@ function pageEtapes(p){
       <ol class="etapes">${v.etapes.map(e => `<li><b>${ins(e.t)}</b><div>${e.note ? `<p class="note">${ins(e.note)}</p>` : ""}${phrase("🇫🇷", e.fr, "fr")}${phrase("🇬🇧", e.en, "en")}</div></li>`).join("")}</ol></section>`;
   app.querySelectorAll(".seg-etapes button").forEach(bt => bt.addEventListener("click", () => { versionEtapes = bt.dataset.v; pageEtapes(p); }));
   scrollTo(0,0);
+}
+
+/* Annuaire : contacts lus à chaque ouverture dans le Sheet du siège (via le script), recherche, numéros cliquables */
+let contactsAnnuaire = null, rechAnnuaire = "";
+async function pageAnnuaire(p, recharger = true){
+  const tete = `<h2>${esc(p.emoji + " " + p.titre)}</h2><p class="aide" style="margin:-8px 0 14px">${esc(p.intro)}</p>`;
+  if (recharger || !contactsAnnuaire){
+    app.innerHTML = `<section class="card">${tete}<div class="statut">⏳ Chargement de l'annuaire…</div></section>`;
+    try {
+      if (!CONFIG.urlGroupes) throw new Error("script");
+      const r = await fetch(`${CONFIG.urlGroupes}?annuaire=1&code=${encodeURIComponent(session ? session.c : "")}`).then(r => r.json());
+      if (!r.ok) throw new Error(r.erreur || "refus");
+      contactsAnnuaire = r.contacts || [];
+    } catch(e) {
+      if (ecran !== "page" || pageOuverte !== "annuaire") return;
+      app.innerHTML = `<section class="card">${tete}<div class="statut ko">⚠️ Annuaire indisponible (${e.message === "code" ? "code refusé" : "connexion ?"}).</div>
+        <button type="button" class="btn sec" id="re-annu">Réessayer</button></section>`;
+      $("#re-annu").addEventListener("click", () => pageAnnuaire(p));
+      return;
+    }
+    if (ecran !== "page" || pageOuverte !== "annuaire") return;   // la personne a quitté la page entre-temps
+  }
+  app.innerHTML = `<section class="card">${tete}
+    <input type="text" id="annu-rech" placeholder="🔍 Rechercher (métier, société, nom…)" value="${esc(rechAnnuaire)}" autocomplete="off" style="margin-bottom:14px">
+    <div class="annuaire" id="annu-liste"></div></section>`;
+  const liste = $("#annu-liste"), rech = $("#annu-rech");
+  const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const telHref = t => { const n = String(t || "").replace(/[\s.\-]/g, ""); return /^\+?\d{3,}$/.test(n) ? "tel:" + n : ""; };
+  const dessiner = () => {
+    const q = norm(rechAnnuaire.trim());
+    const l = contactsAnnuaire.filter(c => !q || norm([c.metier, c.societe, c.contact, c.tel, c.code].join(" ")).includes(q));
+    liste.innerHTML = l.length ? l.map(c => {
+      const qui = [c.societe, c.contact].filter(Boolean).map(esc).join(" · "), h = telHref(c.tel);
+      const tel = h ? `<a class="annu-tel" href="${h}">📞 ${esc(c.tel)}</a>` : c.tel ? `<span class="annu-tel off">${esc(c.tel)}</span>` : "";
+      const vide = !qui && !c.tel;
+      return `<div class="annu${vide ? " vide" : ""}"><div><b>${esc(c.metier)}</b>${qui ? `<small>${qui}</small>` : ""}${c.code ? `<small>Code client : ${esc(c.code)}</small>` : ""}${vide ? `<small>À compléter par le siège</small>` : ""}</div>${tel}</div>`;
+    }).join("") : `<div class="statut">Aucun contact ne correspond.</div>`;
+  };
+  rech.addEventListener("input", () => { rechAnnuaire = rech.value; dessiner(); });
+  dessiner(); scrollTo(0,0);
 }
 
 /* ---------- Fiches bureau (compte siège : même code, pas d'accès en plus) ---------- */
