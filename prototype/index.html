@@ -214,6 +214,11 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 .etapes .phr[lang=en]{color:var(--mute);font-style:italic}.etapes .phr i{font-style:normal}
 .seg-etapes button{font-size:14px;line-height:1.2}
 .n-recap{font-size:12px;opacity:.6;font-weight:700}
+/* Notifications (15/12/2026) */
+.notif-bloc{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;background:var(--card);border-radius:18px;padding:14px 16px;margin-top:14px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px rgba(0,0,0,.06)}
+.notif-bloc b{font-size:15px}.notif-bloc small{grid-column:1;color:var(--mute);font-size:13px;line-height:1.35}
+.notif-bloc button{grid-column:2;grid-row:1 / span 2;border:0;border-radius:12px;background:var(--c);color:#fff;font-weight:700;padding:10px 14px;font-size:14px;cursor:pointer;min-height:42px}
+.notif-bloc.ok b{color:var(--ok)}.notif-bloc.ok button{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
 /* Administratif (15/12/2026) */
 .ad-info{margin:0 0 6px;font-size:14.5px}.ad-info span{display:block;color:var(--mute);font-size:12.5px}
 .ad-piliers{display:flex;flex-wrap:wrap;gap:6px}.ad-piliers span{background:var(--c);color:#fff;border-radius:999px;padding:6px 11px;font-size:13.5px;font-weight:700}
@@ -339,6 +344,9 @@ const CONFIG = {
   baseDemandes: "",
   /* Script Google « Flash JBG – Récapitulatif » (fiches objectifs, points hebdo, analyses en PDF, dossier Drive Pilotage JBG / 5_Recapitulatif appli).
      Vide = la page Récapitulatif affiche « bientôt disponible ». */
+  /* Notifications (projet Firebase « JBG Groupe ») : clés publiques de l'appli web, rien de secret. null = bouton caché. */
+  notif: {firebase: {apiKey: "AIzaSyD5v8RXGIR6EE3Jbo_kwgkzRA-I1FZ3n3c", authDomain: "jbg-groupe.firebaseapp.com", projectId: "jbg-groupe", storageBucket: "jbg-groupe.firebasestorage.app", messagingSenderId: "893659947205", appId: "1:893659947205:web:31bcea0b6d74a29df8d0ac"},
+    vapid: "BB2Ae8_RPAYgF1OrjSNLGtAB2jWmlqZdFKu6poHC9Ht8OdSLRQj6hX4Yo235tkxa_00BkMGAHzTNFkHQQEGtfD4"},
   urlRecaps: "https://script.google.com/macros/s/AKfycbyOegGjQSqU8D7ebSA8xq-Aj2KFgpCbQQT14o_i5oFEjjNJuX4u5IJ4K5n9k6MiwZ_v8w/exec",
   /* Tuiles de l'accueil en plus de « Flash », dans l'ordre. Sur le site des équipes : seulement ce qui est validé.
      applis = formulaires (hebdo, groupe, achat, caisse) ; pages = pages d'info (etapes, annuaire, technique).
@@ -1160,8 +1168,10 @@ function accueil(){
       ${!siege || !CONFIG.accueil.applis.includes("hebdo") ? "" : `<button type="button" class="appli" id="t-histo-hebdo"><span class="ic">🗂️</span><b>Fiches hebdo</b><small>Historique</small></button>`}
       ${!siege ? "" : `<button type="button" class="appli" id="t-bureau"><span class="ic">🏢</span><b>Fiches bureau</b><small>Suivi mensuel</small></button>`}
     </div>
+    ${blocNotif()}
     <div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>`;
   $("#t-recap").addEventListener("click", ecranRecaps);
+  brancherNotif();
   brancherApercu();
   tuiles.forEach(t => $("#t-" + t).addEventListener("click", () => ouvrir(t)));
   app.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => ecranPage(b.dataset.page)));
@@ -1193,6 +1203,79 @@ function accueilBureauApercu(){   // les tuiles de bureau/ (code personnel) ; un
     </div><p class="aide" style="text-align:center;margin-top:12px">Avec son code personnel, une personne du bureau arrive directement ici : pas de Flash ni d'icônes des restaurants.</p>`;
   app.querySelectorAll("[data-b]").forEach(b => b.addEventListener("click", ouvrirBureau));
   brancherApercu(); scrollTo(0,0);
+}
+
+/* ---------- Notifications (15/12/2026) : Firebase Cloud Messaging ----------
+   Le téléphone s'abonne avec le code du restaurant (script urlRecaps) ; le script envoie une notification
+   à chaque nouvelle fiche (au restaurant concerné + siège) et à chaque mise à jour de l'appli (à tous).
+   Le SDK Firebase n'est chargé qu'au clic sur « Activer » : l'accueil reste instantané. */
+const KEY_NOTIF = "flash-jbg-proto-notif";
+const notifEtat = () => { try { const x = JSON.parse(localStorage.getItem(KEY_NOTIF)); return x && session && x.c === session.c ? x : null; } catch(e) { return null; } };
+const notifPossible = () => !!(CONFIG.notif && "serviceWorker" in navigator && "Notification" in window && "PushManager" in window);
+const iosHorsEcran = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
+function blocNotif(){
+  if (!CONFIG.notif || vueComme) return "";
+  if (iosHorsEcran()) return `<div class="notif-bloc"><b>🔔 Notifications</b><small>Sur iPhone : touche Partager <span style="font-size:16px">⬆️</span> puis « Sur l'écran d'accueil », et ouvre l'appli depuis l'écran d'accueil pour pouvoir les activer.</small></div>`;
+  if (!notifPossible()) return "";
+  if (notifEtat() && Notification.permission === "granted") return `<div class="notif-bloc ok"><b>🔔 Notifications activées</b><small>Tu es prévenu des nouvelles fiches et des mises à jour.</small><button type="button" id="notif-test">Tester</button></div>`;
+  if (Notification.permission === "denied") return `<div class="notif-bloc"><b>🔕 Notifications bloquées</b><small>Autorise-les dans les réglages du navigateur pour ce site, puis reviens ici.</small></div>`;
+  return `<div class="notif-bloc"><b>🔔 Être prévenu</b><small>Nouvelles fiches objectifs, points hebdo, analyses et mises à jour de l'appli.</small><button type="button" id="notif-on">Activer</button></div>`;
+}
+function brancherNotif(){
+  if ($("#notif-on")) $("#notif-on").addEventListener("click", activerNotif);
+  if ($("#notif-test")) $("#notif-test").addEventListener("click", testerNotif);
+}
+let fbPret = null;
+function chargerFirebase(){
+  if (fbPret) return fbPret;
+  const v = "10.13.2", js = n => new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = `https://www.gstatic.com/firebasejs/${v}/${n}.js`; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  fbPret = js("firebase-app-compat").then(() => js("firebase-messaging-compat")).then(() => {
+    if (!firebase.apps.length) firebase.initializeApp(CONFIG.notif.firebase);
+    const m = firebase.messaging();
+    m.onMessage(x => {   // appli ouverte : on affiche quand même la notification
+      const n = (x && x.notification) || {};
+      navigator.serviceWorker.ready.then(reg => reg.showNotification(n.title || "JBG Groupe", {body: n.body || "", icon: "icones/proto-icone-192.png", data: {lien: (x.fcmOptions && x.fcmOptions.link) || location.href}}));
+    });
+    return m;
+  });
+  fbPret.catch(() => { fbPret = null; });
+  return fbPret;
+}
+async function jetonNotif(){
+  const reg = await navigator.serviceWorker.register("firebase-messaging-sw.js", {scope: "./"});
+  await navigator.serviceWorker.ready;
+  const m = await chargerFirebase();
+  return m.getToken({vapidKey: CONFIG.notif.vapid, serviceWorkerRegistration: reg});
+}
+async function activerNotif(){
+  const b = $("#notif-on"); b.disabled = true; b.textContent = "⏳";
+  try {
+    if (await Notification.requestPermission() !== "granted") { accueil(); return; }
+    const jeton = await jetonNotif();
+    const appareil = (navigator.userAgentData && navigator.userAgentData.platform) || (navigator.userAgent.match(/iPhone|iPad|Android|Windows|Mac/) || ["?"])[0];
+    const r = await fetch(`${CONFIG.urlRecaps}?code=${encodeURIComponent(session.c)}&abonner=${encodeURIComponent(jeton)}&appareil=${encodeURIComponent(appareil)}`).then(x => x.json());
+    if (!r.ok) throw new Error(r.erreur || "refus");
+    try { localStorage.setItem(KEY_NOTIF, JSON.stringify({c: session.c, jeton})); } catch(e) {}
+    accueil();
+  } catch(e) { b.disabled = false; b.textContent = "Réessayer"; console.warn("notif", e); }
+}
+async function testerNotif(){
+  const b = $("#notif-test"), x = notifEtat(); b.disabled = true; b.textContent = "⏳";
+  try {
+    const r = await fetch(`${CONFIG.urlRecaps}?code=${encodeURIComponent(session.c)}&test=${encodeURIComponent(x.jeton)}`).then(y => y.json());
+    b.textContent = r.ok ? "Envoyée ✓" : "Échec";
+    if (!r.ok && r.erreur === "pas abonné") { localStorage.removeItem(KEY_NOTIF); accueil(); }
+  } catch(e) { b.textContent = "Échec"; }
+  setTimeout(() => { if (b.isConnected){ b.disabled = false; b.textContent = "Tester"; } }, 4000);
+}
+// Jeton renouvelé par Firebase : on le renvoie en silence au script (une fois par jour au plus)
+function rafraichirJetonNotif(){
+  const x = notifEtat(); if (!x || !notifPossible() || Notification.permission !== "granted") return;
+  const k = KEY_NOTIF + "-jour", j = new Date().toDateString(); try { if (localStorage.getItem(k) === j) return; localStorage.setItem(k, j); } catch(e) {}
+  setTimeout(() => jetonNotif().then(t => {
+    if (t !== x.jeton) try { localStorage.setItem(KEY_NOTIF, JSON.stringify({c: session.c, jeton: t})); } catch(e) {}
+    return fetch(`${CONFIG.urlRecaps}?code=${encodeURIComponent(session.c)}&abonner=${encodeURIComponent(t)}`);
+  }).catch(() => {}), 3000);
 }
 
 /* ---------- Listes lentes (annuaire, fiches hebdo) : copie gardée sur l'appareil + préchargement (14/12/2026) ----------
@@ -2409,6 +2492,8 @@ function afficherHistorique(){
 }
 
 rendu(); chargerObjectifs(); chargerCumul(); photosReprendre();
+if (session && new URLSearchParams(location.search).get("ouvrir") === "recap"){ history.replaceState(null, "", location.pathname); ecranPage("recap"); }   // clic sur une notification de fiche
+if (session) rafraichirJetonNotif();
 }
 
 function iso(d){ const p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
