@@ -30,6 +30,13 @@ header{background:var(--c);color:#fff;padding:26px 18px 54px;transition:backgrou
 header h1{margin:2px 0 0;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
 header h1 .logo-titre{display:block;height:64px;width:auto;max-width:min(300px,85%);object-fit:contain;margin:6px auto 2px}
 header.avec-logo .hd-in{text-align:center}
+/* Sélecteur « Voir comme » du siège (15/12/2026) */
+.hd-in{position:relative}header.avec-vue{padding-top:62px}
+#vue-comme{position:absolute;top:-46px;right:0;max-width:62%;min-height:36px;border:0;border-radius:99px;padding:0 34px 0 14px;font:inherit;font-size:14px;font-weight:700;color:#fff;cursor:pointer;
+  background:rgba(255,255,255,.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 13px center;-webkit-appearance:none;appearance:none}
+#vue-comme option,#vue-comme optgroup{color:#17181a;background:#fff}
+.apercu-vue{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff5dc;border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:14px;font-weight:600}
+.apercu-vue button{flex:none;border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;text-decoration:underline;cursor:pointer;color:var(--ink)}
 #sub{margin:6px 0 0;font-size:15px;opacity:.85}#sub::first-letter{text-transform:uppercase}
 main{max-width:640px;margin:-34px auto 0;padding:0 12px 170px;position:relative}
 
@@ -206,12 +213,28 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 .etapes .phr{margin:6px 0 0;font-size:14px;line-height:1.35;background:#fff;border-radius:10px;padding:7px 10px;display:grid;grid-template-columns:22px 1fr;gap:6px}
 .etapes .phr[lang=en]{color:var(--mute);font-style:italic}.etapes .phr i{font-style:normal}
 .seg-etapes button{font-size:14px;line-height:1.2}
+.n-recap{font-size:12px;opacity:.6;font-weight:700}
+/* Administratif (15/12/2026) */
+.ad-info{margin:0 0 6px;font-size:14.5px}.ad-info span{display:block;color:var(--mute);font-size:12.5px}
+.ad-piliers{display:flex;flex-wrap:wrap;gap:6px}.ad-piliers span{background:var(--c);color:#fff;border-radius:999px;padding:6px 11px;font-size:13.5px;font-weight:700}
+.ad-liste{margin:0;padding:0 0 0 18px;display:grid;gap:7px;font-size:14.5px;line-height:1.35}.ad-liste li::marker{color:var(--c)}.ad-liste.ok li::marker{content:"✓  ";color:var(--ok)}
+.ad-compte{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ad-compte div{border-radius:12px;padding:10px 6px;text-align:center;background:var(--champ)}
+.ad-compte b{display:block;font-size:24px;font-weight:800}.ad-compte small{font-size:12px;font-weight:600;color:var(--mute)}
+.ad-compte .ko{background:var(--kof)}.ad-compte .ko b{color:var(--ko)}.ad-compte .ok{background:var(--okf)}.ad-compte .ok b{color:var(--ok)}.ad-compte .or{background:#fff1dc}.ad-compte .or b{color:#c26a00}.ad-compte .bl{background:#e8eefb}.ad-compte .bl b{color:#2f5bb5}
+.ad-action{background:var(--champ);border-radius:14px;padding:12px 14px;border-left:6px solid #2f5bb5}.ad-action.ko{border-left-color:var(--ko)}.ad-action.or{border-left-color:#e08a00}
+.ad-action summary{cursor:pointer;list-style:none}.ad-action summary::-webkit-details-marker{display:none}.ad-action summary b{display:block;font-size:15px}.ad-action summary small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.ad-action summary::after{content:"Voir le détail ▾";display:block;font-size:12.5px;font-weight:700;color:var(--c);margin-top:6px}.ad-action[open] summary::after{content:"Masquer ▴"}
+.ad-action .aide{margin:12px 0 6px;font-weight:700}
+.ad-point{margin:6px 0 0;font-size:14px;line-height:1.35;background:#fff;border-radius:10px;padding:7px 10px;display:grid;grid-template-columns:22px 1fr;gap:6px}.ad-point i{font-style:normal}
+.ad-point em{display:block;font-style:normal;font-weight:700;color:var(--ko);font-size:13px;margin-top:3px}.ad-point.ko{background:var(--kof)}
+.ad-doc{margin:6px 0 0;font-size:14px;line-height:1.4;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="proto">🧪 PROTOTYPE – version d'essai, pas pour les équipes</div>
 <header id="hd"><div class="hd-in">
+  <select id="vue-comme" hidden aria-label="Voir l'accueil de"></select>
   <button type="button" class="retour" id="retour" hidden>← Autres envois</button>
   <p class="sur" id="sur">Flash JBG</p>
   <h1 id="titre">Groupe JBG</h1>
@@ -314,13 +337,17 @@ const CONFIG = {
   urlGroupes: "https://script.google.com/macros/s/AKfycbyd2ngrzhQyTy7QQ1pw1TUdVkBtpBo5AqeUTxJ9fX1MznhpRD5LPY4ArdmtsBxYHHhR/exec",
   /* "" = les demandes vont dans les copies TEST ; "reel" (site des équipes) = dans les vrais fichiers des restaurants */
   baseDemandes: "",
+  /* Script Google « Flash JBG – Récapitulatif » (fiches objectifs, points hebdo, analyses en PDF, dossier Drive Pilotage JBG / 5_Recapitulatif appli).
+     Vide = la page Récapitulatif affiche « bientôt disponible ». */
+  urlRecaps: "https://script.google.com/macros/s/AKfycbyOegGjQSqU8D7ebSA8xq-Aj2KFgpCbQQT14o_i5oFEjjNJuX4u5IJ4K5n9k6MiwZ_v8w/exec",
   /* Tuiles de l'accueil en plus de « Flash », dans l'ordre. Sur le site des équipes : seulement ce qui est validé.
      applis = formulaires (hebdo, groupe, achat, caisse) ; pages = pages d'info (etapes, annuaire, technique).
      Les tuiles siège « Fiches hebdo » / « Fiches bureau » et le code Bureau n'existent que si urlGroupes est rempli. */
-  accueil: {applis: ["hebdo", "groupe", "achat", "caisse"], pages: ["etapes", "annuaire", "technique"]},
+  accueil: {applis: ["hebdo", "groupe", "achat", "caisse"], pages: ["recap", "etapes", "annuaire", "technique", "administratif"]},
   /* Restaurants limités à certains envois (et sans aucune autre tuile). Ex. L'Apostrophe : seulement le Flash du soir (Léo 4/12). */
   envoisLimites: {"L'Apostrophe": ["fermeture"]},
   applisLimitees: {"L'Apostrophe": ["hebdo"]},   /* tuiles de l'accueil d'un restaurant limité (en plus du Flash) */
+  pagesLimitees: {"L'Apostrophe": ["recap"]},    /* pages d'info autorisées pour un restaurant limité (Léo 15/12 : Récapitulatif) */
   /* Codes d'accès : vérifiés par le script Google (onglet du script « CODES_RESTO »), plus rien ici. */
   restaurants: [
     /* logo : image blanche détourée (dossier logos/), affichée à la place du nom en haut de l'accueil seulement ; sans logo = nom écrit */
@@ -667,6 +694,113 @@ const CONFIG = {
         {t:"On demande un avis Google si tout s'est bien passé"}
       ]}
     ]},
+    /* Administratif (15/12/2026) : 2 dossiers, Fiches de poste et Hygiène. Contenu envoyé par Léo (6 fiches Word + 2 tableaux Excel), fautes corrigées. */
+    recap: {titre:"Récapitulatif", emoji:"📚", resume:"Objectifs, hebdo, analyses"},
+    administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["postes", "hygiene"]},
+    postes: {titre:"Fiches de poste", emoji:"📋", parent:"administratif", resume:"Missions de chaque poste", fiches:[
+      {id:"chef-cuisine", titre:"Chef de cuisine", emoji:"👨‍🍳", rayon:"Cuisine", infos:[["Sous l'autorité de", "Directeur / Gérant / Propriétaire"], ["Encadre", "Toute l'équipe de cuisine (sous-chefs, chefs de partie, commis, plongeurs)"]], blocs:[
+        {t:"Missions principales", l:["Concevoir, organiser et superviser la production culinaire.", "Garantir la qualité gustative et visuelle des plats.", "Manager et animer l'équipe de cuisine.", "Assurer la gestion des stocks, des coûts et des achats.", "Veiller au respect des normes d'hygiène et de sécurité alimentaire (HACCP)."]},
+        {t:"Activités et responsabilités", l:["Élaborer les menus, cartes et suggestions avec la direction et selon la saison.", "Organiser la production : répartition des tâches, contrôle des préparations, dressage.", "Contrôler la qualité des matières premières, négocier avec les fournisseurs.", "Suivre les ratios et optimiser les coûts (denrées, personnel, énergie).", "Garantir l'application des normes d'hygiène, de sécurité et de traçabilité.", "Former, encadrer et motiver l'équipe de cuisine.", "Faire une veille sur les tendances culinaires et innover.", "Participer, si nécessaire, à la production."]},
+        {t:"Compétences requises", l:["Maîtrise des techniques culinaires traditionnelles et modernes.", "Solides compétences en gestion et organisation.", "Leadership, sens du management et esprit d'équipe.", "Créativité et sens de l'innovation.", "Connaissance de la gestion des coûts, des approvisionnements et des ratios.", "Connaissance approfondie des règles d'hygiène et de sécurité alimentaire."]},
+        {t:"Profil recherché", l:["Diplôme en restauration / hôtellerie (CAP, BEP, Bac Pro, BTS ou école hôtelière).", "Expérience significative en cuisine, dont plusieurs années en encadrement.", "Excellente résistance au stress et sens des responsabilités."]},
+        {t:"Conditions de travail", l:["Horaires décalés, week-ends et jours fériés.", "Station debout prolongée et rythme soutenu."]}
+      ]},
+      {id:"chef", titre:"Chef", emoji:"🍳", rayon:"Cuisine", vide:true},
+      {id:"commis-cuisine", titre:"Commis de cuisine", emoji:"🔪", rayon:"Cuisine", infos:[["Supérieur", "Chef de cuisine"]], objectif:"Assister le chef de cuisine et l'équipe dans la préparation des plats, la gestion des stocks et la propreté de la cuisine.", blocs:[
+        {t:"Préparation des ingrédients", l:["Mesurer et peser les ingrédients selon les recettes.", "Éplucher, couper, hacher et préparer les ingrédients.", "Aider à la mise en place des postes de travail."]},
+        {t:"Cuisson et assemblage", l:["Suivre les instructions du chef pour la cuisson des plats.", "Assembler les plats en respectant les normes de présentation."]},
+        {t:"Gestion des stocks", l:["Vérifier régulièrement les niveaux des ingrédients.", "Aider à la réception des livraisons et au rangement des produits.", "Participer à l'inventaire avec le chef."]},
+        {t:"Nettoyage et entretien", l:["Garder propres les équipements, ustensiles et plans de travail.", "Participer au nettoyage général de la cuisine selon les normes d'hygiène."]},
+        {t:"Hygiène et sécurité alimentaire", l:["Suivre les règles d'hygiène personnelle.", "Respecter les normes de sécurité alimentaire en toutes circonstances."]},
+        {t:"Travail en équipe", l:["Travailler en étroite collaboration avec l'équipe de cuisine.", "Bien communiquer avec le chef et les collègues."]},
+        {t:"Compétences requises", l:["Bases des techniques de cuisine.", "Savoir suivre des recettes et des instructions.", "Bonne endurance physique, capacité à travailler sous pression.", "Sens de l'organisation et de la propreté.", "Esprit d'équipe et bonne communication."]},
+        {t:"Formation et expérience", l:["Diplôme en cuisine ou expérience équivalente.", "Une expérience de commis est un atout."]},
+        {t:"Conditions de travail", l:["Horaires flexibles, week-ends et jours fériés compris.", "Rythme rapide et exigeant."]}
+      ]},
+      {id:"polyvalent-cuisine", titre:"Polyvalent cuisine", emoji:"🥕", rayon:"Cuisine", objectif:"Assister le chef et l'équipe de cuisine dans la préparation et la production des plats, en respectant les normes d'hygiène et de sécurité alimentaire.", blocs:[
+        {t:"Préparation des ingrédients", l:["Découper, laver et préparer légumes, viandes, poissons…", "Mesurer et peser les ingrédients selon les recettes."]},
+        {t:"Aide à la cuisson", l:["Aider à la cuisson des plats en suivant les instructions du chef.", "Contrôler la température des équipements de cuisson."]},
+        {t:"Approvisionnement", l:["Vérifier et réapprovisionner les stocks d'ingrédients.", "Travailler avec le responsable des achats pour avoir les produits nécessaires."]},
+        {t:"Nettoyage et entretien", l:["Garder propres la cuisine, les équipements et les zones de préparation.", "Respecter les normes d'hygiène et la sécurité en cuisine."]},
+        {t:"Aide pendant le service", l:["Aider au service : envoyer les plats, dresser les assiettes…", "Travailler avec l'équipe pour un service efficace."]},
+        {t:"Sécurité", l:["Appliquer les règles de sécurité alimentaire et les bonnes pratiques d'hygiène.", "Signaler toute panne d'équipement ou tout problème de sécurité."]},
+        {t:"Compétences requises", l:["Expérience dans un poste similaire en cuisine.", "Connaissance des normes d'hygiène et de sécurité alimentaire.", "Savoir travailler en équipe et suivre les instructions.", "Bonne résistance au stress pendant les services chargés.", "Polyvalence : s'adapter à différentes tâches."]},
+        {t:"Formation", l:["Diplôme en cuisine ou expérience équivalente.", "Formation en hygiène alimentaire souhaitée."]},
+        {t:"Conditions de travail", l:["Horaires flexibles selon les besoins du restaurant.", "Environnement dynamique et parfois exigeant."]}
+      ]},
+      {id:"chef-de-rang", titre:"Chef de rang", emoji:"🍷", rayon:"Salle", piliers:["Ponctualité et assiduité", "Présentation", "Prise de commande", "Encaissement", "Team spirit"], blocs:[
+        {t:"Savoir-être", l:["Avoir en toutes circonstances un comportement et une présentation à l'image de l'entreprise.", "Comprendre vite le besoin du client et le conseiller.", "Anticiper les conflits avec les collègues.", "Être toujours présentable : tenue de travail propre et en bon état.", "Porter la politique commerciale de l'établissement.", "Gérer les réclamations et les remarques négatives.", "Intervenir auprès du client dans les limites de son rôle.", "S'adapter à tous les types de clients.", "Travailler en équipe en respectant la hiérarchie."]},
+        {t:"Savoir-faire", l:["Adopter les bons gestes et postures pour travailler en sécurité.", "Éviter les allers-retours à vide pendant le service.", "Appliquer les consignes d'hygiène et de sécurité.", "Assurer tout le service, de l'arrivée du client à son départ, sans incident.", "Garantir la qualité du service.", "Mettre le client au centre de son travail.", "Réagir tout de suite à un incident ou un problème.", "S'organiser pour réduire l'attente du client.", "Synchroniser cuisine et salle pour un service fluide."]},
+        {t:"Entretien du restaurant", l:["Garder la salle et les arrières propres et rangés."]},
+        {t:"Veille", l:["Suivre les nouvelles tendances et réglementations (droit, produits, terrasses, assurance…)."]},
+        {t:"Satisfaction client", l:["Collecter les avis et retours clients, les analyser et proposer des améliorations."]},
+        {t:"Service du matin", l:["Ouverture : vérifier que toutes les ampoules de la salle fonctionnent.", "Bar : démarrer les machines (café, chocolat), petite mise en place fruits et glaçons.", "Devanture : sortir les affichages, installer les stands (fruits de mer, viennoiseries), nettoyer les guéridons et y poser une carte et un cendrier.", "Mise en place : balai sur les espaces extérieurs, dresser terrasse, jardin et salle, mise en place complète (verres, serviettes, couverts, condiments), remplir les condiments.", "Groupes du jour : tables dressées, carafes d'eau prêtes, vins prêts et ouverts, desserts remontés au bar (voir avec le chef).", "11 h 00 : pause repas de 30 min.", "11 h 45 : briefing devant le bar.", "Service : accueillir chaque client de son rang, rester si possible à l'accueil pour attirer les clients, être un vendeur.", "Fin de service : rang propre, réassort des consoles, vides triés et descendus à la cave, consignes données au collègue."]},
+        {t:"Service du soir", l:["16 h 00 : pause repas. Donner les consignes aux collègues de garde, rendre un rang propre et réapprovisionné.", "16 h 45 : briefing devant le bar.", "Préparer les mises en place groupes (voir avec le MDH).", "Nettoyage (voir la fiche de nettoyage).", "Service : accueillir chaque client de son rang, être un vendeur."]},
+        {t:"Fin de shift", l:["Clôturer toutes ses tables dans la caisse.", "Demander sa bande caisse au MDH.", "Préparer sa caisse : tickets CB et billets bien rangés.", "Rendre une caisse juste au MDH ; en cas de problème, demander une vérification au MDH.", "Passer les couverts au vinaigre pour le lendemain.", "Nettoyer son espace de travail et passer le balai dehors.", "Ranger et nettoyer consoles et offices.", "Préparer les mises en place groupes du lendemain.", "Trier et ranger le linge salle et les vides à la cave."]},
+        {t:"Déroulé d'un bon service", l:["Accueillir le client et l'accompagner à sa table.", "Présenter la carte (la connaître parfaitement) et les suggestions du jour.", "Proposer un apéritif et les eaux plate et gazeuse.", "Conseiller le client, présenter la carte des vins et conseiller les boissons.", "Prendre la commande, la vérifier avec les clients et l'enregistrer dans la caisse.", "Mettre les bons couverts, sauces et condiments ; servir selon les normes de la maison.", "Présenter l'addition, encaisser et vérifier l'encaissement.", "Débarrasser, nettoyer et redresser la table.", "Inviter le client à laisser un avis sur les réseaux."], note:"Important : ne pas laisser les plats sous le passe. Vérifier son bon avant de prendre chaque commande (bar et cuisine) : ne pas partir sans le bon sur l'assiette ni sans tous les plats. Bien organisé, le service est fluide et le client satisfait. Un bon service, c'est un tips garanti."}
+      ]},
+      {id:"commis-salle", titre:"Commis de salle", emoji:"🍽️", rayon:"Salle", vide:true}
+    ]},
+    hygiene: {titre:"Hygiène", emoji:"🧼", parent:"administratif", resume:"Audit, contrôles, documents", onglets:[
+      {id:"actions", titre:"À corriger"}, {id:"grille", titre:"Grille de contrôle"}, {id:"urssaf", titre:"URSSAF"}],
+      /* Suivi des recommandations de l'audit qualité (19 rubriques). Statut : tous « Non réalisé » dans le fichier reçu. */
+      actions:[
+        {n:4, t:"Hygiène du personnel", u:"Urgent", lead:"Gérant", risque:"Sanitaire / conformité", constat:["Robinets sans contact et distributeurs d'essuie-mains en panne", "Pas de poubelles au vestiaire et aux toilettes du personnel", "Coiffe et gants pas toujours portés", "Trousse à pharmacie introuvable"], faire:["Réparer les robinets sans contact, recharger les distributeurs d'essuie-mains", "Installer des poubelles dans les espaces du personnel", "Refaire la trousse à pharmacie ou la rendre accessible à tous"], suivi:"Piles à changer, 2 poubelles à acheter (vestiaire et WC du personnel)."},
+        {n:5, t:"Nettoyage et désinfection", u:"Urgent", lead:"Directeur et gérant", risque:"Sanitaire / contamination", constat:["Lave-vaisselle défaillant", "Fiches techniques et de sécurité pas à jour", "Pas de plan de nettoyage et désinfection (N&D)", "Pas de test microbiologique des surfaces"], faire:["Faire tourner le lave-vaisselle à pleine capacité", "Mettre en place les fiches techniques, à jour et accessibles", "Mettre en place un plan de N&D", "Faire des tests microbiologiques de surfaces réguliers"], suivi:"Lave-vaisselle réparé. Fiches techniques, plan N&D et test microbiologique à faire."},
+        {n:7, t:"Stockage en chambres froides", u:"Urgent", lead:"Directeur et gérant", risque:"Financier / sanitaire", constat:["Produits avec DLC secondaire dépassée", "Pas de consignes écrites ni d'enregistrements"], faire:["Mettre la DLC secondaire sur tous les produits entamés", "Rédiger les consignes et les fiches d'enregistrement"], suivi:"Étiquettes DLC secondaire à commander, consignes écrites à faire."},
+        {n:8, t:"Stockage en réserves sèches", u:"Urgent", lead:"Directeur et gérant", risque:"Sanitaire / perte de stock (nuisibles)", constat:["Pas de preuve de protection contre les nuisibles", "Pas de consignes écrites ni d'enregistrements"], faire:["Tenir à disposition le contrat anti-nuisibles", "Rédiger les consignes et les fiches d'enregistrement"], suivi:"Factures anti-nuisibles disponibles, consignes de l'épicerie à faire."},
+        {n:1, t:"Responsabilité de la direction", u:"Important", lead:"Gérant", risque:"Juridique / légal", constat:["Pas de déclaration auprès de la DSV (services vétérinaires)", "Pas d'évaluation régulière des règles d'hygiène", "Pas de procédure écrite en cas de TIAC (intoxication alimentaire collective)", "Pas de contrôles bactériologiques"], faire:["Faire la déclaration DSV (ou montrer la preuve)", "Évaluer régulièrement le respect des règles d'hygiène", "Écrire la procédure à suivre en cas de TIAC"]},
+        {n:2, t:"Hygiène des locaux", u:"Important", lead:"Gérant", risque:"Conformité / sanitaire", constat:["Pas de document prouvant la potabilité de l'eau"], faire:["Demander le certificat de potabilité au fournisseur d'eau"]},
+        {n:3, t:"Équipements et ustensiles", u:"Important", lead:"Directeur", risque:"Sanitaire / contamination", constat:["Pas de plan de maintenance des groupes froid", "Équipements bien rangés mais pas assez propres"], faire:["Mettre en place un plan de maintenance du froid (ou le demander au prestataire)", "Nettoyer régulièrement équipements et ustensiles"]},
+        {n:10, t:"Poste boisson", u:"Important", lead:"Directeur", risque:"Sanitaire / contamination", constat:["Poubelles trop proches des boissons"], faire:["Ne laisser que les contenants vides (bouteilles, fûts) près des poubelles"]},
+        {n:6, t:"Achats et réception", u:"À effectuer", lead:"Gérant", risque:"Financier (produits non conformes)", constat:["Pas de consignes écrites ni d'enregistrements à la réception"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
+        {n:9, t:"Produits non alimentaires", u:"À effectuer", lead:"Gérant", risque:"Sanitaire / contamination", constat:["Pas de consignes écrites ni d'enregistrements"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
+        {n:12, t:"Légumerie, déboîtage, décongélation", u:"À effectuer", lead:"Gérant", risque:"Opérationnel / financier", constat:["Pas de consignes écrites ni d'enregistrements"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
+        {n:13, t:"Préparations froides et desserts", u:"À effectuer", lead:"Gérant", risque:"Sanitaire", constat:["Pas de consignes écrites ni d'enregistrements"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
+        {n:14, t:"Préparations chaudes", u:"À effectuer", lead:"Gérant", risque:"Sanitaire", constat:["Pas de consignes écrites ni d'enregistrements"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
+        {n:15, t:"Préparations à l'avance (froid)", u:"À effectuer", lead:"Gérant", risque:"Financier / sanitaire (chaîne du froid)", constat:["Pas de consignes écrites ni d'enregistrements"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
+        {n:16, t:"Service des repas", u:"À effectuer", lead:"Directeur et gérant", risque:"Juridique", constat:["Températures des plats chauds et froids pas enregistrées", "Pas de consignes écrites"], faire:["Enregistrer les températures des plats", "Rédiger les consignes et les fiches d'enregistrement"]},
+        {n:18, t:"Plonge batterie et couverts", u:"À effectuer", lead:"Gérant", risque:"Sanitaire", constat:["Pas de consignes écrites ni d'enregistrements"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
+        {n:19, t:"Déchets", u:"À effectuer", lead:"Gérant", risque:"Sanitaire", constat:["Local déchets mal utilisé", "Pas de consignes écrites ni d'enregistrements"], faire:["Bien utiliser le local déchets pour éviter toute contamination", "Rédiger les consignes et les fiches d'enregistrement"]}
+      ],
+      /* Grille audit qualité & hygiène (onglet « Contrôle Hygiène ») + résultat du contrôle du 30/10/2025. r : ok / ko / nv (non vu) / so (sans objet) */
+      dateControle:"30/10/2025",
+      grille:[
+        {t:"Responsabilité de la direction", p:[["Responsable hygiène nommé, autocontrôles suivis", "so"], ["Traçabilité et gestion en cas de TIAC (plats témoins, DLC)", "ok"]]},
+        {t:"Hygiène des locaux", p:[["Sols, murs, plafonds propres, adaptés et faciles à nettoyer", "ok"], ["Eaux usées et ventilation : pas de reflux ni d'odeurs", "ok"]]},
+        {t:"Équipements et ustensiles", p:[["Équipements en bon état, faciles à nettoyer et démonter", "ok"], ["Équipements de froid fonctionnels (plan de maintenance non obligatoire)", "ok"]]},
+        {t:"Hygiène du personnel", p:[["Tenue, coiffe, lavage des mains ; points d'eau sans contact avec essuie-mains et savon", "ok"], ["Au moins 1 personne formée HACCP par établissement", "ok"]]},
+        {t:"Nettoyage et désinfection", p:[["Plan de nettoyage / désinfection affiché et suivi", "ok"], ["Produits rangés, identifiés, efficacité prouvée par contrôles", "ok"]]},
+        {t:"Achats et réception", p:[["Contrôle à réception : températures, DLC, état des emballages", "ok"]]},
+        {t:"Chambres froides", p:[["Températures contrôlées et enregistrées", "ok"], ["Crus et cuits séparés, pas de cartons en zone propre", "ok"]]},
+        {t:"Réserves sèches", p:[["Produits datés et étiquetés", "ok", "2 ou 3 préparations en chambre froide avec DLC dépassée"], ["Local propre, protégé des nuisibles : contrat anti-nuisibles + date du dernier passage", "ok"]]},
+        {t:"Produits non alimentaires", p:[["Bien séparés des denrées alimentaires", "ok"], ["Rangés et étiquetés pour éviter les confusions", "ok"]]},
+        {t:"Poste boisson", p:[["Stockage adapté (température, humidité)", "ok"], ["Matériel propre et bien entretenu", "ok"]]},
+        {t:"Viandes et volailles", p:[["Zones de découpe isolées (pas de contamination croisée)", "ok"], ["Chaîne du froid tenue jusqu'à la préparation", "ok"]]},
+        {t:"Légumerie / décongélation", p:[["Légumes bruts désinfectés, bonne décongélation", "nv"], ["Dates de mise en décongélation enregistrées", "nv"]]},
+        {t:"Préparations froides et desserts", p:[["Températures du local et des denrées surveillées", "ko", "Pas de thermomètre dans les frigos"], ["Produits périssables entamés bien gérés", "ko", "Certaines DLC sont dépassées"]]},
+        {t:"Préparations chaudes", p:[["Températures de cuisson et de maintien au chaud respectées", "nv"], ["Huiles de friture surveillées et changées ; contrat de récupération des huiles", "nv"]]},
+        {t:"Préparations à l'avance", p:[["Refroidissement rapide suivi et enregistré (cellule : procédure + tableau)", "so"], ["DLC déterminée et étiquetage clair des plats", "ok"]]},
+        {t:"Service des repas", p:[["Chaîne du chaud et du froid tenue jusqu'au service", "ok"], ["Matériel, vaisselle et sanitaires clients propres", "ok", "Robot à nettoyer"]]},
+        {t:"Plonge", p:[["Sale et propre bien séparés", "ok"], ["Ustensiles propres rangés à l'abri", "ok"]]},
+        {t:"Déchets", p:[["Local déchets propre, fermé, marche en avant respectée", "ko", "Poubelle qui traîne en dehors des bacs"], ["Évacuation régulière, sans risque pour le personnel", "ko"]]}
+      ],
+      /* Contrôle URSSAF & inspection du travail : documents à avoir prêts */
+      urssaf:[
+        {t:"Identité de l'entreprise", d:"Kbis, attestation INSEE (SIRET / SIREN), statuts, registre unique du personnel"},
+        {t:"Déclarations sociales", d:"DSN (copies), DPAE, justificatifs URSSAF, titres de séjour valides des salariés étrangers, contrats de sous-traitance avec attestation de vigilance URSSAF"},
+        {t:"Contrats de travail", d:"CDI, CDD, apprentissage, intérim, avenants, conventions de stage, attestations URSSAF des prestataires"},
+        {t:"Travail dissimulé", d:"Registre unique du personnel, plannings signés, DPAE, preuves de paiement des salaires (virements)"},
+        {t:"Durée du travail", d:"Plannings, relevés d'heures / pointage, feuilles de présence"},
+        {t:"Rémunérations et avantages", d:"Bulletins de paie, tableaux des primes, avantages en nature (logement, véhicule, repas), notes de frais"},
+        {t:"Calcul des cotisations", d:"Bulletins de paie, logiciel de paie paramétré, calcul des exonérations (réduction Fillon…)"},
+        {t:"Cotisations spéciales", d:"Retraite complémentaire (Agirc-Arrco), prévoyance, assurance chômage, OPCO (formation), Action Logement"},
+        {t:"Versements", d:"Avis de paiement URSSAF, justificatifs de virements, attestation de régularité sociale"},
+        {t:"Santé et sécurité", d:"Document unique (DUERP), rapports de la médecine du travail, attestations de formation hygiène, plan de prévention"},
+        {t:"Représentants du personnel", d:"PV des élections CSE, affichage des élus, PV de réunions, accords d'entreprise"},
+        {t:"Affichages obligatoires", d:"Horaires collectifs, convention collective, coordonnées de l'inspection et de la médecine du travail, numéros d'urgence"}
+      ]
+    },
     annuaire: {titre:"Annuaire", emoji:"📇", vide:"Les contacts utiles (siège, directeurs, restaurants, fournisseurs) arrivent bientôt ici."},
     technique: {titre:"Technique", emoji:"🔧", vide:"Qui appeler en cas de panne (froid, plomberie, électricité, caisse, internet…) : bientôt ici."}
   },
@@ -955,6 +1089,7 @@ function sauver(){ try { localStorage.setItem(KEY, JSON.stringify(brouillons)); 
 function logo(nom){ const r = CONFIG.restaurants.find(x => x.nom === nom); return r && r.logo ? r.logo : ""; }
 function couleur(nom){ const r = CONFIG.restaurants.find(x => x.nom === nom); return r ? r.couleur : "#212221"; }
 function enTete(sur, titre, sub, retour, avecLogo){
+  $("#vue-comme").hidden = true; document.querySelector("header").classList.remove("avec-vue");
   $("#sur").textContent = sur;
   const lg = avecLogo && logo(titre);   // logo seulement sur l'accueil ; ailleurs, le nom écrit
   document.querySelector("header").classList.toggle("avec-logo", !!lg);
@@ -997,24 +1132,28 @@ function ecranConnexion(msg){
     accueil(); chargerObjectifs(); chargerCumul();
   });
 }
-function deconnecter(){ session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); localStorage.removeItem("flash-jbg-proto-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} oublierListes(); contactsAnnuaire = null; fichesHebdo = null; type = null; ecranConnexion(); }
+function deconnecter(){ vueComme = ""; session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); localStorage.removeItem("flash-jbg-proto-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} oublierListes(); contactsAnnuaire = null; fichesHebdo = null; type = null; ecranConnexion(); }
 
 /* ---------- Écran 2 : accueil, 2 grandes tuiles ---------- */
-function tuilesAccueil(resto){
-  if (resto && limite(resto)) return {tuiles: (CONFIG.applisLimitees || {})[resto] || [], pages: [], siege: false};   // restaurant limité : le Flash (+ ses tuiles autorisées)
-  return {tuiles: CONFIG.accueil.applis.filter(t => !verrouille() || demandeOuverte(t, resto)),
-    pages: CONFIG.accueil.pages.filter(k => CONFIG.pages[k]), siege: !verrouille() && !!CONFIG.urlGroupes};
+function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil d'un restaurant (sélecteur « Voir comme »)
+  if (resto && limite(resto)) return {tuiles: (CONFIG.applisLimitees || {})[resto] || [], pages: ((CONFIG.pagesLimitees || {})[resto] || []).filter(k => CONFIG.pages[k]), siege: false};   // restaurant limité : le Flash (+ ses tuiles autorisées)
+  const tel = verrouille() || apercu;
+  return {tuiles: CONFIG.accueil.applis.filter(t => !tel || demandeOuverte(t, resto)),
+    pages: CONFIG.accueil.pages.filter(k => CONFIG.pages[k]), siege: !tel && !!CONFIG.urlGroupes};
 }
 function accueilVide(){ const t = tuilesAccueil(verrouille() ? session.resto : ""); return !t.tuiles.length && !t.pages.length && !t.siege; }
 function accueil(){
   if (!session) return ecranConnexion();
   type = null; ecran = "accueil"; document.body.className = "accueil";
-  const resto = verrouille() ? session.resto : "";
+  const estSiege = !verrouille(), vue = estSiege ? vueComme : "";
+  if (vue === "bureau") return accueilBureauApercu();
+  const resto = verrouille() ? session.resto : vue;
   document.documentElement.style.setProperty("--c", couleur(resto));
   enTete("Flash JBG", resto || "Groupe JBG", dateLongue(dateParDefaut()), false, true);
-  const {tuiles, pages, siege} = tuilesAccueil(resto);
-  if (accueilVide()) return ecranRecaps(true);   // seulement « Flash » : on ouvre directement le choix du récap
-  app.innerHTML = `<div class="apps">
+  if (estSiege) selecteurVue();
+  const {tuiles, pages, siege} = tuilesAccueil(resto, !!vue);
+  if (!vue && accueilVide()) return ecranRecaps(true);   // seulement « Flash » : on ouvre directement le choix du récap
+  app.innerHTML = `${vue ? bandeauApercu(vue) : ""}<div class="apps">
       <button type="button" class="appli" id="t-recap"><span class="ic">⚡</span><b>Flash</b></button>
       ${tuiles.map(t => `<button type="button" class="appli" id="t-${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>`).join("")}
       ${pages.map(k => [k, CONFIG.pages[k]]).map(([k, p]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${p.emoji}</span><b>${esc(p.titre)}</b></button>`).join("")}
@@ -1023,6 +1162,7 @@ function accueil(){
     </div>
     <div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>`;
   $("#t-recap").addEventListener("click", ecranRecaps);
+  brancherApercu();
   tuiles.forEach(t => $("#t-" + t).addEventListener("click", () => ouvrir(t)));
   app.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => ecranPage(b.dataset.page)));
   $("#changer-code").addEventListener("click", deconnecter);
@@ -1030,6 +1170,29 @@ function accueil(){
   if ($("#t-bureau")) $("#t-bureau").addEventListener("click", ouvrirBureau);
   scrollTo(0,0);
   prechargerListes();
+}
+
+/* ---------- Siège : sélecteur « Voir comme » en haut à droite de l'accueil (15/12/2026) ----------
+   Montre l'accueil tel que le voit chaque profil : siège, bureau, ou chaque restaurant (calculé depuis CONFIG). */
+let vueComme = "";   // "" = siège, "bureau", ou le nom d'un restaurant
+function selecteurVue(){
+  const s = $("#vue-comme"), o = (val, txt) => `<option value="${esc(val)}" ${val === vueComme ? "selected" : ""}>${esc(txt)}</option>`;
+  s.innerHTML = o("", "🏛️ Vue siège") + o("bureau", "🏢 Vue bureau") + `<optgroup label="Vue restaurant">${CONFIG.restaurants.map(r => o(r.nom, "🍽️ " + r.nom)).join("")}</optgroup>`;
+  s.hidden = false; document.querySelector("header").classList.add("avec-vue");
+}
+$("#vue-comme").addEventListener("change", e => { vueComme = e.target.value; accueil(); });
+const bandeauApercu = vue => `<div class="apercu-vue"><span>👁️ Aperçu : l'accueil ${vue === "bureau" ? "d'une personne du bureau" : "de " + esc(vue)}</span><button type="button" id="fin-apercu">Revenir à ma vue</button></div>`;
+function brancherApercu(){ if ($("#fin-apercu")) $("#fin-apercu").addEventListener("click", () => { vueComme = ""; accueil(); }); }
+function accueilBureauApercu(){   // les tuiles de bureau/ (code personnel) ; un clic ouvre l'espace Bureau
+  document.documentElement.style.setProperty("--c", "#212221");
+  enTete("Flash JBG · Bureau", "Espace bureau", "Mon espace", false); selecteurVue();
+  app.innerHTML = bandeauApercu("bureau") + `<div class="apps">
+      <button type="button" class="appli" data-b><span class="ic">✅</span><b>To-do</b><small>Tout le bureau</small></button>
+      <button type="button" class="appli" data-b><span class="ic">📝</span><b>Évaluations mensuelles</b><small>Sa fiche + son équipe</small></button>
+      <button type="button" class="appli" data-b><span class="ic">🧼</span><b>Inventaire</b><small>Grille hygiène · 3 personnes seulement</small></button>
+    </div><p class="aide" style="text-align:center;margin-top:12px">Avec son code personnel, une personne du bureau arrive directement ici : pas de Flash ni d'icônes des restaurants.</p>`;
+  app.querySelectorAll("[data-b]").forEach(b => b.addEventListener("click", ouvrirBureau));
+  brancherApercu(); scrollTo(0,0);
 }
 
 /* ---------- Listes lentes (annuaire, fiches hebdo) : copie gardée sur l'appareil + préchargement (14/12/2026) ----------
@@ -1087,9 +1250,13 @@ function ecranPage(k){
   type = null; ecran = "page"; document.body.className = "choix-recap";
   const resto = verrouille() ? session.resto : "";
   document.documentElement.style.setProperty("--c", couleur(resto));
-  enTete(`${p.emoji} ${p.titre}`, resto || "Groupe JBG", "", "← Accueil");
+  enTete(`${p.emoji} ${p.titre}`, resto || "Groupe JBG", "", p.parent ? "← " + CONFIG.pages[p.parent].titre : "← Accueil");
   if (p.versions) return pageEtapes(p);
+  if (p.dossiers) return pageAdministratif(p);
+  if (p.fiches) return pagePostes(p);
+  if (p.onglets) return pageHygiene(p);
   if (k === "annuaire") return pageAnnuaire(p);
+  if (k === "recap") return pageRecap(p);
   app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 ${esc(p.vide)}</div></section>`;
   scrollTo(0,0);
 }
@@ -1136,6 +1303,120 @@ function listeAnnuaire(){
       <small>📞 ${esc(c.tel)}${c.code ? ` · Code client : ${esc(c.code)}` : ""}</small></div>
       ${h ? `<a href="${h}" style="flex:none;border-radius:12px;background:var(--c);color:#fff;font-weight:700;padding:10px 12px;font-size:14px;text-decoration:none">Appeler</a>` : ""}</div>`; }).join("")
     : `<div class="statut">${tous.length ? "Aucun contact pour cette recherche." : "Aucun contact pour l'instant."}</div>`;
+}
+
+/* ---------- Administratif (15/12/2026) : dossiers Fiches de poste + Hygiène. Contenu dans CONFIG.pages, rien à charger : ouverture immédiate ---------- */
+let ficheOuverte = "", ongletHygiene = "actions";
+function pageAdministratif(p){
+  app.innerHTML = `<div class="apps">${p.dossiers.map(k => [k, CONFIG.pages[k]]).map(([k, d]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${d.emoji}</span><b>${esc(d.titre)}</b>${d.resume ? `<small>${esc(d.resume)}</small>` : ""}</button>`).join("")}</div>`;
+  app.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => { ficheOuverte = ""; ecranPage(b.dataset.page); }));
+  scrollTo(0,0);
+}
+function pagePostes(p){
+  const f = p.fiches.find(x => x.id === ficheOuverte);
+  if (!f){
+    const rayons = [...new Set(p.fiches.map(x => x.rayon))];
+    app.innerHTML = rayons.map(r => `<section class="card"><h2>${r === "Salle" ? "🍷" : "🔥"} ${esc(r)}</h2><div class="envois">
+      ${p.fiches.filter(x => x.rayon === r).map(x => `<button type="button" class="envoi" data-fiche="${x.id}"><span class="e">${x.emoji}</span>
+        <span><b>${esc(x.titre)}</b><small>${x.vide ? "Fiche à compléter" : esc(x.blocs.length + " rubriques")}</small></span></button>`).join("")}</div></section>`).join("");
+    app.querySelectorAll("[data-fiche]").forEach(b => b.addEventListener("click", () => { ficheOuverte = b.dataset.fiche; ecranPage("postes"); }));
+    return scrollTo(0,0);
+  }
+  enTete("📋 Fiche de poste", f.titre, f.rayon, "← Fiches de poste");
+  if (f.vide){ app.innerHTML = `<section class="card"><h2>${esc(f.emoji + " " + f.titre)}</h2><div class="statut">🚧 Fiche en cours de rédaction.</div></section>`; return scrollTo(0,0); }
+  app.innerHTML = `<section class="card"><h2>${esc(f.emoji + " " + f.titre)}</h2>
+      ${(f.infos || []).map(([k, val]) => `<p class="ad-info"><span>${esc(k)}</span>${esc(val)}</p>`).join("")}
+      ${f.objectif ? `<p class="note" style="margin-top:10px">🎯 ${esc(f.objectif)}</p>` : ""}
+      ${f.piliers ? `<p class="aide" style="margin:10px 0 6px">Les 5 piliers</p><div class="ad-piliers">${f.piliers.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}</section>
+    ${f.blocs.map(b => `<section class="card"><h2>${esc(b.t)}</h2><ul class="ad-liste">${b.l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${b.note ? `<p class="note" style="margin:12px 0 0">⚠️ ${esc(b.note)}</p>` : ""}</section>`).join("")}`;
+  scrollTo(0,0);
+}
+function pageHygiene(p){
+  const seg = `<div class="seg seg-etapes" style="margin-bottom:14px">${p.onglets.map(o => `<button type="button" data-o="${o.id}" class="${o.id === ongletHygiene ? "on" : ""}">${esc(o.titre)}</button>`).join("")}</div>`;
+  let corps = "";
+  if (ongletHygiene === "actions"){
+    const niv = [["Urgent", "ko", "🔴"], ["Important", "or", "🟠"], ["À effectuer", "bl", "🔵"]];
+    corps = `<section class="card"><h2>🔎 Audit qualité : plan d'action</h2>
+        <div class="ad-compte">${niv.map(([u, c, e]) => `<div class="${c}"><b>${p.actions.filter(a => a.u === u).length}</b><small>${e} ${esc(u)}</small></div>`).join("")}</div>
+        <p class="aide" style="margin:10px 0 0">${p.actions.length} points à corriger, tous « non réalisé » dans le dernier suivi.</p></section>
+      ${niv.map(([u, c, e]) => `<section class="card"><h2>${e} ${esc(u)}</h2><div class="fiches">${p.actions.filter(a => a.u === u).map(a => `
+        <details class="ad-action ${c}"><summary><b>${esc(a.t)}</b><small>${esc(a.lead)} · ${esc(a.risque)}</small></summary>
+          <p class="aide">Constaté</p><ul class="ad-liste">${a.constat.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+          <p class="aide">À faire</p><ul class="ad-liste ok">${a.faire.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+          ${a.suivi ? `<p class="note" style="margin:10px 0 0">📝 ${esc(a.suivi)}</p>` : ""}</details>`).join("")}</div></section>`).join("")}`;
+  } else if (ongletHygiene === "grille"){
+    const lib = {ok:["✅", "Satisfaisant"], ko:["❌", "Non satisfaisant"], nv:["👁️", "Non vu"], so:["➖", "Sans objet"]};
+    const tous = p.grille.flatMap(g => g.p), n = r => tous.filter(x => x[1] === r).length;
+    corps = `<section class="card"><h2>📋 Ce que le contrôleur vérifie</h2>
+        <p class="aide" style="margin:-6px 0 12px">Résultat du contrôle du ${esc(p.dateControle)}</p>
+        <div class="ad-compte"><div class="ok"><b>${n("ok")}</b><small>✅ OK</small></div><div class="ko"><b>${n("ko")}</b><small>❌ Non OK</small></div><div class="bl"><b>${n("nv") + n("so")}</b><small>👁️ Non vu / sans objet</small></div></div></section>
+      <section class="card"><ol class="etapes">${p.grille.map(g => `<li><b>${esc(g.t)}</b><div>${g.p.map(([txt, r, com]) => `<p class="ad-point ${r}"><i title="${lib[r][1]}">${lib[r][0]}</i><span>${esc(txt)}${com ? `<em>${esc(com)}</em>` : ""}</span></p>`).join("")}</div></li>`).join("")}</ol></section>`;
+  } else {
+    corps = `<section class="card"><h2>🏛️ Contrôle URSSAF & inspection du travail</h2><p class="aide" style="margin:-6px 0 12px">Les documents à avoir prêts le jour du contrôle.</p>
+      <ol class="etapes">${p.urssaf.map(u => `<li><b>${esc(u.t)}</b><div><p class="ad-doc">${esc(u.d)}</p></div></li>`).join("")}</ol></section>`;
+  }
+  app.innerHTML = seg + corps;
+  app.querySelectorAll(".seg-etapes button").forEach(bt => bt.addEventListener("click", () => { ongletHygiene = bt.dataset.o; pageHygiene(p); }));
+  scrollTo(0,0);
+}
+
+/* ---------- Récapitulatif (15/12/2026) : historique des fiches objectifs, points hebdo et analyses mensuelles (PDF) ----------
+   Liste lue sur le script urlRecaps (un restaurant ne reçoit que ses fiches, le siège toutes). Copie gardée sur l'appareil :
+   la page s'ouvre tout de suite, puis se met à jour en silence. Le PDF est envoyé par le script (aucun lien public). */
+let fichesRecap = null, ongletRecap = "objectif", filtreRecapResto = "";
+const TYPES_RECAP = [{id:"objectif", titre:"Objectifs", emoji:"🎯"}, {id:"hebdo", titre:"Hebdo", emoji:"📅"}, {id:"analyse", titre:"Analyses", emoji:"📈"}];
+const MOIS_FR = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const libMois = m => { const [a, n] = m.split("-"); return MOIS_FR[+n - 1] + " " + a; };
+async function pageRecap(p){
+  if (!fichesRecap) fichesRecap = lireListe("recap");
+  const ici = () => pageOuverte === "recap" && ecran === "page";
+  afficherRecap(p);
+  if (!CONFIG.urlRecaps) return;
+  try {
+    const avant = JSON.stringify(fichesRecap);
+    const r = await appelListe("recap", `${CONFIG.urlRecaps}?code=${encodeURIComponent(session.c)}`);
+    fichesRecap = r.fiches || []; garderListe("recap", fichesRecap);
+    if (ici() && JSON.stringify(fichesRecap) !== avant) afficherRecap(p);
+  } catch(e) {
+    if (!ici() || fichesRecap) return;
+    $("#recap-liste").innerHTML = `<div class="statut ko">⚠️ Récapitulatif indisponible (${e.message === "code" ? "code refusé" : "connexion ?"}).</div><button type="button" class="btn sec" id="re-recap">Réessayer</button>`;
+    $("#re-recap").addEventListener("click", () => pageRecap(p));
+  }
+}
+function afficherRecap(p){
+  const siege = !verrouille();
+  if (!CONFIG.urlRecaps){ app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 Bientôt ici : toutes les fiches objectifs, points hebdo et analyses du restaurant, sans chercher dans WhatsApp.</div></section>`; return scrollTo(0,0); }
+  const toutes = fichesRecap || [], restos = [...new Set(toutes.map(f => f.resto))];
+  if (filtreRecapResto && !restos.includes(filtreRecapResto)) filtreRecapResto = "";
+  const vues = toutes.filter(f => f.type === ongletRecap && (!siege || !filtreRecapResto || f.resto === filtreRecapResto));
+  const parMois = {}; vues.forEach(f => (parMois[f.mois] = parMois[f.mois] || []).push(f));
+  const ligne = f => `<div class="fiche" style="--t:${couleur(f.resto)}"><div><b>${f.type === "hebdo" ? "Semaine " + f.semaine : f.type === "objectif" ? "Fiche objectifs" : "Analyse du mois"}${siege && !filtreRecapResto ? " · " + esc(f.resto) : ""}</b>
+      <small>${esc(f.nom)}${f.taille ? " · " + Math.max(1, Math.round(f.taille / 1024)) + " Ko" : ""}</small></div><button type="button" data-pdf="${esc(f.id)}" data-nom="${esc(f.nom)}">Ouvrir</button></div>`;
+  app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2>
+      <div class="seg seg-etapes" style="margin-bottom:${siege ? 12 : 0}px">${TYPES_RECAP.map(t => `<button type="button" data-t="${t.id}" class="${t.id === ongletRecap ? "on" : ""}">${t.emoji} ${esc(t.titre)} <span class="n-recap">${toutes.filter(f => f.type === t.id && (!siege || !filtreRecapResto || f.resto === filtreRecapResto)).length}</span></button>`).join("")}</div>
+      ${siege ? `<select id="recap-resto" style="width:100%;font:inherit;font-size:16px;padding:10px 12px;border:0;border-radius:12px;background:var(--champ);min-height:46px">
+        <option value="">Tous les restaurants</option>${CONFIG.restaurants.map(r => `<option ${r.nom === filtreRecapResto ? "selected" : ""}>${esc(r.nom)}</option>`).join("")}</select>` : ""}</section>
+    <div id="recap-liste">${!fichesRecap ? `<section class="card"><div class="statut">⏳ Chargement des fiches…</div></section>`
+      : Object.keys(parMois).length ? Object.keys(parMois).sort().reverse().map(m => `<section class="card"><h2>${esc(libMois(m))}</h2><div class="fiches">${parMois[m].map(ligne).join("")}</div></section>`).join("")
+      : `<section class="card"><div class="statut">Aucune fiche pour l'instant.</div></section>`}</div>`;
+  app.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { ongletRecap = b.dataset.t; afficherRecap(p); }));
+  if ($("#recap-resto")) $("#recap-resto").addEventListener("change", e => { filtreRecapResto = e.target.value; afficherRecap(p); });
+  app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirPdfRecap(b)));
+}
+async function ouvrirPdfRecap(b){
+  const fen = window.open("", "_blank");   // ouverte tout de suite (sinon le navigateur bloque la fenêtre)
+  const texte = "Ouvrir"; b.disabled = true; b.textContent = "⏳";
+  try {
+    const r = await fetch(`${CONFIG.urlRecaps}?code=${encodeURIComponent(session.c)}&id=${encodeURIComponent(b.dataset.pdf)}`).then(x => x.json());
+    if (!r.ok) throw new Error(r.erreur || "refus");
+    const octets = Uint8Array.from(atob(r.pdf), c => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([octets], {type: "application/pdf"}));
+    if (fen) fen.location.href = url;
+    else { const a = document.createElement("a"); a.href = url; a.download = b.dataset.nom; a.click(); }
+    setTimeout(() => URL.revokeObjectURL(url), 60e3);
+    b.textContent = texte;
+  } catch(e) { if (fen) fen.close(); b.textContent = "⚠️ Réessayer"; }
+  b.disabled = false;
 }
 
 /* Techniques de vente : 2 versions (avec phrases FR / EN, ou l'essentiel), au choix par un bouton */
@@ -1518,7 +1799,10 @@ async function verifierPhotosDifferentes(){
 const photosJointes = () => champs.filter(f => f.type === "photo" && visible(f) && photos[f.id]).map(f => photos[f.id].file);
 
 $("#retour").addEventListener("click", () => {
-  if (type && !estAppli()) ecranRecaps(); else accueil();
+  if (type && !estAppli()) ecranRecaps();
+  else if (!type && ecran === "page" && pageOuverte === "postes" && ficheOuverte){ ficheOuverte = ""; ecranPage("postes"); }   // fiche → liste des fiches
+  else if (!type && ecran === "page" && (CONFIG.pages[pageOuverte] || {}).parent) ecranPage(CONFIG.pages[pageOuverte].parent);   // dossier → Administratif
+  else accueil();
 });
 $("#valider").addEventListener("click", () => {
   if (champs.some(f => !rempli(f)) || photosManquantes().length || photosIdentiques) { document.body.classList.add("show-miss"); return; }
