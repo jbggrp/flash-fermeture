@@ -343,7 +343,7 @@ const CONFIG = {
   /* Tuiles de l'accueil en plus de « Flash », dans l'ordre. Sur le site des équipes : seulement ce qui est validé.
      applis = formulaires (hebdo, groupe, achat, caisse) ; pages = pages d'info (etapes, annuaire, technique).
      Les tuiles siège « Fiches hebdo » / « Fiches bureau » et le code Bureau n'existent que si urlGroupes est rempli. */
-  accueil: {applis: ["hebdo", "groupe", "achat", "caisse"], pages: ["recap", "etapes", "annuaire", "technique", "administratif"]},
+  accueil: {applis: ["hebdo", "groupe", "achat"], pages: ["recap", "administratif"]},   /* Léo 15/12 : feuille de caisse, annuaire, techniques de vente et technique rangés dans Administratif */
   /* Restaurants limités à certains envois (et sans aucune autre tuile). Ex. L'Apostrophe : seulement le Flash du soir (Léo 4/12). */
   envoisLimites: {"L'Apostrophe": ["fermeture"]},
   applisLimitees: {"L'Apostrophe": ["hebdo"]},   /* tuiles de l'accueil d'un restaurant limité (en plus du Flash) */
@@ -668,7 +668,7 @@ const CONFIG = {
   /* Pages d'info de l'accueil (lecture seule). Pas de numéros personnels ni de codes ici : le dépôt est public. */
   pages: {
     /* Contenu envoyé par Léo le 14/12/2026 (2 tableaux). Fautes corrigées, phrases remises en face de leur étape. */
-    etapes: {titre:"Techniques de vente", emoji:"🗣️", intro:"Les 10 étapes de vente", versions:[
+    etapes: {titre:"Techniques de vente", emoji:"🗣️", parent:"administratif", intro:"Les 10 étapes de vente", versions:[
       {id:"phrases", titre:"Phrases FR / EN", etapes:[
         {t:"On pose et on sert l'eau plate"},
         {t:"On propose l'eau gazeuse", fr:"Souhaitez-vous de l'eau gazeuse ?", en:"Would you like some sparkling water?"},
@@ -695,8 +695,8 @@ const CONFIG = {
       ]}
     ]},
     /* Administratif (15/12/2026) : 2 dossiers, Fiches de poste et Hygiène. Contenu envoyé par Léo (6 fiches Word + 2 tableaux Excel), fautes corrigées. */
-    recap: {titre:"Récapitulatif", emoji:"📚", resume:"Objectifs, hebdo, analyses"},
-    administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["postes", "hygiene"]},
+    recap: {titre:"Objectif/Analyse", emoji:"📚", resume:"Objectifs, hebdo, analyses"},   /* Léo 15/12 : « Récapitulatif » renommé */
+    administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["app:caisse", "annuaire", "etapes", "technique", "postes", "hygiene"]},   /* app:xxx = formulaire (même règle d'ouverture par restaurant qu'à l'accueil) */
     postes: {titre:"Fiches de poste", emoji:"📋", parent:"administratif", resume:"Missions de chaque poste", fiches:[
       {id:"chef-cuisine", titre:"Chef de cuisine", emoji:"👨‍🍳", rayon:"Cuisine", infos:[["Sous l'autorité de", "Directeur / Gérant / Propriétaire"], ["Encadre", "Toute l'équipe de cuisine (sous-chefs, chefs de partie, commis, plongeurs)"]], blocs:[
         {t:"Missions principales", l:["Concevoir, organiser et superviser la production culinaire.", "Garantir la qualité gustative et visuelle des plats.", "Manager et animer l'équipe de cuisine.", "Assurer la gestion des stocks, des coûts et des achats.", "Veiller au respect des normes d'hygiène et de sécurité alimentaire (HACCP)."]},
@@ -801,12 +801,12 @@ const CONFIG = {
         {t:"Affichages obligatoires", d:"Horaires collectifs, convention collective, coordonnées de l'inspection et de la médecine du travail, numéros d'urgence"}
       ]
     },
-    annuaire: {titre:"Annuaire", emoji:"📇", vide:"Les contacts utiles (siège, directeurs, restaurants, fournisseurs) arrivent bientôt ici."},
-    technique: {titre:"Technique", emoji:"🔧", vide:"Qui appeler en cas de panne (froid, plomberie, électricité, caisse, internet…) : bientôt ici."}
+    annuaire: {titre:"Annuaire", emoji:"📇", parent:"administratif", vide:"Les contacts utiles (siège, directeurs, restaurants, fournisseurs) arrivent bientôt ici."},
+    technique: {titre:"Technique", emoji:"🔧", parent:"administratif", vide:"Qui appeler en cas de panne (froid, plomberie, électricité, caisse, internet…) : bientôt ici."}
   },
 
   /* Feuille de caisse : comptage de fin de service, envoyé sur WhatsApp. PROPOSITION à valider par Léo. */
-  caisse: {titre:"Feuille de caisse", emoji:"💶", message: msgCaisse,
+  caisse: {titre:"Feuille de caisse", emoji:"💶", parent:"administratif", message: msgCaisse,
     restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","L'Apostrophe","Le Grand Bleu","Chez Lulu"],
     sections: [
       {titre:"💶 Encaissements", caisse:true, champs:[
@@ -1308,8 +1308,15 @@ function listeAnnuaire(){
 /* ---------- Administratif (15/12/2026) : dossiers Fiches de poste + Hygiène. Contenu dans CONFIG.pages, rien à charger : ouverture immédiate ---------- */
 let ficheOuverte = "", ongletHygiene = "actions";
 function pageAdministratif(p){
-  app.innerHTML = `<div class="apps">${p.dossiers.map(k => [k, CONFIG.pages[k]]).map(([k, d]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${d.emoji}</span><b>${esc(d.titre)}</b>${d.resume ? `<small>${esc(d.resume)}</small>` : ""}</button>`).join("")}</div>`;
+  const resto = verrouille() ? session.resto : (vueComme && vueComme !== "bureau" ? vueComme : "");   // aperçu siège : mêmes règles que le restaurant
+  const appliOk = t => CONFIG[t] && (!resto || demandeOuverte(t, resto));
+  app.innerHTML = `${vueComme && !verrouille() ? bandeauApercu(vueComme) : ""}<div class="apps">${p.dossiers.map(k => {
+      if (k.startsWith("app:")){ const t = k.slice(4); return appliOk(t) ? `<button type="button" class="appli" data-app="${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>` : ""; }
+      const d = CONFIG.pages[k]; return d ? `<button type="button" class="appli" data-page="${k}"><span class="ic">${d.emoji}</span><b>${esc(d.titre)}</b>${d.resume ? `<small>${esc(d.resume)}</small>` : ""}</button>` : "";
+    }).join("")}</div>`;
+  brancherApercu();
   app.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => { ficheOuverte = ""; ecranPage(b.dataset.page); }));
+  app.querySelectorAll("[data-app]").forEach(b => b.addEventListener("click", () => ouvrir(b.dataset.app)));
   scrollTo(0,0);
 }
 function pagePostes(p){
@@ -1363,7 +1370,7 @@ function pageHygiene(p){
 /* ---------- Récapitulatif (15/12/2026) : historique des fiches objectifs, points hebdo et analyses mensuelles (PDF) ----------
    Liste lue sur le script urlRecaps (un restaurant ne reçoit que ses fiches, le siège toutes). Copie gardée sur l'appareil :
    la page s'ouvre tout de suite, puis se met à jour en silence. Le PDF est envoyé par le script (aucun lien public). */
-let fichesRecap = null, ongletRecap = "objectif", filtreRecapResto = "";
+let fichesRecap = null, ongletRecap = "objectif", filtreRecapResto = "", moisRecap = "";
 const TYPES_RECAP = [{id:"objectif", titre:"Objectifs", emoji:"🎯"}, {id:"hebdo", titre:"Hebdo", emoji:"📅"}, {id:"analyse", titre:"Analyses", emoji:"📈"}];
 const MOIS_FR = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 const libMois = m => { const [a, n] = m.split("-"); return MOIS_FR[+n - 1] + " " + a; };
@@ -1385,6 +1392,7 @@ async function pageRecap(p){
 }
 function afficherRecap(p){
   const siege = !verrouille();
+  if (siege && CONFIG.urlRecaps) return afficherRecapSiege(p);
   if (!CONFIG.urlRecaps){ app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 Bientôt ici : toutes les fiches objectifs, points hebdo et analyses du restaurant, sans chercher dans WhatsApp.</div></section>`; return scrollTo(0,0); }
   const toutes = fichesRecap || [], restos = [...new Set(toutes.map(f => f.resto))];
   if (filtreRecapResto && !restos.includes(filtreRecapResto)) filtreRecapResto = "";
@@ -1402,6 +1410,26 @@ function afficherRecap(p){
   app.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { ongletRecap = b.dataset.t; afficherRecap(p); }));
   if ($("#recap-resto")) $("#recap-resto").addEventListener("change", e => { filtreRecapResto = e.target.value; afficherRecap(p); });
   app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirPdfRecap(b)));
+}
+/* Récapitulatif, vue siège (Léo 15/12) : on choisit le mois, et on voit toutes les fiches de tous les restaurants de ce mois */
+function afficherRecapSiege(p){
+  const toutes = fichesRecap || [], mois = [...new Set(toutes.map(f => f.mois))].sort().reverse();
+  if (!mois.includes(moisRecap)) moisRecap = mois[0] || "";
+  const duMois = toutes.filter(f => f.mois === moisRecap);
+  const ordre = f => f.type === "objectif" ? 0 : f.type === "hebdo" ? f.semaine : 9;
+  const nomFiche = f => f.type === "hebdo" ? "📅 Semaine " + f.semaine : f.type === "objectif" ? "🎯 Objectifs" : "📈 Analyse du mois";
+  const restos = CONFIG.restaurants.map(r => r.nom), avec = restos.filter(r => duMois.some(f => f.resto === r)), sans = restos.filter(r => !avec.includes(r));
+  app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2>
+      ${mois.length ? `<select id="recap-mois" style="width:100%;font:inherit;font-size:16px;font-weight:700;padding:10px 12px;border:0;border-radius:12px;background:var(--champ);min-height:46px">
+        ${mois.map(m => `<option value="${m}" ${m === moisRecap ? "selected" : ""}>${esc(libMois(m).replace(/^./, c => c.toUpperCase()))} · ${toutes.filter(f => f.mois === m).length} fiches</option>`).join("")}</select>` : ""}
+      ${!fichesRecap ? `<div class="statut" style="margin:12px 0 0">⏳ Chargement des fiches…</div>` : !mois.length ? `<div class="statut" style="margin:12px 0 0">Aucune fiche pour l'instant.</div>` : ""}</section>
+    <div id="recap-liste">${avec.map(r => `<section class="card"><h2><span class="pastille" style="background:${couleur(r)}"></span>${esc(r)}</h2><div class="fiches">
+      ${duMois.filter(f => f.resto === r).sort((a, b) => ordre(a) - ordre(b)).map(f => `<div class="fiche" style="--t:${couleur(r)}"><div><b>${nomFiche(f)}</b><small>${esc(f.nom)}</small></div>
+        <button type="button" data-pdf="${esc(f.id)}" data-nom="${esc(f.nom)}">Ouvrir</button></div>`).join("")}</div></section>`).join("")}
+      ${mois.length && sans.length ? `<p class="aide" style="text-align:center;margin:4px 8px 12px">Aucune fiche ce mois-ci : ${sans.map(esc).join(", ")}</p>` : ""}</div>`;
+  if ($("#recap-mois")) $("#recap-mois").addEventListener("change", e => { moisRecap = e.target.value; afficherRecapSiege(p); });
+  app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirPdfRecap(b)));
+  scrollTo(0,0);
 }
 async function ouvrirPdfRecap(b){
   const fen = window.open("", "_blank");   // ouverte tout de suite (sinon le navigateur bloque la fenêtre)
@@ -1746,7 +1774,7 @@ function maj(){
   noterCaMidi(); sauver();
   const r = CONFIG.restaurants.find(x => x.nom === v.restaurant);
   document.documentElement.style.setProperty("--c", r ? r.couleur : "#212221");
-  enTete(`${envoi().emoji} ${envoi().titre}`, r ? r.nom : "Groupe JBG", v.date ? dateLongue(v.date) : "", estAppli() ? "← Accueil" : "← Flash");
+  enTete(`${envoi().emoji} ${envoi().titre}`, r ? r.nom : "Groupe JBG", v.date ? dateLongue(v.date) : "", estAppli() ? (envoi().parent ? "← " + CONFIG.pages[envoi().parent].titre : "← Accueil") : "← Flash");
   let ok = 0, total = 0;
   champs.forEach(f => {
     const vis = visible(f), d = rempli(f), el = $("#f-"+f.id);
@@ -1800,6 +1828,7 @@ const photosJointes = () => champs.filter(f => f.type === "photo" && visible(f) 
 
 $("#retour").addEventListener("click", () => {
   if (type && !estAppli()) ecranRecaps();
+  else if (type && CONFIG[type].parent){ const par = CONFIG[type].parent; type = null; ecranPage(par); }   // feuille de caisse → Administratif
   else if (!type && ecran === "page" && pageOuverte === "postes" && ficheOuverte){ ficheOuverte = ""; ecranPage("postes"); }   // fiche → liste des fiches
   else if (!type && ecran === "page" && (CONFIG.pages[pageOuverte] || {}).parent) ecranPage(CONFIG.pages[pageOuverte].parent);   // dossier → Administratif
   else accueil();
