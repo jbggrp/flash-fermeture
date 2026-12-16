@@ -221,6 +221,7 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 .appli{aspect-ratio:1/1;border:0;border-radius:26px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;padding:14px;text-align:center}
 .appli:active{transform:scale(.97)}
 .appli .ic{width:46%;aspect-ratio:1/1;border-radius:24%;background:var(--c);display:grid;place-items:center;font-size:clamp(34px,11vw,58px);box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+.appli .ic svg{width:54%;height:54%;color:#fff;display:block}
 .appli b{font-size:clamp(15px,4.4vw,19px);font-weight:800;line-height:1.2}
 .appli small{display:block;color:var(--mute);font-size:12.5px;font-weight:500;margin-top:-6px}
 .appli:disabled{opacity:.45;cursor:not-allowed}
@@ -1185,6 +1186,28 @@ function ecranConnexion(msg){
 }
 function deconnecter(){ vueComme = ""; session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); localStorage.removeItem("flash-jbg-proto-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} oublierListes(); contactsAnnuaire = null; fichesHebdo = null; type = null; ecranConnexion(); }
 
+/* Icônes Lucide (lucide.dev, licence ISC) pour les tuiles de l'accueil — prototype 16/12/2026 */
+const ICONES = {
+  flash: '<path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/>',
+  hebdo: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  groupe: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
+  achat: '<path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"/><path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"/><circle cx="18" cy="20" r="2"/><circle cx="8" cy="20" r="2"/>',
+  caisse: '<path d="M15.828 14.829a4 4 0 0 1-5.656 0 4 4 0 0 1 0-5.657 4 4 0 0 1 5.656 0"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/><path d="M8 12h5"/>',
+  classement: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  recap: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  administratif: '<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>',
+  histo: '<path d="M17 15.5v1.7l1 .625"/><path d="M8.512 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v1.516"/><circle cx="17" cy="17" r="5"/>',
+  bureau: '<path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/>',
+  annuaire: '<path d="M15 13a3 3 0 1 0-6 0"/><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><circle cx="12" cy="8" r="2"/>',
+  etapes: '<path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"/>',
+  technique: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>',
+  postes: '<path d="M13 19a4 4 0 0 0-8 0"/><path d="M16 10h2"/><path d="M16 14h2"/><circle cx="9" cy="12" r="3"/><rect x="2" y="5" width="20" height="14" rx="2"/>',
+  hygiene: '<path d="m12 19 8-3"/><path d="M14 6h-2"/><path d="M18 8.172V5a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v3.172"/><path d="m20 11-8 3"/><path d="M20 20a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3z"/><path d="M4 10h.01"/><path d="M4 2h.01"/><path d="M4 6h.01"/><path d="M8 4h.01"/><path d="M8 8h.01"/>',
+  todo: '<path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/>',
+  evaluations: '<path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/>'
+};
+const icone = (cle, emoji) => ICONES[cle] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[cle]}</svg>` : emoji;
+
 /* ---------- Écran 2 : accueil, 2 grandes tuiles ---------- */
 function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil d'un restaurant (sélecteur « Voir comme »)
   if (resto && limite(resto)) return {tuiles: (CONFIG.applisLimitees || {})[resto] || [], pages: ((CONFIG.pagesLimitees || {})[resto] || []).filter(k => pageOuverteA(k, resto)), siege: false};   // restaurant limité : le Flash (+ ses tuiles autorisées)
@@ -1206,11 +1229,11 @@ function accueil(){
   const {tuiles, pages, siege} = tuilesAccueil(resto, !!vue);
   if (!vue && accueilVide()) return ecranRecaps(true);   // seulement « Flash » : on ouvre directement le choix du récap
   app.innerHTML = `${vue ? bandeauApercu(vue) : ""}<div class="apps">
-      <button type="button" class="appli" id="t-recap"><span class="ic">⚡</span><b>Flash</b></button>
-      ${tuiles.map(t => `<button type="button" class="appli" id="t-${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>`).join("")}
-      ${pages.map(k => [k, CONFIG.pages[k]]).map(([k, p]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${p.emoji}</span><b>${esc(p.titre)}</b></button>`).join("")}
-      ${!siege || !CONFIG.accueil.applis.includes("hebdo") ? "" : `<button type="button" class="appli" id="t-histo-hebdo"><span class="ic">🗂️</span><b>Fiches hebdo</b><small>Historique</small></button>`}
-      ${!siege ? "" : `<button type="button" class="appli" id="t-bureau"><span class="ic">🏢</span><b>Fiches bureau</b><small>Suivi mensuel</small></button>`}
+      <button type="button" class="appli" id="t-recap"><span class="ic">${icone("flash", "⚡")}</span><b>Flash</b></button>
+      ${tuiles.map(t => `<button type="button" class="appli" id="t-${t}"><span class="ic">${icone(t, CONFIG[t].emoji)}</span><b>${esc(CONFIG[t].titre)}</b></button>`).join("")}
+      ${pages.map(k => [k, CONFIG.pages[k]]).map(([k, p]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${icone(k, p.emoji)}</span><b>${esc(p.titre)}</b></button>`).join("")}
+      ${!siege || !CONFIG.accueil.applis.includes("hebdo") ? "" : `<button type="button" class="appli" id="t-histo-hebdo"><span class="ic">${icone("histo", "🗂️")}</span><b>Fiches hebdo</b><small>Historique</small></button>`}
+      ${!siege ? "" : `<button type="button" class="appli" id="t-bureau"><span class="ic">${icone("bureau", "🏢")}</span><b>Fiches bureau</b><small>Suivi mensuel</small></button>`}
     </div>
     ${blocNotif()}
     <div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>`;
@@ -1241,9 +1264,9 @@ function accueilBureauApercu(){   // les tuiles de bureau/ (code personnel) ; un
   document.documentElement.style.setProperty("--c", "#212221");
   enTete("Flash JBG · Bureau", "Espace bureau", "Mon espace", false); selecteurVue();
   app.innerHTML = bandeauApercu("bureau") + `<div class="apps">
-      <button type="button" class="appli" data-b><span class="ic">✅</span><b>To-do</b><small>Tout le bureau</small></button>
-      <button type="button" class="appli" data-b><span class="ic">📝</span><b>Évaluations mensuelles</b><small>Sa fiche + son équipe</small></button>
-      <button type="button" class="appli" data-b><span class="ic">🧼</span><b>Inventaire</b><small>Grille hygiène · 3 personnes seulement</small></button>
+      <button type="button" class="appli" data-b><span class="ic">${icone("todo", "✅")}</span><b>To-do</b><small>Tout le bureau</small></button>
+      <button type="button" class="appli" data-b><span class="ic">${icone("evaluations", "📝")}</span><b>Évaluations mensuelles</b><small>Sa fiche + son équipe</small></button>
+      <button type="button" class="appli" data-b><span class="ic">${icone("hygiene", "🧼")}</span><b>Inventaire</b><small>Grille hygiène · 3 personnes seulement</small></button>
     </div><p class="aide" style="text-align:center;margin-top:12px">Avec son code personnel, une personne du bureau arrive directement ici : pas de Flash ni d'icônes des restaurants.</p>`;
   app.querySelectorAll("[data-b]").forEach(b => b.addEventListener("click", ouvrirBureau));
   brancherApercu(); scrollTo(0,0);
@@ -1514,8 +1537,8 @@ function pageAdministratif(p){
   const resto = verrouille() ? session.resto : (vueComme && vueComme !== "bureau" ? vueComme : "");   // aperçu siège : mêmes règles que le restaurant
   const appliOk = t => CONFIG[t] && (!resto || demandeOuverte(t, resto));
   app.innerHTML = `${vueComme && !verrouille() ? bandeauApercu(vueComme) : ""}<div class="apps">${p.dossiers.map(k => {
-      if (k.startsWith("app:")){ const t = k.slice(4); return appliOk(t) ? `<button type="button" class="appli" data-app="${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>` : ""; }
-      const d = CONFIG.pages[k]; return d ? `<button type="button" class="appli" data-page="${k}"><span class="ic">${d.emoji}</span><b>${esc(d.titre)}</b>${d.resume ? `<small>${esc(d.resume)}</small>` : ""}</button>` : "";
+      if (k.startsWith("app:")){ const t = k.slice(4); return appliOk(t) ? `<button type="button" class="appli" data-app="${t}"><span class="ic">${icone(t, CONFIG[t].emoji)}</span><b>${esc(CONFIG[t].titre)}</b></button>` : ""; }
+      const d = CONFIG.pages[k]; return d ? `<button type="button" class="appli" data-page="${k}"><span class="ic">${icone(k, d.emoji)}</span><b>${esc(d.titre)}</b>${d.resume ? `<small>${esc(d.resume)}</small>` : ""}</button>` : "";
     }).join("")}</div>`;
   brancherApercu();
   app.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => { ficheOuverte = ""; ecranPage(b.dataset.page); }));
