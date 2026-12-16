@@ -585,7 +585,7 @@ const CONFIG = {
         {id:"reclam", label:"Réclamations", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Que s'est-il passé"},
         {id:"retour_client", label:"Retour client", type:"zone", max:400, placeholder:GUIDE_RETOUR, aide:"Ce qu'ils ont dit, sur quoi (plat, service, attente, ambiance, prix), et ce que tu as fait"},
         {id:"maint", label:"Maintenance", type:"boutons", options:["RAS","À signaler"], detailSi:"À signaler", detailLabel:"Quel problème"},
-        {id:"g_nb", label:"Nouveaux avis Google", type:"nombre", demi:true, aide:"Reçus aujourd'hui (pas le total). Sert au 🏆 Classement"},
+        {id:"g_nb", label:"Nouveaux avis Google", type:"nombre", demi:true, aide:"Reçus aujourd'hui (pas le total). Sert aux 📊 Statistiques"},
         {id:"g_note", label:"Note Google ★", type:"nombre", max:5, demi:true},
         {id:"t_nb", label:"Nombre d'avis Trip", type:"nombre", demi:true},
         {id:"t_note", label:"Note Trip ★", type:"nombre", max:5, demi:true},
@@ -724,7 +724,7 @@ const CONFIG = {
     /* Administratif (15/12/2026) : 2 dossiers, Fiches de poste et Hygiène. Contenu envoyé par Léo (6 fiches Word + 2 tableaux Excel), fautes corrigées. */
     /* Classement (Léo 16/12/2026) : totaux du mois tirés des Flash fermeture (dernier envoi de chaque jour), couronne 👑 au 1er de chaque ligne.
        lignes : id, emoji, label, cles = colonnes du Sheet additionnées. Une ligne n'apparaît que si au moins 2 restaurants l'ont dans leur Flash. */
-    classement: {titre:"Classement", emoji:"🏆",
+    classement: {titre:"Statistiques", emoji:"📊",   /* Léo 16/12 : « Classement » renommé */
       /* Léo 16/12 : seulement les 7 restaurants du tableau « VENTES 2026 » (les autres ne voient pas la tuile) */
       restaurants: ["Le Soleil d'Or", "Le Marguerite", "La Casa di Alfio", "Les Turbines", "Les Romantiques", "La Java", "Café Ribe"], lignes:[
       {id:"avis", emoji:"⭐", label:"Avis Google", cles:["g_nb"]},
