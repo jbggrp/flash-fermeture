@@ -724,7 +724,9 @@ const CONFIG = {
     /* Administratif (15/12/2026) : 2 dossiers, Fiches de poste et Hygiène. Contenu envoyé par Léo (6 fiches Word + 2 tableaux Excel), fautes corrigées. */
     /* Classement (Léo 16/12/2026) : totaux du mois tirés des Flash fermeture (dernier envoi de chaque jour), couronne 👑 au 1er de chaque ligne.
        lignes : id, emoji, label, cles = colonnes du Sheet additionnées. Une ligne n'apparaît que si au moins 2 restaurants l'ont dans leur Flash. */
-    classement: {titre:"Classement", emoji:"🏆", lignes:[
+    classement: {titre:"Classement", emoji:"🏆",
+      /* Léo 16/12 : seulement les 7 restaurants du tableau « VENTES 2026 » (les autres ne voient pas la tuile) */
+      restaurants: ["Le Soleil d'Or", "Le Marguerite", "La Casa di Alfio", "Les Turbines", "Les Romantiques", "La Java", "Café Ribe"], lignes:[
       {id:"avis", emoji:"⭐", label:"Avis Google", cles:["g_nb"]},
       {id:"couverts", emoji:"👥", label:"Couverts", cles:["couverts"]},
       {id:"gocity", emoji:"🎟️", label:"Go City", cles:["gocity"]},
@@ -1185,11 +1187,12 @@ function deconnecter(){ vueComme = ""; session = null; objectifs = null; caJours
 
 /* ---------- Écran 2 : accueil, 2 grandes tuiles ---------- */
 function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil d'un restaurant (sélecteur « Voir comme »)
-  if (resto && limite(resto)) return {tuiles: (CONFIG.applisLimitees || {})[resto] || [], pages: ((CONFIG.pagesLimitees || {})[resto] || []).filter(k => CONFIG.pages[k]), siege: false};   // restaurant limité : le Flash (+ ses tuiles autorisées)
+  if (resto && limite(resto)) return {tuiles: (CONFIG.applisLimitees || {})[resto] || [], pages: ((CONFIG.pagesLimitees || {})[resto] || []).filter(k => pageOuverteA(k, resto)), siege: false};   // restaurant limité : le Flash (+ ses tuiles autorisées)
   const tel = verrouille() || apercu;
   return {tuiles: CONFIG.accueil.applis.filter(t => !tel || demandeOuverte(t, resto)),
-    pages: CONFIG.accueil.pages.filter(k => CONFIG.pages[k]), siege: !tel && !!CONFIG.urlGroupes};
+    pages: CONFIG.accueil.pages.filter(k => pageOuverteA(k, resto)), siege: !tel && !!CONFIG.urlGroupes};
 }
+function pageOuverteA(k, resto){ const p = CONFIG.pages[k]; return !!p && (!p.restaurants || !resto || p.restaurants.includes(resto)); }   // page réservée à certains restaurants (ex. Classement)
 function accueilVide(){ const t = tuilesAccueil(verrouille() ? session.resto : ""); return !t.tuiles.length && !t.pages.length && !t.siege; }
 function accueil(){
   if (!session) return ecranConnexion();
@@ -1413,7 +1416,7 @@ async function pageClassement(p){
 }
 function lignesClassement(p, d){
   // pour chaque ligne : les restaurants qui l'ont dans leur Flash fermeture, triés du plus grand au plus petit
-  const restos = Object.keys(d.restos || {}).filter(r => CONFIG.restaurants.some(x => x.nom === r));
+  const restos = Object.keys(d.restos || {}).filter(r => CONFIG.restaurants.some(x => x.nom === r) && (!p.restaurants || p.restaurants.includes(r)));
   const aLaLigne = (r, l) => l.id === "avis" || l.id === "couverts" ? true : l.id === "gocity" ? r !== "L'Apostrophe"
     : ventesDe(r).some(x => l.cles.includes(x.id === "pdj" ? "pdj_nb" : x.id));
   return p.lignes.map(l => {
