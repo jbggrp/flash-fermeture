@@ -1429,6 +1429,7 @@ $("#valider").addEventListener("click", () => {
     : avant ? "📸 Envoie d'abord les photos dans le groupe, puis le message : il arrivera juste sous la dernière photo."
     : `📸 Envoie d'abord le message, puis ${n > 1 ? "les photos" : "la photo"} dans le même groupe.`;
   verrouMessage(photosExigees().length > 0);
+  if (unClic && ANDROID && n > 1) preparerMontage(ph).catch(() => {});
   $("#modal").classList.add("open");
   enregistrer(msg);
 });
@@ -1471,8 +1472,42 @@ function montrerSecours(){
   $("#envoyer-photo").hidden = !n;
   if (photosExigees().length) verrouMessage(true);
 }
+/* Android : dans un groupe WhatsApp, plusieurs photos + texte arrivent en photos séparées, chacune avec le message
+   en légende. On assemble donc les photos en une seule image (même mise en page qu'un album WhatsApp :
+   la 1re en grand, les autres en dessous) : une photo, un message, comme sur iPhone. */
+let montage = null;   // {cle, file} préparé à l'ouverture de la fenêtre d'envoi (le partage doit partir tout de suite au clic)
+async function imagePhoto(file){
+  try { return await createImageBitmap(file, {imageOrientation: "from-image"}); }
+  catch(e) { return await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); }); }
+}
+async function preparerMontage(files){
+  const cle = files.map(f => f.name + f.size + f.lastModified).join("|");
+  if (montage && montage.cle === cle) return montage;
+  const imgs = await Promise.all(files.map(imagePhoto));
+  const L = 1600, G = 8, haut = imgs[0], bas = imgs.slice(1);
+  const h1 = Math.round(L * Math.min(haut.height / haut.width, 1.8));   // feuille de match : quasi jamais recadrée
+  const lb = Math.floor((L - G * (bas.length - 1)) / bas.length);
+  const h2 = bas.length ? Math.round(Math.max(...bas.map(i => lb * Math.min(i.height / i.width, 1.4)))) : 0;
+  const c = document.createElement("canvas"); c.width = L; c.height = h1 + (bas.length ? G + h2 : 0);
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+  const poser = (img, dx, dy, w, h) => {   // recadrage centré, sans déformer
+    const r = Math.max(w / img.width, h / img.height), sw = w / r, sh = h / r;
+    x.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, dx, dy, w, h);
+  };
+  poser(haut, 0, 0, L, h1);
+  bas.forEach((img, k) => poser(img, k * (lb + G), h1 + G, k === bas.length - 1 ? L - k * (lb + G) : lb, h2));
+  const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.88));
+  if (!blob) throw new Error("montage");
+  montage = {cle, file: new File([blob], "photos-" + Date.now() + ".jpg", {type: "image/jpeg"})};
+  return montage;
+}
+function fichiersAPartager(files){
+  if (!ANDROID || files.length < 2) return files;
+  const cle = files.map(f => f.name + f.size + f.lastModified).join("|");
+  return montage && montage.cle === cle ? [montage.file] : files;
+}
 $("#tout").addEventListener("click", async () => {
-  const files = photosJointes(), text = $("#apercu").textContent;
+  const files = fichiersAPartager(photosJointes()), text = $("#apercu").textContent;
   try { navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {}); } catch(e) {}
   try {
     await navigator.share({files, text});
