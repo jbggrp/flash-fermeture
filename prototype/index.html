@@ -119,6 +119,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);backg
 /* Calculs */
 .calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
 #calc-cumul div:last-child{grid-column:1/-1}
+.avis-g{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
+.avis-l{background:#f6f4ee;border-radius:10px;padding:8px 10px;font-size:13px}
+.avis-l span{color:var(--mute);font-size:12px}
+.avis-l p{margin:4px 0 0}
 .cumul-note{font-size:12px;color:var(--mute);margin:6px 2px 0}
 .calc div{background:var(--champ);border-radius:12px;padding:10px 12px}
 .calc b{display:block;font-size:19px;font-weight:800;white-space:nowrap}.calc span{font-size:12.5px;color:var(--mute)}
@@ -388,6 +392,9 @@ const CONFIG = {
   envoisLimites: {"L'Apostrophe": ["fermeture"]},
   applisLimitees: {"L'Apostrophe": ["hebdo"]},   /* tuiles de l'accueil d'un restaurant limité (en plus du Flash) */
   pagesLimitees: {"L'Apostrophe": ["classement", "recap"]},    /* pages d'info autorisées pour un restaurant limité (Léo 15/12 : Récapitulatif) */
+  /* Avis Google lus tout seuls (API Google Business Profile, fiches dont le siège est administrateur ; Léo 17/12) : Flash fermeture + 📊 Statistiques */
+  avisGoogleAuto: ["Les Turbines", "La Java", "Café Ribe"],
+  urlAvis: "https://script.google.com/macros/s/AKfycbykkoy9ddxtOolBvOSR9JckK4GCxTQOnLegr2T1EnrxDKikzl7gz8AAO3di-dtzHqlV/exec",   /* script Google « JBG avis » (compte siège, projet Cloud JBG avis) ; vide = saisie à la main partout */
   /* Codes d'accès : vérifiés par le script Google (onglet du script « CODES_RESTO »), plus rien ici. */
   restaurants: [
     /* logo : image blanche détourée (dossier logos/), affichée à la place du nom en haut de l'accueil seulement ; sans logo = nom écrit */
@@ -955,6 +962,7 @@ function msgFermeture(v, c){
     `🗨️ Retour client : ${v.retour_client}`,
     `🔨 Maintenance : ${btn(v.maint)}`,
     `📱 Avis Google : ${v.g_nb} (note ${num(v.g_note)} ★)`,
+    ...(v.avisAuto && v.avis_google ? v.avis_google.map(a => `   ${etoiles(a.etoiles)} ${a.auteur || "Anonyme"}${a.texte ? " : « " + (a.texte.length > 90 ? a.texte.slice(0, 89).trim() + "…" : a.texte) + " »" : ""}`) : []),
     `📱 Avis Trip : ${v.t_nb} (note ${num(v.t_note)} ★)`,
     ...(sansOpenTable(v) ? [] : [`📱 Avis OpenTable : ${v.o_nb} (note ${num(v.o_note)} ★)`]),
     L, `👥 *SOCIAL*`, L,
@@ -1119,6 +1127,40 @@ function appliquerCaMidi(){
   if (ca !== null && (vide || auto)){ v.ca_midi = ca; v.caMidiAuto = ca; }
   else if (ca === null && auto){ v.ca_midi = ""; delete v.caMidiAuto; }   // autre restaurant / autre jour : plus de Flash 16h
 }
+/* ---------- Avis Google automatiques (17/12/2026) ----------
+   Pour les restaurants de CONFIG.avisGoogleAuto : le script « JBG avis » (CONFIG.urlAvis, ?jour=1) lit les avis Google reçus dans la journée (6h → 6h)
+   et la note actuelle. Nombre et note sont alors remplis et verrouillés ; les avis sont listés sous la note et repris dans le WhatsApp.
+   Sans réponse (hors ligne, API indisponible) : saisie à la main comme avant. Relu au plus toutes les 5 minutes. */
+const avisG = {}, avisDemande = {};
+async function chargerAvis(resto, date){
+  const k = resto + "|" + date;
+  if (!session || !CONFIG.urlAvis || (avisDemande[k] && Date.now() - avisDemande[k] < 300e3)) return;
+  avisDemande[k] = Date.now();
+  try {
+    const r = await fetch(CONFIG.urlAvis + "?jour=1&code=" + encodeURIComponent(session.c) + "&restaurant=" + encodeURIComponent(resto) + "&date=" + date).then(r => r.json());
+    if (!r.ok){ delete avisDemande[k]; return; }
+    if (!r.auto) return;
+    const avant = JSON.stringify(avisG[k] || null);
+    avisG[k] = r;
+    if (avant !== JSON.stringify(r) && type === "fermeture" && v.restaurant === resto && v.date === date) rendu();
+  } catch(e) { delete avisDemande[k]; }
+}
+const avisJourG = () => avisG[v.restaurant + "|" + v.date] || null;
+const avisAuto = () => type === "fermeture" && !!avisJourG();
+function appliquerAvis(){
+  if (type !== "fermeture") return;
+  if (v.restaurant && v.date && (CONFIG.avisGoogleAuto || []).includes(v.restaurant)) chargerAvis(v.restaurant, v.date);
+  const a = avisJourG();
+  if (a){ v.g_nb = String(a.nb); v.g_note = a.note === null || a.note === undefined ? "" : String(a.note); v.avis_google = a.avis || []; v.avisAuto = true; }
+  else if (v.avisAuto){ v.g_nb = ""; v.g_note = ""; delete v.avis_google; v.avisAuto = false; }
+}
+function etoiles(n){ return "⭐".repeat(Math.max(0, Math.min(5, +n || 0))); }   // « function » : visible depuis msgFermeture
+function blocAvis(){
+  if (!avisAuto()) return "";
+  const l = v.avis_google || [];
+  return `<div class="f avis-g"><div class="aide">${l.length ? "" : "Aucun nouvel avis Google depuis 6h."}</div>${l.map(a =>
+    `<div class="avis-l"><b>${etoiles(a.etoiles)}</b> <span>${esc(a.heure || "")} · ${esc(a.auteur || "Anonyme")}</span>${a.texte ? `<p>${esc(a.texte)}</p>` : ""}</div>`).join("")}</div>`;
+}
 const caMidiRepris = () => type === "fermeture" && v.caMidiAuto !== undefined && v.ca_midi === v.caMidiAuto;
 function objectifDuJour(){
   const o = objectifs && objectifs[v.restaurant], ca = o && o.jours[v.date];
@@ -1133,7 +1175,7 @@ function appliquerObjectif(){
   if (o){ v.objectif = String(o.ca); v.obj_ms = String(o.ms); if (type === "fermeture") v.obj_cumul = String(o.cumul); v.objAuto = true; }
   else if (v.objAuto){ v.objectif = ""; v.obj_ms = ""; v.obj_cumul = ""; v.objAuto = false; }   // pas d'objectif prévu ce jour-là : à saisir
 }
-const fixe = id => (avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour()) || (id === "ca_cumul" && cumulAuto() && !apo(v));
+const fixe = id => (avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour()) || (id === "ca_cumul" && cumulAuto() && !apo(v)) || ((id === "g_nb" || id === "g_note") && avisAuto());
 const DEMANDES = ["groupe", "achat"];   // formulaires qui s'enregistrent dans un fichier (pas de WhatsApp)
 const estDemande = (t = type) => DEMANDES.includes(t);
 const APPLIS = ["hebdo", ...DEMANDES, "caisse"];   // tuiles-formulaires de l'accueil, dans l'ordre (en plus de Flash) ; Point hebdo juste après Flash
@@ -1420,8 +1462,15 @@ async function pageClassement(p){
   afficherClassement(p);
   try {
     if (!CONFIG.urlGroupes) throw new Error("script");
-    const r = await appelListe(nom, `${CONFIG.urlGroupes}?classement=1&mois=${m}&code=${encodeURIComponent(session.c)}`);
-    const neuf = {maj: r.maj || "", restos: r.restos || {}}, change = JSON.stringify(neuf) !== JSON.stringify(donneesClassement[m]);
+    const [r, av] = await Promise.all([appelListe(nom, `${CONFIG.urlGroupes}?classement=1&mois=${m}&code=${encodeURIComponent(session.c)}`),
+      CONFIG.urlAvis ? appelListe("avis-" + m, `${CONFIG.urlAvis}?mois=${m}&code=${encodeURIComponent(session.c)}`).catch(() => null) : null]);
+    const neuf = {maj: r.maj || "", restos: r.restos || {}};
+    // Avis Google lus chez Google (17/12) : remplacent la somme saisie dans les Flash fermeture, pour les restaurants reliés
+    if (av && av.restos) Object.keys(av.restos).filter(x => (CONFIG.avisGoogleAuto || []).includes(x)).forEach(x => {
+      const o = neuf.restos[x] = neuf.restos[x] || {jours: 0, v: {}, avisIgnores: 0};
+      o.v = {...o.v, g_nb: +av.restos[x].nb || 0}; o.avisIgnores = 0; o.avisAuto = true;
+    });
+    const change = JSON.stringify(neuf) !== JSON.stringify(donneesClassement[m]);
     donneesClassement[m] = neuf; garderListe(nom, neuf);
     if (ici() && change) afficherClassement(p);
   } catch(e) {
@@ -1472,7 +1521,7 @@ function afficherClassement(p){
   app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2>
     <div class="cl-mois"><button type="button" id="cl-avant" aria-label="Mois précédent">‹</button><b>${esc(titreMois[0].toUpperCase() + titreMois.slice(1))}</b>
       <button type="button" id="cl-apres" aria-label="Mois suivant" ${m >= actuel ? "disabled" : ""}>›</button></div>
-    <p class="cl-note">Totaux depuis le 1<sup>er</sup> du mois, d'après le Flash fermeture de chaque soir. ${majTxt} Touchez une ligne pour voir tout le classement.</p>
+    <p class="cl-note">Totaux depuis le 1<sup>er</sup> du mois, d'après le Flash fermeture de chaque soir. ${majTxt}${d && Object.keys(d.restos || {}).some(r => d.restos[r].avisAuto) ? ` Avis Google de ${Object.keys(d.restos).filter(r => d.restos[r].avisAuto).join(", ")} : lus directement chez Google.` : ""} Touchez une ligne pour voir tout le classement.</p>
     <div id="classement-liste">${corps}</div></section>`;
   $("#cl-avant").addEventListener("click", () => { moisClassement = moisDecale(m, -1); ligneOuverte = ""; pageClassement(p); });
   $("#cl-apres").addEventListener("click", () => { if (m < actuel){ moisClassement = moisDecale(m, 1); ligneOuverte = ""; pageClassement(p); } });
@@ -1960,7 +2009,7 @@ function rendu(){
   if (!session) return ecranConnexion();
   if (!type) return ecran === "recaps" ? ecranRecaps() : ecran === "page" ? ecranPage(pageOuverte) : accueil();
   document.body.className = "formulaire";
-  appliquerObjectif(); appliquerCaMidi(); appliquerCumul();
+  appliquerObjectif(); appliquerCaMidi(); appliquerCumul(); appliquerAvis();
   const y = scrollY;
   sections = [{titre:"🍽️ Infos", champs: envoi().infos || CONFIG.infos}, ...envoi().sections.map(s => s.ventes ? {...s, champs: champsVentes(v.restaurant)} : s)];
   champs = sections.flatMap(s => s.champs);
@@ -2002,7 +2051,7 @@ function champ(f){
     html = f.unite ? `<div class="u">${inp}<span>${esc(f.unite)}</span></div>` : inp;
   }
   const marque = f.optionnel ? `<span class="opt">(facultatif)</span>` : `<span class="req">*</span>`;
-  return `<div class="f${f.demi?" demi":""}${visible(f)?"":" cache"}" id="f-${f.id}"><label class="l" ${f.type==="liste"||f.type==="boutons"?"":`for="${f.id}"`}>${esc(f.label)} ${marque}</label>${html}${aideDe(f)?`<div class="aide">${esc(aideDe(f))}</div>`:""}<div class="miss">À remplir</div></div>`;
+  return `<div class="f${f.demi?" demi":""}${visible(f)?"":" cache"}" id="f-${f.id}"><label class="l" ${f.type==="liste"||f.type==="boutons"?"":`for="${f.id}"`}>${esc(f.label)} ${marque}</label>${html}${aideDe(f)?`<div class="aide">${esc(aideDe(f))}</div>`:""}<div class="miss">À remplir</div></div>${f.id === "g_note" ? blocAvis() : ""}`;
 }
 
 function aideDe(f){
@@ -2010,6 +2059,8 @@ function aideDe(f){
   if (f.type === "tel" && String(v[f.id] ?? "").trim() && !rempli(f)) return "Au moins 10 chiffres";
   if (f.id === "fin" && v.fin && v.debut && v.fin < v.debut) return "⚠️ La fin est avant le début";
   if (f.id === "ca_midi" && caMidiRepris()) return "Repris du Flash 16h (modifiable)";
+  if (f.id === "g_nb" && avisAuto()) return "Automatique (Google) : reçus depuis 6h";
+  if (f.id === "g_note" && avisAuto()) return "Automatique (Google)";
   if (f.id === "ca_cumul" && cumulAuto()) return `Auto : ${eur(cumulVeille())} jusqu'à hier + CA du jour`;
   if (fixe(f.id) && f.id !== "objectif") return type === "start" && f.id === "obj_ms" ? "Fixé par le siège pour le mois" : "Fixé par le siège pour ce jour";
   return f.aide;
