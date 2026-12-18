@@ -1019,6 +1019,8 @@ let session = null;   // {h, resto} : restaurant ouvert par le code
 try { session = JSON.parse(localStorage.getItem("flash-jbg-session")); } catch(e) {}
 if (!session || !session.c || !session.resto) session = null;   // {c: code, resto}
 const verrouille = () => session && session.resto !== "*";
+/* Restaurant « vu » : celui du code, ou celui choisi par le siège dans « Voir comme » (Léo 18/12 : tout s'ouvre alors comme avec le code du restaurant). "" = vue siège. */
+const restoVu = () => !session ? "" : verrouille() ? session.resto : (vueComme && vueComme !== "bureau" ? vueComme : "");
 
 /* ---------- Objectifs du jour (onglet « Objectifs » du Google Sheet, via le script) ---------- */
 let objectifs = null;   // {restaurant: {ms, jours:{"2026-12-01": 4021, …}}}
@@ -1160,7 +1162,7 @@ const envoi = () => CONFIG.envois[type] || (estAppli() ? CONFIG[type] : null);
 let ecran = "accueil";   // sans formulaire ouvert : "accueil" (2 tuiles) ou "recaps" (choix du récap)
 const demandeOuverte = (t, r) => CONFIG[t].restaurants.includes(r);
 const limite = r => (CONFIG.envoisLimites || {})[r];   // envois autorisés pour ce restaurant, ou rien = tous
-const envoisVisibles = () => { const l = verrouille() && limite(session.resto); return Object.entries(CONFIG.envois).filter(([k]) => !l || l.includes(k)); };
+const envoisVisibles = () => { const l = restoVu() && limite(restoVu()); return Object.entries(CONFIG.envois).filter(([k]) => !l || l.includes(k)); };
 
 function dateParDefaut(){
   // heure de Paris, quel que soit le réglage du téléphone ; avant 6h du matin = service de la veille
@@ -1227,7 +1229,7 @@ function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil
     pages: CONFIG.accueil.pages.filter(k => pageOuverteA(k, resto)), siege: !tel && !!CONFIG.urlGroupes};
 }
 function pageOuverteA(k, resto){ const p = CONFIG.pages[k]; return !!p && (!p.restaurants || !resto || p.restaurants.includes(resto)); }   // page réservée à certains restaurants (ex. Classement)
-function accueilVide(){ const t = tuilesAccueil(verrouille() ? session.resto : ""); return !t.tuiles.length && !t.pages.length && !t.siege; }
+function accueilVide(){ const t = tuilesAccueil(restoVu(), !verrouille() && !!restoVu()); return !t.tuiles.length && !t.pages.length && !t.siege; }
 function accueil(){
   if (!session) return ecranConnexion();
   type = null; ecran = "accueil"; document.body.className = "accueil";
@@ -1412,7 +1414,7 @@ let pageOuverte = "";
 function ecranPage(k){
   const p = CONFIG.pages[k]; if (!p) return accueil(); pageOuverte = k;
   type = null; ecran = "page"; document.body.className = "choix-recap";
-  const resto = verrouille() ? session.resto : "";
+  const resto = restoVu();
   document.documentElement.style.setProperty("--c", couleur(resto));
   enTete(`${p.emoji} ${p.titre}`, resto || "Groupe JBG", "", p.parent ? "← " + CONFIG.pages[p.parent].titre : "← Accueil");
   if (p.versions) return pageEtapes(p);
@@ -1474,7 +1476,7 @@ function lignesClassement(p, d){
 }
 function afficherClassement(p){
   const m = moisClassement, d = donneesClassement[m], actuel = dateParDefaut().slice(0, 7);
-  const moi = verrouille() ? session.resto : "";
+  const moi = restoVu();
   const [a, b] = m.split("-").map(Number), titreMois = MOIS_FR[b - 1] + " " + a;
   const fmt = n => (Math.round(n * 10) / 10).toLocaleString("fr-FR").replace(/\s/g, "\u00a0");
   let corps;
@@ -1557,7 +1559,7 @@ function listeAnnuaire(){
 /* ---------- Administratif (15/12/2026) : dossiers Fiches de poste + Hygiène. Contenu dans CONFIG.pages, rien à charger : ouverture immédiate ---------- */
 let ficheOuverte = "", ongletHygiene = "actions";
 function pageAdministratif(p){
-  const resto = verrouille() ? session.resto : (vueComme && vueComme !== "bureau" ? vueComme : "");   // aperçu siège : mêmes règles que le restaurant
+  const resto = restoVu();   // aperçu siège : mêmes règles que le restaurant
   const appliOk = t => CONFIG[t] && (!resto || demandeOuverte(t, resto));
   app.innerHTML = `${vueComme && !verrouille() ? bandeauApercu(vueComme) : ""}<div class="apps">${p.dossiers.map(k => {
       if (k.startsWith("app:")){ const t = k.slice(4); return appliOk(t) ? `<button type="button" class="appli" data-app="${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>` : ""; }
@@ -1721,7 +1723,7 @@ function svgDuerp(nom){
 }
 function pageAffichages(p){
   const restos = CONFIG.restaurants.map(r => r.nom);
-  const fixe = verrouille() ? session.resto : (vueComme && vueComme !== "bureau" ? vueComme : "");
+  const fixe = restoVu();
   const resto = fixe || (restos.includes(restoAff) ? restoAff : "");
   const choix = fixe ? "" : `<section class="card"><h2>🏪 Restaurant</h2><select id="af-resto" class="af-select"><option value="">Choisir un restaurant…</option>${restos.map(r => `<option${r === resto ? " selected" : ""}>${esc(r)}</option>`).join("")}</select></section>`;
   if (!resto){ app.innerHTML = choix + `<div class="statut">Choisissez le restaurant à contrôler.</div>`; brancherAff(p); return; }
@@ -1785,7 +1787,7 @@ async function rcSuppr(id){ const db = await rcBase(); return new Promise(ok => 
 const rcUrls = new Map();
 function rcImg(f){ if (!f.photo) return ""; let u = rcUrls.get(f.id + f.modifie); if (!u){ u = URL.createObjectURL(f.photo); rcUrls.set(f.id + f.modifie, u); } return u; }
 const rcEmoji = c => (RC_CATS.find(x => x[0] === c) || [, "🍴"])[1];
-const rcFixe = () => verrouille() ? session.resto : (vueComme && vueComme !== "bureau" ? vueComme : "");
+const rcFixe = () => restoVu();
 const rcModifiable = f => !rcFixe() || f.resto === rcFixe();   /* un restaurant modifie ses fiches ; les fiches communes, seulement le siège */
 function rcQte(q, k){ const n = parseFloat(String(q).replace(",", ".")); if (!isFinite(n)) return esc(q); const r = Math.round(n * k * 100) / 100; return String(r).replace(".", ","); }
 function rcUnite(q, u, k){ const n = parseFloat(String(q).replace(",", ".")) * k; return u === "pièce" && n > 1 ? "pièces" : u; }
@@ -1939,10 +1941,10 @@ async function pageRecap(p){
   }
 }
 function afficherRecap(p){
-  const siege = !verrouille();
+  const siege = !restoVu();
   if (siege && CONFIG.urlRecaps) return afficherRecapSiege(p);
   if (!CONFIG.urlRecaps){ app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 Bientôt ici : toutes les fiches objectifs, points hebdo et analyses du restaurant, sans chercher dans WhatsApp.</div></section>`; return scrollTo(0,0); }
-  const toutes = (fichesRecap || []).filter(f => siege || f.resto === session.resto), restos = [...new Set(toutes.map(f => f.resto))];   // Léo 18/12 : un restaurant ne voit que ses propres fiches
+  const toutes = (fichesRecap || []).filter(f => siege || f.resto === restoVu()), restos = [...new Set(toutes.map(f => f.resto))];   // Léo 18/12 : un restaurant ne voit que ses propres fiches
   if (filtreRecapResto && !restos.includes(filtreRecapResto)) filtreRecapResto = "";
   const vues = toutes.filter(f => f.type === ongletRecap && (!siege || !filtreRecapResto || f.resto === filtreRecapResto));
   const parMois = {}; vues.forEach(f => (parMois[f.mois] = parMois[f.mois] || []).push(f));
@@ -1980,7 +1982,7 @@ function afficherRecapSiege(p){
   scrollTo(0,0);
 }
 async function ouvrirPdfRecap(b){
-  if (verrouille() && !(fichesRecap || []).some(f => f.id === b.dataset.pdf && f.resto === session.resto)) return;   // fiche d'un autre restaurant : refusée
+  if (restoVu() && !(fichesRecap || []).some(f => f.id === b.dataset.pdf && f.resto === restoVu())) return;   // fiche d'un autre restaurant : refusée
   const fen = window.open("", "_blank");   // ouverte tout de suite (sinon le navigateur bloque la fenêtre)
   const texte = "Ouvrir"; b.disabled = true; b.textContent = "⏳";
   try {
@@ -2097,7 +2099,7 @@ function ecranRecaps(seul){
   if (!session) return ecranConnexion();
   seul = seul === true || accueilVide();
   type = null; ecran = seul ? "accueil" : "recaps"; document.body.className = "choix-recap";
-  const resto = verrouille() ? session.resto : "";
+  const resto = restoVu();
   document.documentElement.style.setProperty("--c", couleur(resto));
   if (seul) enTete("⚡ Flash", resto || "Groupe JBG", dateLongue(dateParDefaut()), false, true);   // accueil réduit à « Flash »
   else enTete("⚡ Flash", resto || "Groupe JBG", dateLongue(dateParDefaut()), "← Accueil");
@@ -2117,7 +2119,7 @@ function ouvrir(t){
   majDate();
   const autres = Object.values(brouillons);
   if (!v.manager){ const m = autres.find(b => b && b.manager); if (m) v.manager = m.manager; }
-  if (verrouille()) v.restaurant = session.resto;
+  if (restoVu()) v.restaurant = restoVu();   // code du restaurant, ou « Voir comme » du siège
   else if (!v.restaurant){ const r = autres.find(b => b && b.restaurant); if (r) v.restaurant = r.restaurant; }
   if (estAppli(t) && v.restaurant && !demandeOuverte(t, v.restaurant)) v.restaurant = "";
   if (t === "hebdo"){
@@ -2187,7 +2189,7 @@ function champ(f){
   if (f.type === "liste"){
     const r = CONFIG.restaurants.find(x => x.nom === val);
     html = r && !choixResto
-      ? `<div class="resto-choisi"><span class="pastille" style="background:${r.couleur}"></span><b>${esc(r.nom)}</b>${verrouille() ? "" : `<button type="button" class="lien" id="changer-resto">Changer</button>`}</div>`
+      ? `<div class="resto-choisi"><span class="pastille" style="background:${r.couleur}"></span><b>${esc(r.nom)}</b>${restoVu() ? "" : `<button type="button" class="lien" id="changer-resto">Changer</button>`}</div>`
       : `<div class="tuiles">${CONFIG.restaurants.filter(x => !estAppli() || demandeOuverte(type, x.nom)).map(x => `<button type="button" class="tuile${val===x.nom?" on":""}" data-resto="${esc(x.nom)}" style="--t:${x.couleur}">${esc(x.nom)}</button>`).join("")}</div>`;
   } else if (f.type === "boutons"){
     const r = val?.r;
