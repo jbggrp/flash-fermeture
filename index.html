@@ -334,7 +334,7 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
     <div id="h-liste"></div>
     <div class="stack">
       <button class="btn sec" id="h-maj" type="button">Actualiser</button>
-      <button class="btn sec" id="quitter-siege" type="button">Revenir au formulaire</button>
+      <button class="btn sec" id="quitter-siege" type="button">← Revenir à l'historique</button>
     </div>
   </div>
 </main>
@@ -1213,7 +1213,7 @@ function ecranConnexion(msg){
     accueil(); chargerObjectifs(); chargerCumul();
   });
 }
-function deconnecter(){ vueComme = ""; session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-objectifs"); localStorage.removeItem("flash-jbg-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-session"); } catch(e) {} oublierListes(); contactsAnnuaire = null; fichesHebdo = null; type = null; ecranConnexion(); }
+function deconnecter(){ vueComme = ""; session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-objectifs"); localStorage.removeItem("flash-jbg-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-session"); } catch(e) {} oublierListes(); cacheVider(); historique = []; contactsAnnuaire = null; fichesHebdo = null; fichesRecap = null; type = null; ecranConnexion(); }
 
 /* ---------- Écran 2 : accueil, 2 grandes tuiles ---------- */
 function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil d'un restaurant (sélecteur « Voir comme »)
@@ -1389,12 +1389,75 @@ async function rafraichirHebdo(){
   const neuf = r.fiches || [], change = JSON.stringify(neuf) !== JSON.stringify(fichesHebdo);
   fichesHebdo = neuf; garderListe(nomHebdo(), neuf); return change;
 }
+/* ---------- Cache rapide (Léo 18/12) : historique des Flash et PDF d'Objectif/Analyse gardés sur l'appareil (IndexedDB) ----------
+   Les tuiles s'ouvrent tout de suite avec la dernière copie ; le script Google est relu en silence derrière. */
+const CACHE_DB = "flash-jbg-cache";
+let cacheDb = null;
+function cacheBase(){
+  if (!cacheDb) cacheDb = new Promise((ok, ko) => { const q = indexedDB.open(CACHE_DB, 1); q.onupgradeneeded = () => q.result.createObjectStore("k"); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); })
+    .catch(e => { cacheDb = null; throw e; });
+  return cacheDb;
+}
+async function cacheLire(k){
+  try { const db = await cacheBase(); return await new Promise(ok => { const q = db.transaction("k").objectStore("k").get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(undefined); }); }
+  catch(e) { return undefined; }
+}
+async function cacheEcrire(k, v){
+  try { const db = await cacheBase(); await new Promise(ok => { const t = db.transaction("k", "readwrite"); t.objectStore("k").put(v, k); t.oncomplete = t.onerror = t.onabort = () => ok(); }); } catch(e) {}
+}
+async function cacheVider(){
+  try { const db = await cacheBase(); await new Promise(ok => { const t = db.transaction("k", "readwrite"); t.objectStore("k").clear(); t.oncomplete = t.onerror = t.onabort = () => ok(); }); } catch(e) {}
+}
+// PDF d'Objectif/Analyse : téléchargé une seule fois, puis ouvert depuis l'appareil
+const clePdf = f => "pdf|" + session.c + "|" + f.id + "|" + (f.taille || "");
+const pdfsEnCours = {};
+function pdfRecap(f){
+  const k = clePdf(f);
+  if (!pdfsEnCours[k]) pdfsEnCours[k] = (async () => {
+    const deja = await cacheLire(k); if (deja) return deja;
+    const r = await fetch(`${CONFIG.urlRecaps}?code=${encodeURIComponent(session.c)}&id=${encodeURIComponent(f.id)}`).then(x => x.json());
+    if (!r.ok) throw new Error(r.erreur || "refus");
+    const octets = Uint8Array.from(atob(r.pdf), c => c.charCodeAt(0));
+    await cacheEcrire(k, octets); return octets;
+  })().finally(() => { delete pdfsEnCours[k]; });
+  return pdfsEnCours[k];
+}
+// Téléchargement en fond, 2 à la fois, des PDF pas encore sur l'appareil
+let filePdfs = [], pdfsActifs = 0;
+function prechargerPdfs(liste){
+  if (!CONFIG.urlRecaps || !session) return;
+  const c = session.c;
+  filePdfs = liste.slice(0, 120).map(f => ({f, c}));
+  const suivant = () => {
+    if (pdfsActifs >= 2 || !filePdfs.length) return;
+    const {f, c: cx} = filePdfs.shift(); if (!session || session.c !== cx) return suivant();
+    pdfsActifs++;
+    pdfRecap(f).catch(() => {}).finally(() => { pdfsActifs--; suivant(); });
+    suivant();
+  };
+  suivant();
+}
+// Fiches d'Objectif/Analyse à préparer : un restaurant = ses fiches des 2 derniers mois ; le siège = le mois affiché (à l'ouverture de la page)
+function pdfsAPrecharger(){
+  const resto = restoVu(); if (!resto || !fichesRecap) return [];
+  const siennes = fichesRecap.filter(f => f.resto === resto), mois = [...new Set(siennes.map(f => f.mois))].sort().reverse().slice(0, 2);
+  return siennes.filter(f => mois.includes(f.mois));
+}
+async function rafraichirRecap(){
+  const r = await appelListe("recap", `${CONFIG.urlRecaps}?code=${encodeURIComponent(session.c)}`);
+  const neuf = r.fiches || [], change = JSON.stringify(neuf) !== JSON.stringify(fichesRecap);
+  fichesRecap = neuf; garderListe("recap", neuf); return change;
+}
 let dernierPrechargement = 0;
 function prechargerListes(){
   if (!session || !CONFIG.urlGroupes || Date.now() - dernierPrechargement < 60000) return;   // au plus 1 fois par minute
   dernierPrechargement = Date.now();
   if (CONFIG.accueil.pages.includes("annuaire")) rafraichirAnnuaire().catch(() => {});
-  if (tuilesAccueil(verrouille() ? session.resto : "").siege){ rafraichirHebdo().catch(() => {}); prechargerBureau(); }
+  if (tuilesAccueil(verrouille() ? session.resto : "").siege){ rafraichirHebdo().catch(() => {}); prechargerBureau(); prechargerHistorique(); }
+  if (CONFIG.urlRecaps && tuilesAccueil(restoVu()).pages.includes("recap")){
+    if (!fichesRecap) fichesRecap = lireListe("recap");
+    rafraichirRecap().catch(() => {}).finally(() => prechargerPdfs(pdfsAPrecharger()));
+  }
 }
 // Bureau : même appel « connexion » que la page Bureau, rangé dans sa session (équipe + état des fiches du mois)
 function prechargerBureau(){
@@ -1919,10 +1982,7 @@ async function pageRecap(p){
   afficherRecap(p);
   if (!CONFIG.urlRecaps) return;
   try {
-    const avant = JSON.stringify(fichesRecap);
-    const r = await appelListe("recap", `${CONFIG.urlRecaps}?code=${encodeURIComponent(session.c)}`);
-    fichesRecap = r.fiches || []; garderListe("recap", fichesRecap);
-    if (ici() && JSON.stringify(fichesRecap) !== avant) afficherRecap(p);
+    if (await rafraichirRecap() && ici()) afficherRecap(p);
   } catch(e) {
     if (!ici() || fichesRecap) return;
     $("#recap-liste").innerHTML = `<div class="statut ko">⚠️ Récapitulatif indisponible (${e.message === "code" ? "code refusé" : "connexion ?"}).</div><button type="button" class="btn sec" id="re-recap">Réessayer</button>`;
@@ -1949,6 +2009,7 @@ function afficherRecap(p){
   app.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { ongletRecap = b.dataset.t; afficherRecap(p); }));
   if ($("#recap-resto")) $("#recap-resto").addEventListener("change", e => { filtreRecapResto = e.target.value; afficherRecap(p); });
   app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirPdfRecap(b)));
+  prechargerPdfs(vues);
 }
 /* Récapitulatif, vue siège (Léo 15/12) : on choisit le mois, et on voit toutes les fiches de tous les restaurants de ce mois */
 function afficherRecapSiege(p){
@@ -1969,15 +2030,15 @@ function afficherRecapSiege(p){
   if ($("#recap-mois")) $("#recap-mois").addEventListener("change", e => { moisRecap = e.target.value; afficherRecapSiege(p); });
   app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirPdfRecap(b)));
   scrollTo(0,0);
+  prechargerPdfs(duMois);
 }
 async function ouvrirPdfRecap(b){
   if (restoVu() && !(fichesRecap || []).some(f => f.id === b.dataset.pdf && f.resto === restoVu())) return;   // fiche d'un autre restaurant : refusée
   const fen = window.open("", "_blank");   // ouverte tout de suite (sinon le navigateur bloque la fenêtre)
   const texte = "Ouvrir"; b.disabled = true; b.textContent = "⏳";
   try {
-    const r = await fetch(`${CONFIG.urlRecaps}?code=${encodeURIComponent(session.c)}&id=${encodeURIComponent(b.dataset.pdf)}`).then(x => x.json());
-    if (!r.ok) throw new Error(r.erreur || "refus");
-    const octets = Uint8Array.from(atob(r.pdf), c => c.charCodeAt(0));
+    const f = (fichesRecap || []).find(x => x.id === b.dataset.pdf) || {id: b.dataset.pdf};
+    const octets = await pdfRecap(f);   // déjà sur l'appareil = ouverture immédiate
     const url = URL.createObjectURL(new Blob([octets], {type: "application/pdf"}));
     if (fen) fen.location.href = url;
     else { const a = document.createElement("a"); a.href = url; a.download = b.dataset.nom; a.click(); }
@@ -2385,6 +2446,7 @@ async function verifierPhotosDifferentes(){
 const photosJointes = () => champs.filter(f => f.type === "photo" && visible(f) && photos[f.id]).map(f => photos[f.id].file);
 
 $("#retour").addEventListener("click", () => {
+  if (document.body.classList.contains("mode-siege")){ document.body.classList.remove("mode-siege"); return ecranDossierHisto(); }   // historique des Flash → dossier Historique
   if (type && !estAppli()) ecranRecaps();
   else if (type && CONFIG[type].parent){ const par = CONFIG[type].parent; type = null; ecranPage(par); }   // feuille de caisse → Administratif
   else if (!type && ecran === "page" && pageOuverte === "recettes" && recVue){ const r = recVue.startsWith("edit:") ? recVue.slice(5) : ""; brouRec = null; recVue = r; ecranPage("recettes"); }   // formulaire → fiche → liste
@@ -2890,32 +2952,64 @@ $("#ouvrir-siege").addEventListener("click", () => {
 });
 $("#annuler-code").addEventListener("click", () => $("#modal-code").classList.remove("open"));
 $("#form-code").addEventListener("submit", e => { e.preventDefault(); codeSiege = $("#code").value.trim(); chargerHistorique(true); });
-$("#quitter-siege").addEventListener("click", () => { document.body.classList.remove("mode-siege"); if (type) majDate(); jourAffiche = dateParDefaut(); rendu(); scrollTo(0,0); });
+$("#quitter-siege").addEventListener("click", () => { document.body.classList.remove("mode-siege"); if (session && !verrouille() && !type) return ecranDossierHisto(); if (type) majDate(); jourAffiche = dateParDefaut(); rendu(); scrollTo(0,0); });
 $("#h-maj").addEventListener("click", () => chargerHistorique(false));
 ["#h-type","#h-resto","#h-du","#h-au"].forEach(s => $(s).addEventListener("change", afficherHistorique));
 ["#h-du","#h-au"].forEach(s => $(s).addEventListener("input", afficherHistorique));
 function alerteCode(t){ const e = $("#code-err"); e.hidden = false; e.textContent = t; }
 
-function chargerHistorique(ouvrirSiege){
+// Un seul envoi par restaurant + jour + type de récap : on garde le dernier (renvois, tests). Le Sheet n'est pas modifié.
+function garderDerniers(flashs){
+  const derniers = new Map();
+  (flashs || []).forEach((f, i) => {
+    const e = {...f, type: f.type || "Flash fermeture", _i: i}, k = [e.restaurant, e.date, e.type].join("|"), d = derniers.get(k);
+    if (!d || String(e.horodatage ?? "") >= String(d.horodatage ?? "")) derniers.set(k, e);
+  });
+  return [...derniers.values()];
+}
+// Lecture du Sheet (un seul appel à la fois) ; la réponse est gardée sur l'appareil pour la prochaine ouverture
+const cleHisto = c => "histo|" + c;
+let histoEnCours = null, histoEnCoursCode = "";
+function lireHistoriqueScript(c){
+  if (histoEnCours && histoEnCoursCode === c) return histoEnCours;
+  histoEnCoursCode = c;
+  histoEnCours = fetch(CONFIG.urlScript + "?code=" + encodeURIComponent(c)).then(r => r.json())
+    .then(r => { if (r.ok) cacheEcrire(cleHisto(c), {t: Date.now(), flashs: r.flashs || []}); return r; })
+    .finally(() => { histoEnCours = null; });
+  return histoEnCours;
+}
+// Accueil siège : l'historique est préparé en fond (au plus 1 fois par minute, comme les autres listes)
+function prechargerHistorique(){
+  const c = codeSiege || (session && session.resto === "*" ? session.c : "");
+  if (CONFIG.urlScript && c) lireHistoriqueScript(c).catch(() => {});
+}
+function ouvrirEcranSiege(ouvrirSiege){
+  $("#modal-code").classList.remove("open"); $("#code").value = "";
+  document.body.className = "mode-siege"; if (ouvrirSiege) scrollTo(0,0);
+  document.documentElement.style.setProperty("--c", "#212221");
+  enTete("Accès siège", "Historique", "Groupe JBG", "← Historique");   // Léo 18/12 : bouton retour vers le dossier Historique
+}
+async function chargerHistorique(ouvrirSiege){
   if (!$("#h-du").value){ const d = new Date(); d.setDate(d.getDate()-6); $("#h-du").value = iso(d); $("#h-au").value = iso(new Date()); }
-  $("#h-liste").innerHTML = `<div class="vide">Chargement…</div>`;
-  fetch(CONFIG.urlScript + "?code=" + encodeURIComponent(codeSiege)).then(r => r.json()).then(r => {
+  const c = codeSiege, copie = await cacheLire(cleHisto(c));
+  let affiche = false;
+  if (copie && copie.flashs){   // ouverture immédiate avec la dernière copie, mise à jour juste après
+    historique = garderDerniers(copie.flashs); ouvrirEcranSiege(ouvrirSiege); afficherHistorique(); affiche = true;
+  } else if (ouvrirSiege && session && session.resto === "*" && c === session.c){   // code déjà vérifié à la connexion : on ouvre l'écran tout de suite
+    ouvrirEcranSiege(true); $("#h-liste").innerHTML = `<div class="vide">Chargement…</div>`; affiche = true;
+  } else $("#h-liste").innerHTML = `<div class="vide">Chargement…</div>`;
+  const bt = $("#h-maj"); bt.disabled = true; bt.textContent = "⏳ Mise à jour…";
+  lireHistoriqueScript(c).then(r => {
     if (!r.ok){ try { localStorage.removeItem("flash-jbg-code"); } catch(e) {} codeSiege = "";
-      $("#modal-code").classList.add("open"); alerteCode("Code incorrect."); return; }
-    try { localStorage.setItem("flash-jbg-code", codeSiege); } catch(e) {}
-    // Un seul envoi par restaurant + jour + type de récap : on garde le dernier (renvois, tests). Le Sheet n'est pas modifié.
-    const derniers = new Map();
-    (r.flashs || []).forEach((f, i) => {
-      const e = {...f, type: f.type || "Flash fermeture", _i: i}, k = [e.restaurant, e.date, e.type].join("|"), d = derniers.get(k);
-      if (!d || String(e.horodatage ?? "") >= String(d.horodatage ?? "")) derniers.set(k, e);
-    });
-    historique = [...derniers.values()];
-    $("#modal-code").classList.remove("open"); $("#code").value = "";
-    document.body.className = "mode-siege"; if (ouvrirSiege) scrollTo(0,0);
-    document.documentElement.style.setProperty("--c", "#212221");
-    enTete("Accès siège", "Historique", "Groupe JBG", false);
-    afficherHistorique();
-  }).catch(() => { $("#modal-code").classList.add("open"); alerteCode("Impossible de joindre l'historique. Vérifie la connexion."); });
+      document.body.classList.remove("mode-siege"); $("#modal-code").classList.add("open"); alerteCode("Code incorrect."); return; }
+    try { localStorage.setItem("flash-jbg-code", c); } catch(e) {}
+    historique = garderDerniers(r.flashs);
+    if (!affiche) ouvrirEcranSiege(ouvrirSiege);
+    if (document.body.classList.contains("mode-siege")) afficherHistorique();
+  }).catch(() => {
+    if (affiche && copie) return;   // on garde la copie affichée
+    document.body.classList.remove("mode-siege"); $("#modal-code").classList.add("open"); alerteCode("Impossible de joindre l'historique. Vérifie la connexion.");
+  }).finally(() => { bt.disabled = false; bt.textContent = "Actualiser"; });
 }
 
 // Chiffres d'un flash fermeture : colonnes du Google Sheet si présentes, sinon relus dans le message
