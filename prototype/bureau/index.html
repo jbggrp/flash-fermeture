@@ -606,7 +606,7 @@ function rendu(){
   const objs = objectifs(cible.fiche), A = fiche.apprenti, T = fiche.tuteur;
   T.notes = T.notes || {}; T.valeurs = T.valeurs || {}; A.auto = A.auto || {}; A.autoCom = A.autoCom || {};
   let h = blocMois();
-  if (fini) h += `<section class="card"><div class="statut ok">✅ Fiche de ${esc(libelleMois(mois))} terminée : le PDF complet est prêt.</div>
+  if (fini) h += `<section class="card"><div class="statut ok">✅ Fiche de ${esc(libelleMois(mois))} terminée : le PDF complet est prêt.${T.prochainRdv ? `<br>📅 Prochain rendez-vous : <b>${esc(dateFr(T.prochainRdv))}</b>` : ""}</div>
       <div class="stack" style="margin-top:12px"><button type="button" class="btn vert" id="pdf-wa">📤 Envoyer le PDF (WhatsApp…)</button><button type="button" class="btn sec" id="pdf-dl">⬇️ Télécharger le PDF</button></div>
       <div class="statut" id="pdf-info" hidden></div>
       ${R && !modif ? `<button type="button" class="lien" id="corriger">Corriger la fiche (le PDF sera refait)</button>` : ""}</section>`;
@@ -628,7 +628,8 @@ function rendu(){
     const envoye = A.envoyeLe ? `${esc(cible.nom)} a envoyé sa partie le ${esc(dateFr(A.envoyeLe))}.` : `${esc(cible.nom)} n'a pas encore envoyé sa partie : vous pouvez la remplir ensemble pendant le point.`;
     h += `<section class="card"><h2>👤 Le point</h2><p class="intro">${envoye}</p><div class="row2">
         <div class="f" id="f-tnom"><label class="l" for="t-nom">${sal(cible.fiche) ? "Directeur d'exploitation" : "Tuteur"} <span class="req">*</span></label><input type="text" id="t-nom" data-t="tuteurNom" placeholder="Prénom NOM" value="${esc(T.tuteurNom || session.nom)}"></div>
-        <div class="f" id="f-tdate"><label class="l" for="t-date">Date du point <span class="req">*</span></label><input type="date" id="t-date" data-t="datePoint" value="${esc(T.datePoint || iso(new Date()))}"></div></div></section>`;
+        <div class="f" id="f-tdate"><label class="l" for="t-date">Date du point <span class="req">*</span></label><input type="date" id="t-date" data-t="datePoint" value="${esc(T.datePoint || iso(new Date()))}"></div></div>
+        <div class="f" id="f-trdv"><label class="l" for="t-rdv">Date du prochain rendez-vous <span class="req">*</span></label><input type="date" id="t-rdv" data-t="prochainRdv" value="${esc(T.prochainRdv || "")}"></div></section>`;   /* Léo 18/12 */
     const sec = (titre, liste) => `<section class="card"><h2>${titre}<span class="cpt" data-cpt="${titre}"></span></h2>${liste.map(o => {
         const n = T.notes[o.n] || {}, a = A.auto[o.n], trous = (o.texte.match(/___/g) || []).length;
         return `<div class="obj" id="o-${o.n}"><p class="t"><b>${o.n}. ${esc(o.titre)}</b> : ${esc(o.texte)}</p>
@@ -666,7 +667,7 @@ function ficheLecture(objs, A, T, fini){
         ${a || A.autoCom[o.n] ? `<p class="auto">Auto-évaluation : <b>${esc(a || "—")}</b>${A.autoCom[o.n] ? " · « " + esc(A.autoCom[o.n]) + " »" : ""}</p>` : ""}
         ${n.r || n.c ? `<p class="auto">${sal(cible.fiche) ? "Directeur" : "Tuteur"} : <b>${esc(n.r || "—")}</b>${n.c ? " · « " + esc(n.c) + " »" : ""}</p>` : ""}</div>`; }).join("")}</section>
     <section class="card"><h2>📋 Bilan</h2>${lu("Commentaire de " + esc(cible.nom), A.commentaire)}${lu("Besoins exprimés", A.besoins)}
-      ${lu("Points forts", T.forts)}${lu("Points à améliorer", T.ameliorer)}${lu("Objectifs prioritaires du mois prochain", T.prioritaires)}${lu("Besoins d'accompagnement", T.besoins)}${lu("Appréciation globale", T.appreciation)}
+      ${lu("Points forts", T.forts)}${lu("Points à améliorer", T.ameliorer)}${lu("Objectifs prioritaires du mois prochain", T.prioritaires)}${lu("Besoins d'accompagnement", T.besoins)}${lu("Appréciation globale", T.appreciation)}${lu("Date du prochain rendez-vous", T.prochainRdv ? dateFr(T.prochainRdv) : "")}
       ${!A.commentaire && !T.forts ? `<p class="intro">Rien de rempli pour l'instant.</p>` : ""}</section>`;
 }
 
@@ -722,7 +723,7 @@ const signe = qui => !!((qui === "apprenti" ? fiche.apprenti : fiche.tuteur).sig
 function manquants(){
   const m = [], A = fiche.apprenti, T = fiche.tuteur, plein = v => String(v ?? "").trim() !== "";
   if (!resp()){ if (!plein(A.commentaire)) m.push("f-com"); if (!signe("apprenti")) m.push("f-sa"); return m; }
-  if (!plein(T.tuteurNom)) m.push("f-tnom"); if (!plein(T.datePoint)) m.push("f-tdate");
+  if (!plein(T.tuteurNom)) m.push("f-tnom"); if (!plein(T.datePoint)) m.push("f-tdate"); if (!plein(T.prochainRdv)) m.push("f-trdv");
   objectifs(cible.fiche).forEach(o => {
     const n = T.notes[o.n] || {}, trous = (o.texte.match(/___/g) || []).length, v = T.valeurs[o.n] || [];
     if (!n.r || (n.r !== "Atteint" && !plein(n.c)) || Array.from({length: trous}).some((_, k) => !plein(v[k]))) m.push("o-" + o.n);
@@ -820,7 +821,8 @@ function creerPdf(){
   const info = (lab, val, x, yy) => { doc.setFontSize(9.5); doc.setTextColor(110); doc.setFont("helvetica","normal"); doc.text(lab, x, yy); doc.setTextColor(23); doc.setFont("helvetica","bold"); doc.text(nettoie(val), x, yy + 5); };
   info("Nom et prénom", cible.nom, M, y); info(evaluateur(cible.fiche), T.tuteurNom || "", M + L/2, y);
   info("Mois", libelleMois(mois), M, y + 12); info("Date du point", T.datePoint ? new Date(T.datePoint + "T12:00").toLocaleDateString("fr-FR") : "", M + L/2, y + 12);
-  y += 24;
+  info("Prochain rendez-vous", T.prochainRdv ? new Date(T.prochainRdv + "T12:00").toLocaleDateString("fr-FR") : "", M, y + 24);
+  y += 36;
   texte(sal(cible.fiche) ? "Avant le point, le salarié s'auto-évalue sur chaque objectif et écrit son commentaire. Pendant le point, le directeur d'exploitation complète sa partie, puis les deux remplissent ensemble le bilan du mois."
     : "Avant le point de fin de mois, l'apprenti(e) s'auto-évalue sur chaque objectif ; pendant le point, le tuteur complète sa partie. Les chiffres sont fixés par le tuteur en début de mois.", 9, false, [110,110,110]);
   y += 3;
