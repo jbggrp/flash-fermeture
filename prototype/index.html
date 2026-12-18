@@ -1960,7 +1960,7 @@ function afficherRecap(p){
   const siege = !verrouille();
   if (siege && CONFIG.urlRecaps) return afficherRecapSiege(p);
   if (!CONFIG.urlRecaps){ app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 Bientôt ici : toutes les fiches objectifs, points hebdo et analyses du restaurant, sans chercher dans WhatsApp.</div></section>`; return scrollTo(0,0); }
-  const toutes = fichesRecap || [], restos = [...new Set(toutes.map(f => f.resto))];
+  const toutes = (fichesRecap || []).filter(f => siege || f.resto === session.resto), restos = [...new Set(toutes.map(f => f.resto))];   // Léo 18/12 : un restaurant ne voit que ses propres fiches
   if (filtreRecapResto && !restos.includes(filtreRecapResto)) filtreRecapResto = "";
   const vues = toutes.filter(f => f.type === ongletRecap && (!siege || !filtreRecapResto || f.resto === filtreRecapResto));
   const parMois = {}; vues.forEach(f => (parMois[f.mois] = parMois[f.mois] || []).push(f));
@@ -1998,6 +1998,7 @@ function afficherRecapSiege(p){
   scrollTo(0,0);
 }
 async function ouvrirPdfRecap(b){
+  if (verrouille() && !(fichesRecap || []).some(f => f.id === b.dataset.pdf && f.resto === session.resto)) return;   // fiche d'un autre restaurant : refusée
   const fen = window.open("", "_blank");   // ouverte tout de suite (sinon le navigateur bloque la fenêtre)
   const texte = "Ouvrir"; b.disabled = true; b.textContent = "⏳";
   try {
