@@ -1284,7 +1284,6 @@ function accueilBureauApercu(){   // les tuiles de bureau/ (code personnel) ; un
   app.innerHTML = bandeauApercu("bureau") + `<div class="apps">
       <button type="button" class="appli" data-b><span class="ic">✅</span><b>To-do</b><small>Tout le bureau</small></button>
       <button type="button" class="appli" data-b><span class="ic">📝</span><b>Évaluations mensuelles</b><small>Sa fiche + son équipe</small></button>
-      <button type="button" class="appli" data-b><span class="ic">🧼</span><b>Inventaire</b><small>Grille hygiène · 3 personnes seulement</small></button>
     </div><p class="aide" style="text-align:center;margin-top:12px">Avec son code personnel, une personne du bureau arrive directement ici : pas de Flash ni d'icônes des restaurants.</p>`;
   app.querySelectorAll("[data-b]").forEach(b => b.addEventListener("click", ouvrirBureau));
   brancherApercu(); scrollTo(0,0);
