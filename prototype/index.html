@@ -825,52 +825,22 @@ const CONFIG = {
       {"id": "chef-adjoint", "titre": "Chef adjoint", "emoji": "🧑‍🍳", "rayon": "Cuisine", "objectif": "Bras droit du chef de cuisine, il dirige la brigade et la gestion de la cuisine en son absence.", "socle": "Socle : ce poste reprend toutes les tâches du poste de Sous-chef (déjà acquises). Ci-dessous : uniquement ce qu'il fait en plus.", "blocs": [{"t": "Production", "l": ["Remplacer le chef de cuisine pendant ses absences", "Valider avec le chef de cuisine les nouvelles fiches techniques et les grammages"]}, {"t": "Brigade", "l": ["Établir le planning de la brigade", "Former les sous-chefs et les chefs de partie", "Recadrer et préparer, avec le chef et le service RH, les éléments d'un dossier disciplinaire", "Réaliser les évaluations par écrit, sur la base de faits précis et datés, assorties d'axes d'amélioration concrets et réalisables"]}, {"t": "Gestion", "l": ["Suivre le coût matière et alerter le chef en cas d'écart", "Réaliser l'inventaire mensuel avec le chef et analyser les écarts"]}, {"t": "Organisation", "o": 1, "l": ["Assurer la passation écrite avec le chef de cuisine"]}, {"t": "Hygiène, propreté et sécurité", "o": 1, "l": ["Préparer la cuisine aux contrôles d'hygiène", "Réaliser l'audit d'hygiène hebdomadaire de la cuisine et suivre les actions correctives"]}]},
       {"id": "chef-de-cuisine", "titre": "Chef de cuisine", "emoji": "👨‍🍳", "rayon": "Cuisine", "objectif": "Responsable de la cuisine, de sa production, de ses coûts et de sa brigade. Le poste peut être agent de maîtrise ou cadre.", "socle": "Socle : ce poste reprend toutes les tâches du poste de Chef adjoint (déjà acquises). Ci-dessous : uniquement ce qu'il fait en plus.", "blocs": [{"t": "Carte et qualité", "l": ["Concevoir la carte et les fiches techniques", "Faire évoluer l'offre avec le directeur"]}, {"t": "Organisation", "o": 1, "l": ["Définir l'organisation de la cuisine : postes, horaires, effectifs"]}, {"t": "Hygiène, propreté et sécurité", "o": 1, "l": ["Être responsable du plan de maîtrise sanitaire et des contrôles", "Réaliser chaque mois, avec le directeur, un audit d'hygiène de la cuisine, des réserves, de la cave et des vestiaires", "Définir le plan de nettoyage de la cuisine (zones, fréquences, responsables)", "Garantir la sécurité de la brigade", "Tenir à jour les registres obligatoires"]}, {"t": "Gestion", "l": ["Maîtriser le coût matière et le ratio cuisine", "Piloter les achats, les stocks et les inventaires", "Sélectionner les fournisseurs en lien avec le Groupe"]}, {"t": "Brigade", "l": ["Manager, planifier et former la brigade", "Recruter en lien avec le directeur et le service RH", "Mener les entretiens annuels de la brigade"]}, {"t": "Comportement professionnel", "o": 1, "l": ["Garantir le climat social et le respect du règlement intérieur dans l'établissement", "Décider avec le service RH des suites à donner aux manquements"]}]}
     ]},
-    hygiene: {titre:"Contrôle hygiène", emoji:"🧼", parent:"cuisine",   /* Léo 18/12 : renommé, rangé dans Cuisine */
-      resume:"Audit, contrôles, documents", onglets:[
-      {id:"actions", titre:"À corriger"}, {id:"grille", titre:"Grille de contrôle"}, {id:"urssaf", titre:"URSSAF"}],
-      /* Suivi des recommandations de l'audit qualité (19 rubriques). Statut : tous « Non réalisé » dans le fichier reçu. */
-      actions:[
-        {n:4, t:"Hygiène du personnel", u:"Urgent", lead:"Gérant", risque:"Sanitaire / conformité", constat:["Robinets sans contact et distributeurs d'essuie-mains en panne", "Pas de poubelles au vestiaire et aux toilettes du personnel", "Coiffe et gants pas toujours portés", "Trousse à pharmacie introuvable"], faire:["Réparer les robinets sans contact, recharger les distributeurs d'essuie-mains", "Installer des poubelles dans les espaces du personnel", "Refaire la trousse à pharmacie ou la rendre accessible à tous"], suivi:"Piles à changer, 2 poubelles à acheter (vestiaire et WC du personnel)."},
-        {n:5, t:"Nettoyage et désinfection", u:"Urgent", lead:"Directeur et gérant", risque:"Sanitaire / contamination", constat:["Lave-vaisselle défaillant", "Fiches techniques et de sécurité pas à jour", "Pas de plan de nettoyage et désinfection (N&D)", "Pas de test microbiologique des surfaces"], faire:["Faire tourner le lave-vaisselle à pleine capacité", "Mettre en place les fiches techniques, à jour et accessibles", "Mettre en place un plan de N&D", "Faire des tests microbiologiques de surfaces réguliers"], suivi:"Lave-vaisselle réparé. Fiches techniques, plan N&D et test microbiologique à faire."},
-        {n:7, t:"Stockage en chambres froides", u:"Urgent", lead:"Directeur et gérant", risque:"Financier / sanitaire", constat:["Produits avec DLC secondaire dépassée", "Pas de consignes écrites ni d'enregistrements"], faire:["Mettre la DLC secondaire sur tous les produits entamés", "Rédiger les consignes et les fiches d'enregistrement"], suivi:"Étiquettes DLC secondaire à commander, consignes écrites à faire."},
-        {n:8, t:"Stockage en réserves sèches", u:"Urgent", lead:"Directeur et gérant", risque:"Sanitaire / perte de stock (nuisibles)", constat:["Pas de preuve de protection contre les nuisibles", "Pas de consignes écrites ni d'enregistrements"], faire:["Tenir à disposition le contrat anti-nuisibles", "Rédiger les consignes et les fiches d'enregistrement"], suivi:"Factures anti-nuisibles disponibles, consignes de l'épicerie à faire."},
-        {n:1, t:"Responsabilité de la direction", u:"Important", lead:"Gérant", risque:"Juridique / légal", constat:["Pas de déclaration auprès de la DSV (services vétérinaires)", "Pas d'évaluation régulière des règles d'hygiène", "Pas de procédure écrite en cas de TIAC (intoxication alimentaire collective)", "Pas de contrôles bactériologiques"], faire:["Faire la déclaration DSV (ou montrer la preuve)", "Évaluer régulièrement le respect des règles d'hygiène", "Écrire la procédure à suivre en cas de TIAC"]},
-        {n:2, t:"Hygiène des locaux", u:"Important", lead:"Gérant", risque:"Conformité / sanitaire", constat:["Pas de document prouvant la potabilité de l'eau"], faire:["Demander le certificat de potabilité au fournisseur d'eau"]},
-        {n:3, t:"Équipements et ustensiles", u:"Important", lead:"Directeur", risque:"Sanitaire / contamination", constat:["Pas de plan de maintenance des groupes froid", "Équipements bien rangés mais pas assez propres"], faire:["Mettre en place un plan de maintenance du froid (ou le demander au prestataire)", "Nettoyer régulièrement équipements et ustensiles"]},
-        {n:10, t:"Poste boisson", u:"Important", lead:"Directeur", risque:"Sanitaire / contamination", constat:["Poubelles trop proches des boissons"], faire:["Ne laisser que les contenants vides (bouteilles, fûts) près des poubelles"]},
-        {n:6, t:"Achats et réception", u:"À effectuer", lead:"Gérant", risque:"Financier (produits non conformes)", constat:["Pas de consignes écrites ni d'enregistrements à la réception"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
-        {n:9, t:"Produits non alimentaires", u:"À effectuer", lead:"Gérant", risque:"Sanitaire / contamination", constat:["Pas de consignes écrites ni d'enregistrements"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
-        {n:12, t:"Légumerie, déboîtage, décongélation", u:"À effectuer", lead:"Gérant", risque:"Opérationnel / financier", constat:["Pas de consignes écrites ni d'enregistrements"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
-        {n:13, t:"Préparations froides et desserts", u:"À effectuer", lead:"Gérant", risque:"Sanitaire", constat:["Pas de consignes écrites ni d'enregistrements"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
-        {n:14, t:"Préparations chaudes", u:"À effectuer", lead:"Gérant", risque:"Sanitaire", constat:["Pas de consignes écrites ni d'enregistrements"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
-        {n:15, t:"Préparations à l'avance (froid)", u:"À effectuer", lead:"Gérant", risque:"Financier / sanitaire (chaîne du froid)", constat:["Pas de consignes écrites ni d'enregistrements"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
-        {n:16, t:"Service des repas", u:"À effectuer", lead:"Directeur et gérant", risque:"Juridique", constat:["Températures des plats chauds et froids pas enregistrées", "Pas de consignes écrites"], faire:["Enregistrer les températures des plats", "Rédiger les consignes et les fiches d'enregistrement"]},
-        {n:18, t:"Plonge batterie et couverts", u:"À effectuer", lead:"Gérant", risque:"Sanitaire", constat:["Pas de consignes écrites ni d'enregistrements"], faire:["Rédiger les consignes et les fiches d'enregistrement"]},
-        {n:19, t:"Déchets", u:"À effectuer", lead:"Gérant", risque:"Sanitaire", constat:["Local déchets mal utilisé", "Pas de consignes écrites ni d'enregistrements"], faire:["Bien utiliser le local déchets pour éviter toute contamination", "Rédiger les consignes et les fiches d'enregistrement"]}
+    /* Contrôle hygiène (Léo 18/12/2026) : PAS un audit. Liste de ce qu'un contrôleur PEUT demander, valable pour tous les restaurants
+       (chacun est différent : ce qui ne le concerne pas ne sera pas demandé). d = documents à présenter, v = ce qui est regardé sur place. */
+    hygiene: {titre:"Contrôle hygiène", emoji:"🧼", parent:"cuisine",
+      resume:"Ce qui peut être demandé", onglets:[
+      {id:"hygiene", titre:"Hygiène (DDPP)"}, {id:"urssaf", titre:"URSSAF / Inspection"}],
+      rubriques:[
+        {e:"🏢", t:"Établissement et organisation", d:["Déclaration d'activité auprès de la DDPP (Cerfa 13984)", "Plan de maîtrise sanitaire (PMS) : bonnes pratiques d'hygiène, analyse des dangers (HACCP), traçabilité, gestion des non-conformités", "Attestation de formation hygiène alimentaire d'au moins une personne de l'établissement", "Rapport du dernier contrôle et ce qui a été corrigé depuis"], v:["Un responsable hygiène identifié", "Les autocontrôles réellement faits et enregistrés"]},
+        {e:"🌡️", t:"Températures", d:["Relevés de température des frigos, chambres froides et congélateurs", "Enregistrements de refroidissement rapide (si cellule)", "Relevés de maintien au chaud et au froid des plats"], v:["Un thermomètre dans chaque frigo et une sonde à disposition", "Températures conformes au moment du contrôle"]},
+        {e:"🚚", t:"Réception et traçabilité", d:["Bons de livraison et factures des fournisseurs", "Étiquettes des produits utilisés (à conserver)", "Fiches de contrôle à réception (températures, DLC, emballages)", "Procédure de retrait / rappel de produits"], v:["Contrôle des livraisons : températures, dates, état des emballages"]},
+        {e:"📦", t:"Stockage et dates", d:["Enregistrement des dates de mise en décongélation"], v:["Produits entamés et préparations étiquetés : date d'ouverture ou de fabrication et DLC secondaire", "Aucun produit à date dépassée", "Crus et cuits séparés, rien au sol, pas de cartons en zone propre", "Produits d'entretien rangés à part des denrées"]},
+        {e:"🧽", t:"Nettoyage et nuisibles", d:["Plan de nettoyage et de désinfection, affiché et suivi", "Fiches techniques et de sécurité des produits d'entretien", "Contrat anti-nuisibles et rapports de passage (date du dernier passage)"], v:["Sols, murs, plafonds, hottes et équipements propres et en bon état", "Aucune trace de nuisibles", "Plonge : sale et propre séparés, ustensiles propres rangés à l'abri"]},
+        {e:"👨‍🍳", t:"Personnel", d:["Attestations de formation hygiène", "Registre des formations suivies par les salariés"], v:["Tenue propre, coiffe, pas de bijoux", "Lave-mains à commande non manuelle avec savon et essuie-mains jetables", "Poubelles au vestiaire et aux toilettes du personnel", "Trousse de secours accessible"]},
+        {e:"🍟", t:"Cuisson et friture", d:["Contrat de récupération des huiles usagées", "Suivi du changement des huiles de friture"], v:["Températures de cuisson et de maintien au chaud (63 °C minimum)"]},
+        {e:"⚠️", t:"Information du client", d:["Liste écrite des allergènes de chaque plat, à montrer au client sur demande"], v:["Origine des viandes affichée", "Mention « fait maison » utilisée correctement", "Prix affichés à l'extérieur et à l'intérieur"]},
+        {e:"🗑️", t:"Déchets, eau et équipements", d:["Contrat d'enlèvement des déchets", "Attestation de nettoyage de la hotte et des conduits", "Analyse de potabilité de l'eau, seulement si elle ne vient pas du réseau public"], v:["Local et poubelles propres, fermés, à pédale", "Équipements de froid qui fonctionnent", "Bar : tireuse, machine à glaçons et verrerie propres, pas de poubelle près des boissons"]}
       ],
-      /* Grille audit qualité & hygiène (onglet « Contrôle Hygiène ») + résultat du contrôle du 30/10/2025. r : ok / ko / nv (non vu) / so (sans objet) */
-      dateControle:"30/10/2025",
-      grille:[
-        {t:"Responsabilité de la direction", p:[["Responsable hygiène nommé, autocontrôles suivis", "so"], ["Traçabilité et gestion en cas de TIAC (plats témoins, DLC)", "ok"]]},
-        {t:"Hygiène des locaux", p:[["Sols, murs, plafonds propres, adaptés et faciles à nettoyer", "ok"], ["Eaux usées et ventilation : pas de reflux ni d'odeurs", "ok"]]},
-        {t:"Équipements et ustensiles", p:[["Équipements en bon état, faciles à nettoyer et démonter", "ok"], ["Équipements de froid fonctionnels (plan de maintenance non obligatoire)", "ok"]]},
-        {t:"Hygiène du personnel", p:[["Tenue, coiffe, lavage des mains ; points d'eau sans contact avec essuie-mains et savon", "ok"], ["Au moins 1 personne formée HACCP par établissement", "ok"]]},
-        {t:"Nettoyage et désinfection", p:[["Plan de nettoyage / désinfection affiché et suivi", "ok"], ["Produits rangés, identifiés, efficacité prouvée par contrôles", "ok"]]},
-        {t:"Achats et réception", p:[["Contrôle à réception : températures, DLC, état des emballages", "ok"]]},
-        {t:"Chambres froides", p:[["Températures contrôlées et enregistrées", "ok"], ["Crus et cuits séparés, pas de cartons en zone propre", "ok"]]},
-        {t:"Réserves sèches", p:[["Produits datés et étiquetés", "ok", "2 ou 3 préparations en chambre froide avec DLC dépassée"], ["Local propre, protégé des nuisibles : contrat anti-nuisibles + date du dernier passage", "ok"]]},
-        {t:"Produits non alimentaires", p:[["Bien séparés des denrées alimentaires", "ok"], ["Rangés et étiquetés pour éviter les confusions", "ok"]]},
-        {t:"Poste boisson", p:[["Stockage adapté (température, humidité)", "ok"], ["Matériel propre et bien entretenu", "ok"]]},
-        {t:"Viandes et volailles", p:[["Zones de découpe isolées (pas de contamination croisée)", "ok"], ["Chaîne du froid tenue jusqu'à la préparation", "ok"]]},
-        {t:"Légumerie / décongélation", p:[["Légumes bruts désinfectés, bonne décongélation", "nv"], ["Dates de mise en décongélation enregistrées", "nv"]]},
-        {t:"Préparations froides et desserts", p:[["Températures du local et des denrées surveillées", "ko", "Pas de thermomètre dans les frigos"], ["Produits périssables entamés bien gérés", "ko", "Certaines DLC sont dépassées"]]},
-        {t:"Préparations chaudes", p:[["Températures de cuisson et de maintien au chaud respectées", "nv"], ["Huiles de friture surveillées et changées ; contrat de récupération des huiles", "nv"]]},
-        {t:"Préparations à l'avance", p:[["Refroidissement rapide suivi et enregistré (cellule : procédure + tableau)", "so"], ["DLC déterminée et étiquetage clair des plats", "ok"]]},
-        {t:"Service des repas", p:[["Chaîne du chaud et du froid tenue jusqu'au service", "ok"], ["Matériel, vaisselle et sanitaires clients propres", "ok", "Robot à nettoyer"]]},
-        {t:"Plonge", p:[["Sale et propre bien séparés", "ok"], ["Ustensiles propres rangés à l'abri", "ok"]]},
-        {t:"Déchets", p:[["Local déchets propre, fermé, marche en avant respectée", "ko", "Poubelle qui traîne en dehors des bacs"], ["Évacuation régulière, sans risque pour le personnel", "ko"]]}
-      ],
-      /* Contrôle URSSAF & inspection du travail : documents à avoir prêts */
       urssaf:[
         {t:"Identité de l'entreprise", d:"Kbis, attestation INSEE (SIRET / SIREN), statuts, registre unique du personnel"},
         {t:"Déclarations sociales", d:"DSN (copies), DPAE, justificatifs URSSAF, titres de séjour valides des salariés étrangers, contrats de sous-traitance avec attestation de vigilance URSSAF"},
@@ -881,7 +851,7 @@ const CONFIG = {
         {t:"Calcul des cotisations", d:"Bulletins de paie, logiciel de paie paramétré, calcul des exonérations (réduction Fillon…)"},
         {t:"Cotisations spéciales", d:"Retraite complémentaire (Agirc-Arrco), prévoyance, assurance chômage, OPCO (formation), Action Logement"},
         {t:"Versements", d:"Avis de paiement URSSAF, justificatifs de virements, attestation de régularité sociale"},
-        {t:"Santé et sécurité", d:"Document unique (DUERP), rapports de la médecine du travail, attestations de formation hygiène, plan de prévention"},
+        {t:"Santé et sécurité", d:"Document unique (DUERP), rapports de la médecine du travail, attestations et registre des formations (hygiène…), plan de prévention"},
         {t:"Représentants du personnel", d:"PV des élections CSE, affichage des élus, PV de réunions, accords d'entreprise"},
         {t:"Affichages obligatoires", d:"Horaires collectifs, convention collective, coordonnées de l'inspection et de la médecine du travail, numéros d'urgence"}
       ]
@@ -1590,7 +1560,7 @@ function listeAnnuaire(){
 }
 
 /* ---------- Administratif (15/12/2026) : dossiers Fiches de poste + Hygiène. Contenu dans CONFIG.pages, rien à charger : ouverture immédiate ---------- */
-let ficheOuverte = "", ongletHygiene = "actions";
+let ficheOuverte = "", ongletHygiene = "hygiene";
 function pageAdministratif(p){
   const resto = restoVu();   // aperçu siège : mêmes règles que le restaurant
   const appliOk = t => CONFIG[t] && (!resto || demandeOuverte(t, resto));
@@ -1629,25 +1599,13 @@ function pagePostes(p){
 function pageHygiene(p){
   const seg = `<div class="seg seg-etapes" style="margin-bottom:14px">${p.onglets.map(o => `<button type="button" data-o="${o.id}" class="${o.id === ongletHygiene ? "on" : ""}">${esc(o.titre)}</button>`).join("")}</div>`;
   let corps = "";
-  if (ongletHygiene === "actions"){
-    const niv = [["Urgent", "ko", "🔴"], ["Important", "or", "🟠"], ["À effectuer", "bl", "🔵"]];
-    corps = `<section class="card"><h2>🔎 Audit qualité : plan d'action</h2>
-        <div class="ad-compte">${niv.map(([u, c, e]) => `<div class="${c}"><b>${p.actions.filter(a => a.u === u).length}</b><small>${e} ${esc(u)}</small></div>`).join("")}</div>
-        <p class="aide" style="margin:10px 0 0">${p.actions.length} points à corriger, tous « non réalisé » dans le dernier suivi.</p></section>
-      ${niv.map(([u, c, e]) => `<section class="card"><h2>${e} ${esc(u)}</h2><div class="fiches">${p.actions.filter(a => a.u === u).map(a => `
-        <details class="ad-action ${c}"><summary><b>${esc(a.t)}</b><small>${esc(a.lead)} · ${esc(a.risque)}</small></summary>
-          <p class="aide">Constaté</p><ul class="ad-liste">${a.constat.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-          <p class="aide">À faire</p><ul class="ad-liste ok">${a.faire.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-          ${a.suivi ? `<p class="note" style="margin:10px 0 0">📝 ${esc(a.suivi)}</p>` : ""}</details>`).join("")}</div></section>`).join("")}`;
-  } else if (ongletHygiene === "grille"){
-    const lib = {ok:["✅", "Satisfaisant"], ko:["❌", "Non satisfaisant"], nv:["👁️", "Non vu"], so:["➖", "Sans objet"]};
-    const tous = p.grille.flatMap(g => g.p), n = r => tous.filter(x => x[1] === r).length;
-    corps = `<section class="card"><h2>📋 Ce que le contrôleur vérifie</h2>
-        <p class="aide" style="margin:-6px 0 12px">Résultat du contrôle du ${esc(p.dateControle)}</p>
-        <div class="ad-compte"><div class="ok"><b>${n("ok")}</b><small>✅ OK</small></div><div class="ko"><b>${n("ko")}</b><small>❌ Non OK</small></div><div class="bl"><b>${n("nv") + n("so")}</b><small>👁️ Non vu / sans objet</small></div></div></section>
-      <section class="card"><ol class="etapes">${p.grille.map(g => `<li><b>${esc(g.t)}</b><div>${g.p.map(([txt, r, com]) => `<p class="ad-point ${r}"><i title="${lib[r][1]}">${lib[r][0]}</i><span>${esc(txt)}${com ? `<em>${esc(com)}</em>` : ""}</span></p>`).join("")}</div></li>`).join("")}</ol></section>`;
+  if (ongletHygiene === "hygiene"){
+    const liste = (titre, l) => l.length ? `<p class="aide" style="margin:10px 0 4px">${titre}</p><ul class="ad-liste">${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+    corps = `<section class="card"><h2>🧼 Contrôle d'hygiène (DDPP)</h2>
+        <p class="aide" style="margin:-6px 0 0">Ce que le contrôleur peut demander ou regarder. Chaque restaurant est différent : ce qui ne vous concerne pas (pas de cellule, pas de friteuse…) ne sera pas demandé.</p></section>
+      ${p.rubriques.map(r => `<section class="card"><h2>${esc(r.e + " " + r.t)}</h2>${liste("📄 Documents à présenter", r.d)}${liste("👀 Regardé sur place", r.v)}</section>`).join("")}`;
   } else {
-    corps = `<section class="card"><h2>🏛️ Contrôle URSSAF & inspection du travail</h2><p class="aide" style="margin:-6px 0 12px">Les documents à avoir prêts le jour du contrôle.</p>
+    corps = `<section class="card"><h2>🏛️ Contrôle URSSAF & inspection du travail</h2><p class="aide" style="margin:-6px 0 12px">Les documents qui peuvent être demandés le jour du contrôle.</p>
       <ol class="etapes">${p.urssaf.map(u => `<li><b>${esc(u.t)}</b><div><p class="ad-doc">${esc(u.d)}</p></div></li>`).join("")}</ol></section>`;
   }
   app.innerHTML = seg + corps;
