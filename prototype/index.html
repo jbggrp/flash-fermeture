@@ -164,7 +164,7 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:14px/1.45 system-ui
 .note{background:#fff5dc;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
 
 /* Accès siège */
-#siege{display:none}body.mode-siege #siege{display:block}body.mode-siege #app,body.mode-siege .bar,body.mode-siege .lien-siege{display:none}
+#siege{display:none}body.mode-siege #siege{display:block}body.mode-siege #app,body.mode-siege .bar,body.mode-siege .lien-siege{display:none}body.siege-accueil #ouvrir-siege{display:none}
 .filtres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.filtres .plein{grid-column:1/-1}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .kpis div{background:var(--champ);border-radius:12px;padding:10px 12px}.kpis b{display:block;font-size:19px;font-weight:800;white-space:nowrap}.kpis span{font-size:12.5px;color:var(--mute)}
@@ -1291,8 +1291,8 @@ function accueil(){
       <button type="button" class="appli" id="t-recap"><span class="ic">⚡</span><b>Flash</b></button>
       ${tuiles.map(t => `<button type="button" class="appli" id="t-${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>`).join("")}
       ${pages.map(k => [k, CONFIG.pages[k]]).map(([k, p]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${p.emoji}</span><b>${esc(p.titre)}</b></button>`).join("")}
-      ${!siege || !CONFIG.accueil.applis.includes("hebdo") ? "" : `<button type="button" class="appli" id="t-histo-hebdo"><span class="ic">🗂️</span><b>Fiches hebdo</b><small>Historique</small></button>`}
-      ${!siege ? "" : `<button type="button" class="appli" id="t-bureau"><span class="ic">🏢</span><b>Fiches bureau</b><small>Suivi mensuel</small></button>`}
+      ${!siege ? "" : `<button type="button" class="appli" id="t-visite"><span class="ic">🔍</span><b>Visite restaurant</b><small>Checklist état du restaurant</small></button>`}
+      ${!siege ? "" : `<button type="button" class="appli" id="t-historique"><span class="ic">🗂️</span><b>Historique</b><small>Flash, fiches hebdo, fiches bureau</small></button>`}
     </div>
     ${blocNotif()}
     <div class="stack"><button type="button" class="lien-siege" id="changer-code">${verrouille() ? "Changer de code" : "Se déconnecter"}</button></div>`;
@@ -1302,8 +1302,9 @@ function accueil(){
   tuiles.forEach(t => $("#t-" + t).addEventListener("click", () => ouvrir(t)));
   app.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => ecranPage(b.dataset.page)));
   $("#changer-code").addEventListener("click", deconnecter);
-  if ($("#t-histo-hebdo")) $("#t-histo-hebdo").addEventListener("click", () => ecranHistoHebdo());
-  if ($("#t-bureau")) $("#t-bureau").addEventListener("click", ouvrirBureau);
+  if ($("#t-historique")) $("#t-historique").addEventListener("click", ecranDossierHisto);
+  if ($("#t-visite")) $("#t-visite").addEventListener("click", () => ouvrirBureau("visite"));
+  document.body.classList.toggle("siege-accueil", siege);   // le lien « Accès siège » est rangé dans Historique
   scrollTo(0,0);
   prechargerListes();
 }
@@ -2049,14 +2050,34 @@ function pageEtapes(p){
   scrollTo(0,0);
 }
 
+/* ---------- Siège : dossier « Historique » (Léo 18/12) = historique des Flash + Fiches hebdo + Fiches bureau ---------- */
+function ecranDossierHisto(){
+  if (!session) return ecranConnexion();
+  type = null; ecran = "dossier-histo"; document.body.className = "accueil";
+  document.documentElement.style.setProperty("--c", couleur(""));
+  enTete("🗂️ Historique", "Groupe JBG", "Tout ce qui a été envoyé et rempli", "← Accueil");
+  app.innerHTML = `<div class="apps">
+      <button type="button" class="appli" id="h-flash"><span class="ic">⚡</span><b>Flash</b><small>Tous les envois des restaurants</small></button>
+      ${CONFIG.accueil.applis.includes("hebdo") ? `<button type="button" class="appli" id="t-histo-hebdo"><span class="ic">📋</span><b>Fiches hebdo</b><small>Points hebdo créés</small></button>` : ""}
+      <button type="button" class="appli" id="t-bureau"><span class="ic">🏢</span><b>Fiches bureau</b><small>Suivi mensuel</small></button>
+      <button type="button" class="appli" id="h-visites"><span class="ic">🔍</span><b>Visites restaurant</b><small>Checklists enregistrées</small></button>
+    </div>`;
+  document.body.classList.add("siege-accueil");
+  $("#h-flash").addEventListener("click", () => $("#ouvrir-siege").click());
+  if ($("#t-histo-hebdo")) $("#t-histo-hebdo").addEventListener("click", () => ecranHistoHebdo());
+  $("#t-bureau").addEventListener("click", () => ouvrirBureau());
+  $("#h-visites").addEventListener("click", () => ouvrirBureau("visites"));
+  scrollTo(0,0);
+}
+
 /* ---------- Fiches bureau (compte siège : même code, pas d'accès en plus) ---------- */
-function ouvrirBureau(){
+function ouvrirBureau(vers){   // vers : "visite" (checklist) ou "visites" (historique des visites) ; sinon l'accueil Bureau
   // on ouvre tout de suite : la liste des personnes se charge sur la page Bureau
   let bs = null; try { bs = JSON.parse(localStorage.getItem("flash-jbg-proto-bureau")); } catch(e) {}
   if (!bs || bs.c !== session.c) bs = {c: session.c, nom: "Siège", fiche: "", siege: true, equipe: []};
   bs.depuisSiege = true;
   try { localStorage.setItem("flash-jbg-proto-bureau", JSON.stringify(bs)); } catch(e) {}
-  location.href = "bureau/";
+  location.href = "bureau/" + (typeof vers === "string" && vers ? "#" + vers : "");
 }
 
 /* ---------- Historique des fiches « Point hebdo » (compte siège) ---------- */
@@ -2065,7 +2086,7 @@ async function ecranHistoHebdo(recharger = true){
   if (!session) return ecranConnexion();
   type = null; ecran = "histo-hebdo"; document.body.className = "choix-recap";
   document.documentElement.style.setProperty("--c", couleur(""));
-  enTete("🗂️ Fiches hebdo", "Groupe JBG", "Toutes les fiches de point hebdo créées", "← Accueil");
+  enTete("🗂️ Fiches hebdo", "Groupe JBG", "Toutes les fiches de point hebdo créées", "← Historique");
   if (recharger){
     if (!fichesHebdo) fichesHebdo = lireListe(nomHebdo());
     const ici = () => ecran === "histo-hebdo";
@@ -2423,6 +2444,7 @@ $("#retour").addEventListener("click", () => {
   else if (!type && ecran === "page" && pageOuverte === "recettes" && recVue){ const r = recVue.startsWith("edit:") ? recVue.slice(5) : ""; brouRec = null; recVue = r; ecranPage("recettes"); }   // formulaire → fiche → liste
   else if (!type && ecran === "page" && pageOuverte === "postes" && ficheOuverte){ ficheOuverte = ""; ecranPage("postes"); }   // fiche → liste des fiches
   else if (!type && ecran === "page" && (CONFIG.pages[pageOuverte] || {}).parent) ecranPage(CONFIG.pages[pageOuverte].parent);   // dossier → Administratif
+  else if (!type && ecran === "histo-hebdo") ecranDossierHisto();   // Fiches hebdo → dossier Historique
   else accueil();
 });
 $("#valider").addEventListener("click", () => {
@@ -3037,6 +3059,7 @@ function afficherHistorique(){
 
 rendu(); chargerObjectifs(); chargerCumul(); photosReprendre();
 if (session && new URLSearchParams(location.search).get("ouvrir") === "recap"){ history.replaceState(null, "", location.pathname); ecranPage("recap"); }   // clic sur une notification de fiche
+if (session && !verrouille() && location.hash === "#historique"){ history.replaceState(null, "", location.pathname); ecranDossierHisto(); }   // retour depuis Visites restaurant
 if (session) rafraichirJetonNotif();
 }
 

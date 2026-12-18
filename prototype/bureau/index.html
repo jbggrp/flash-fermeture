@@ -300,7 +300,7 @@ function accueil(){
   $("#t-todo").addEventListener("click", ecranTodo);
   $("#t-evals").addEventListener("click", () => evaluations());
   if ($("#t-hyg")) $("#t-hyg").addEventListener("click", ecranHygiene);
-  if ($("#t-vis")) $("#t-vis").addEventListener("click", () => { visite = null; ecranVisite(); });
+  if ($("#t-vis")) $("#t-vis").addEventListener("click", () => { visite = null; visiteDepuis = ""; ecranVisite(); });
   if ($("#deco")) $("#deco").addEventListener("click", deconnecter);
   scrollTo(0, 0);
 }
@@ -429,7 +429,9 @@ const VIS = {
   points: ["Rangement général", "État des toilettes", "État du bar", "État de la cuisine et de la salle", "Éclairage", "Dressage des tables", "Lancement des horaires de service"],
   notes: [["✅", "Bien", "v1"], ["〰️", "Moyen", "v2"], ["❌", "Non", "v3"]]
 };
-const voitVisite = () => !!session && !session.depuisSiege && /^l[ée]o\b/i.test(String(session.nom || "").trim());
+const voitVisite = () => !!session && (!!session.depuisSiege || /^l[ée]o\b/i.test(String(session.nom || "").trim()));   // Léo + accès siège (Léo 18/12)
+const quiVisite = () => session.depuisSiege ? "Groupe JBG" : session.nom;
+let visiteDepuis = "";   // "visites" : ouverte depuis la liste ; "siege" : ouverte directement depuis l'accueil siège
 const cleVis = () => "flash-jbg-proto-visites";
 function visites(){ try { return JSON.parse(localStorage.getItem(cleVis())) || []; } catch(e) { return []; } }
 function aujourdhuiParis(){ return new Date().toLocaleDateString("en-CA", {timeZone: "Europe/Paris"}); }
@@ -444,9 +446,9 @@ function texteVisite(v){
 let visite = null;
 function ecranVisite(){
   ecran = "visite"; barre(false); afficherStatut("");
-  if (!visite) visite = {id: Date.now().toString(36), restaurant: "", date: aujourdhuiParis(), notes: {}, com: {}, general: ""};
+  if (!visite) visite = {id: Date.now().toString(36), restaurant: "", date: aujourdhuiParis(), notes: {}, com: {}, general: "", par: session.depuisSiege ? "Siège" : session.nom};
   const v = visite, enreg = visites().some(x => x.id === v.id);
-  enTete("🔍 Visite restaurant", session.nom, "Checklist état du restaurant", "← Bureau");
+  enTete("🔍 Visite restaurant", quiVisite(), "Checklist état du restaurant", visiteDepuis === "visites" ? "← Visites" : visiteDepuis === "siege" ? "← Accueil" : "← Bureau");
   const histo = visites().filter(x => x.id !== v.id).slice(0, 20);
   app.innerHTML = `<section class="card"><h2>📍 Visite</h2>
       <div class="f"><label class="l" for="v-resto">Restaurant <span class="req">*</span></label>
@@ -486,6 +488,21 @@ function ecranVisite(){
   $("#v-nouvelle").addEventListener("click", () => { visite = null; ecranVisite(); });
   app.querySelectorAll("[data-vh]").forEach(b => b.addEventListener("click", () => { const x = visites().find(y => y.id === b.dataset.vh); if (x){ visite = JSON.parse(JSON.stringify(x)); ecranVisite(); } }));
   maj(); if (enreg) $("#v-reste").textContent = "✅ Checklist enregistrée."; scrollTo(0, 0);
+}
+
+/* Historique des visites (dossier Historique du siège) */
+function ecranVisites(){
+  ecran = "visites"; barre(false); afficherStatut(""); visite = null; visiteDepuis = "";
+  enTete("🔍 Visites restaurant", quiVisite(), "Checklists enregistrées", session.depuisSiege ? "← Historique" : "← Bureau");
+  const l = visites();
+  app.innerHTML = `<section class="card"><h2>🗂️ Visites <span class="etat">${l.length}</span></h2>${l.length ? `<div class="tuiles">${l.map(x => {
+      const n = VIS.notes.map(([e]) => VIS.points.filter((_, i) => x.notes[i] === e).length);
+      return `<button type="button" class="tuile" data-vh="${esc(x.id)}"><span><b>${esc(x.restaurant)}</b><small>${esc(dateLongue(x.date))}</small></span><span class="etat ${n[2] ? "" : n[1] ? "en" : "ok"}">✅ ${n[0]} · 〰️ ${n[1]} · ❌ ${n[2]}</span></button>`; }).join("")}</div>` : `<p class="intro" style="margin:0">Aucune visite enregistrée pour l'instant.</p>`}</section>
+    <section class="card"><button type="button" class="btn" id="v-nouv">➕ Nouvelle visite</button></section>
+    <p class="intro" style="text-align:center">📱 Prototype : les checklists sont gardées sur ce téléphone.</p>`;
+  app.querySelectorAll("[data-vh]").forEach(b => b.addEventListener("click", () => { const x = visites().find(y => y.id === b.dataset.vh); if (x){ visite = JSON.parse(JSON.stringify(x)); visiteDepuis = "visites"; ecranVisite(); } }));
+  $("#v-nouv").addEventListener("click", () => { visite = null; visiteDepuis = "visites"; ecranVisite(); });
+  scrollTo(0, 0);
 }
 
 /* ---------- Évaluations mensuelles ---------- */
@@ -766,7 +783,9 @@ $("#valider").addEventListener("click", async () => {
     b.disabled = false; afficherStatut(""); rendu(); scrollTo(0, 0);
   } catch(e) { afficherStatut("⚠️ Pas enregistré (" + (e.message || "connexion") + "). Réessaie.", "ko"); b.disabled = false; }
 });
-$("#retour").addEventListener("click", () => ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : ecran === "grille" ? ecranHygiene() : ecran === "evals" || ecran === "todo" || ecran === "hygiene" || ecran === "visite" ? accueil() : evaluations());
+$("#retour").addEventListener("click", () => ecran === "visite" && visiteDepuis === "visites" ? ecranVisites()
+  : (ecran === "visite" && visiteDepuis === "siege") || (ecran === "visites" && session.depuisSiege && location.hash) ? location.replace(ecran === "visites" ? "../#historique" : "../")
+  : ecran === "visites" ? accueil() : ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : ecran === "grille" ? ecranHygiene() : ecran === "evals" || ecran === "todo" || ecran === "hygiene" || ecran === "visite" ? accueil() : evaluations());
 
 /* ---------- PDF : envoi WhatsApp / téléchargement ---------- */
 function nomFichier(){ return ("Fiche " + cible.nom + " " + libelleMois(mois)).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 _-]/g, "").trim().replace(/\s+/g, "_") + ".pdf"; }
@@ -844,7 +863,11 @@ function creerPdf(){
 
 /* ---------- Démarrage ---------- */
 function iso(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
-if (!session) location.replace("../"); else accueil();
+const vers = location.hash.slice(1);
+if (!session) location.replace("../");
+else if (vers === "visite" && voitVisite()){ visiteDepuis = "siege"; ecranVisite(); }
+else if (vers === "visites" && voitVisite()) ecranVisites();
+else accueil();
 }
 </script>
 </body>
