@@ -32,9 +32,14 @@ header h1 .logo-titre{display:block;height:64px;width:auto;max-width:min(300px,8
 header.avec-logo .hd-in{text-align:center}
 /* Sélecteur « Voir comme » du siège (15/12/2026) */
 .hd-in{position:relative}header.avec-vue{padding-top:62px}
-#vue-comme{position:absolute;top:-46px;right:0;max-width:62%;min-height:36px;border:0;border-radius:99px;padding:0 34px 0 14px;font:inherit;font-size:14px;font-weight:700;color:#fff;cursor:pointer;
+#vue-comme{position:absolute;top:-46px;right:0;max-width:56%;min-height:36px;border:0;border-radius:99px;padding:0 34px 0 14px;font:inherit;font-size:14px;font-weight:700;color:#fff;cursor:pointer;
   background:rgba(255,255,255,.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 13px center;-webkit-appearance:none;appearance:none}
 #vue-comme option,#vue-comme optgroup{color:#17181a;background:#fff}
+/* Interrupteur Prototype / Équipes du siège (Léo 18/12/2026) */
+#bascule-site{position:absolute;top:-46px;left:0;min-height:36px;display:flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:0 12px 0 6px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#bascule-site .sw{position:relative;width:40px;height:24px;border-radius:99px;background:rgba(255,255,255,.35);transition:background .2s;flex:none}
+#bascule-site .sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+#bascule-site[aria-checked="true"] .sw{background:#34c759}#bascule-site[aria-checked="true"] .sw::after{transform:translateX(16px)}
 .apercu-vue{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff5dc;border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:14px;font-weight:600}
 .apercu-vue button{flex:none;border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;text-decoration:underline;cursor:pointer;color:var(--ink)}
 #sub{margin:6px 0 0;font-size:15px;opacity:.85}#sub::first-letter{text-transform:uppercase}
@@ -302,6 +307,7 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 <body>
 <div class="proto">🧪 PROTOTYPE – version d'essai, pas pour les équipes</div>
 <header id="hd"><div class="hd-in">
+  <button type="button" id="bascule-site" role="switch" hidden><span class="sw"></span><span>Prototype</span></button>
   <select id="vue-comme" hidden aria-label="Voir l'accueil de"></select>
   <button type="button" class="retour" id="retour" hidden>← Autres envois</button>
   <p class="sur" id="sur">Flash JBG</p>
@@ -1178,7 +1184,7 @@ function sauver(){ try { localStorage.setItem(KEY, JSON.stringify(brouillons)); 
 function logo(nom){ const r = CONFIG.restaurants.find(x => x.nom === nom); return r && r.logo ? r.logo : ""; }
 function couleur(nom){ const r = CONFIG.restaurants.find(x => x.nom === nom); return r ? r.couleur : "#212221"; }
 function enTete(sur, titre, sub, retour, avecLogo){
-  $("#vue-comme").hidden = true; document.querySelector("header").classList.remove("avec-vue");
+  $("#vue-comme").hidden = true; $("#bascule-site").hidden = true; document.querySelector("header").classList.remove("avec-vue");
   $("#sur").textContent = sur;
   const lg = avecLogo && logo(titre);   // logo seulement sur l'accueil ; ailleurs, le nom écrit
   document.querySelector("header").classList.toggle("avec-logo", !!lg);
@@ -1274,7 +1280,15 @@ function selecteurVue(){
   const s = $("#vue-comme"), o = (val, txt) => `<option value="${esc(val)}" ${val === vueComme ? "selected" : ""}>${esc(txt)}</option>`;
   s.innerHTML = o("", "🏛️ Vue siège") + o("bureau", "🏢 Vue bureau") + `<optgroup label="Vue restaurant">${CONFIG.restaurants.map(r => o(r.nom, "🍽️ " + r.nom)).join("")}</optgroup>`;
   s.hidden = false; document.querySelector("header").classList.add("avec-vue");
+  const b = $("#bascule-site"); b.hidden = false; b.setAttribute("aria-checked", CONFIG.prototype ? "true" : "false");
+  b.title = CONFIG.prototype ? "Voir le site des équipes" : "Voir le prototype";
 }
+/* Interrupteur siège : passer du prototype au site des équipes (et retour) sans retaper le code, en gardant la vue choisie. */
+$("#bascule-site").addEventListener("click", () => {
+  const cle = CONFIG.prototype ? "flash-jbg" + "-session" : ["flash-jbg", "proto", "session"].join("-");   // écrit ainsi pour rester juste sur les deux sites
+  try { localStorage.setItem(cle, JSON.stringify(session)); } catch(e) {}
+  location.href = (CONFIG.prototype ? "../" : "prototype/") + (vueComme ? "?vue=" + encodeURIComponent(vueComme) : "");
+});
 $("#vue-comme").addEventListener("change", e => { vueComme = e.target.value; accueil(); });
 const bandeauApercu = vue => `<div class="apercu-vue"><span>👁️ Aperçu : l'accueil ${vue === "bureau" ? "d'une personne du bureau" : "de " + esc(vue)}</span><button type="button" id="fin-apercu">Revenir à ma vue</button></div>`;
 function brancherApercu(){ if ($("#fin-apercu")) $("#fin-apercu").addEventListener("click", () => { vueComme = ""; accueil(); }); }
@@ -3016,6 +3030,8 @@ rendu(); chargerObjectifs(); chargerCumul(); photosReprendre();
 if (session && new URLSearchParams(location.search).get("ouvrir") === "recap"){ history.replaceState(null, "", location.pathname); ecranPage("recap"); }   // clic sur une notification de fiche
 if (session && !verrouille() && location.hash === "#historique"){ history.replaceState(null, "", location.pathname); ecranDossierHisto(); }   // retour depuis Visites restaurant
 if (session) rafraichirJetonNotif();
+{ const vu = new URLSearchParams(location.search).get("vue");   // arrivée par l'interrupteur Prototype / Équipes
+  if (vu !== null){ history.replaceState(null, "", location.pathname); if (session && !verrouille() && (vu === "bureau" || CONFIG.restaurants.some(r => r.nom === vu))){ vueComme = vu; accueil(); } } }
 }
 
 function iso(d){ const p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
