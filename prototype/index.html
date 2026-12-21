@@ -951,7 +951,12 @@ try { const bs = JSON.parse(localStorage.getItem("flash-jbg-proto-bureau")); if 
 let session = null;   // {h, resto} : restaurant ouvert par le code
 try { session = JSON.parse(localStorage.getItem("flash-jbg-proto-session")); } catch(e) {}
 if (!session || !session.c || !session.resto) session = null;   // {c: code, resto}
-const verrouille = () => session && session.resto !== "*";
+/* Accès associé (Léo 21/12) : un code personnel qui fait « comme le siège », mais seulement pour ses restaurants.
+   Le script principal renvoie alors restaurant = "@Nom:Resto 1|Resto 2|…" (les autres scripts filtrent de la même façon). */
+const associe = () => !!session && String(session.resto).charAt(0) === "@";
+const nomAssocie = () => associe() ? String(session.resto).slice(1).split(":")[0] : "";
+const mesRestos = () => !associe() ? CONFIG.restaurants : CONFIG.restaurants.filter(r => String(session.resto).slice(String(session.resto).indexOf(":") + 1).split("|").includes(r.nom));
+const verrouille = () => session && session.resto !== "*" && !associe();
 /* Restaurant « vu » : celui du code, ou celui choisi par le siège dans « Voir comme » (Léo 18/12 : tout s'ouvre alors comme avec le code du restaurant). "" = vue siège. */
 const restoVu = () => !session ? "" : verrouille() ? session.resto : (vueComme && vueComme !== "bureau" ? vueComme : "");
 
@@ -1188,7 +1193,7 @@ function accueil(){
   if (vue === "bureau") return accueilBureauApercu();
   const resto = verrouille() ? session.resto : vue;
   document.documentElement.style.setProperty("--c", couleur(resto));
-  enTete("Flash JBG", resto || "Groupe JBG", dateLongue(dateParDefaut()), false, true);
+  enTete("Flash JBG", resto || (associe() ? nomAssocie() : "Groupe JBG"), dateLongue(dateParDefaut()), false, true);
   if (estSiege) selecteurVue();
   const {tuiles, pages, siege} = tuilesAccueil(resto, !!vue);
   if (!vue && accueilVide()) return ecranRecaps(true);   // seulement « Flash » : on ouvre directement le choix du récap
@@ -1198,7 +1203,7 @@ function accueil(){
       <button type="button" class="appli" id="t-recap"><span class="ic">⚡</span><b>Flash</b></button>
       ${tuiles.map(t => `<button type="button" class="appli" id="t-${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>`).join("")}
       ${pages.filter(k => k !== "recap").map(k => [k, CONFIG.pages[k]]).map(([k, p]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${p.emoji}</span><b>${esc(p.titre)}</b></button>`).join("")}
-      ${!siege ? "" : `<button type="button" class="appli" id="t-visite"><span class="ic">🔍</span><b>Visite restaurant</b><small>Checklist état du restaurant</small></button>`}
+      ${!siege || associe() ? "" : `<button type="button" class="appli" id="t-visite"><span class="ic">🔍</span><b>Visite restaurant</b><small>Checklist état du restaurant</small></button>`}
       ${!siege ? "" : `<button type="button" class="appli" id="t-historique"><span class="ic">🗂️</span><b>Historique</b><small>Flash, fiches, visites</small></button>`}
     </div>
     ${blocNotif()}
@@ -1221,9 +1226,9 @@ function accueil(){
 let vueComme = "";   // "" = siège, "bureau", ou le nom d'un restaurant
 function selecteurVue(){
   const s = $("#vue-comme"), o = (val, txt) => `<option value="${esc(val)}" ${val === vueComme ? "selected" : ""}>${esc(txt)}</option>`;
-  s.innerHTML = o("", "🏛️ Vue siège") + o("bureau", "🏢 Vue bureau") + `<optgroup label="Vue restaurant">${CONFIG.restaurants.map(r => o(r.nom, "🍽️ " + r.nom)).join("")}</optgroup>`;
+  s.innerHTML = (associe() ? o("", "🏛️ Mes restaurants") : o("", "🏛️ Vue siège") + o("bureau", "🏢 Vue bureau")) + `<optgroup label="Vue restaurant">${mesRestos().map(r => o(r.nom, "🍽️ " + r.nom)).join("")}</optgroup>`;
   s.hidden = false; document.querySelector("header").classList.add("avec-vue");
-  const b = $("#bascule-site"); b.hidden = false; b.setAttribute("aria-checked", CONFIG.prototype ? "true" : "false");
+  const b = $("#bascule-site"); b.hidden = associe();   // associé : prototype seulement (le site des équipes ne connaît pas encore cet accès) b.setAttribute("aria-checked", CONFIG.prototype ? "true" : "false");
   b.title = CONFIG.prototype ? "Voir le site des équipes" : "Voir le prototype";
 }
 /* Interrupteur siège : passer du prototype au site des équipes (et retour) sans retaper le code, en gardant la vue choisie. */
@@ -1410,7 +1415,7 @@ function prechargerListes(){
   if (!session || !CONFIG.urlGroupes || Date.now() - dernierPrechargement < 60000) return;   // au plus 1 fois par minute
   dernierPrechargement = Date.now();
   if (CONFIG.accueil.pages.includes("annuaire")) rafraichirAnnuaire().catch(() => {});
-  if (tuilesAccueil(verrouille() ? session.resto : "").siege){ rafraichirHebdo().catch(() => {}); prechargerBureau(); prechargerHistorique(); }
+  if (tuilesAccueil(verrouille() ? session.resto : "").siege){ rafraichirHebdo().catch(() => {}); if (!associe()) prechargerBureau(); prechargerHistorique(); }
   if (CONFIG.urlRecaps && tuilesAccueil(restoVu()).pages.includes("recap")){
     if (!fichesRecap) fichesRecap = lireListe("recap");
     rafraichirRecap().catch(() => {}).finally(() => prechargerPdfs(pdfsAPrecharger()));
@@ -1648,7 +1653,7 @@ function svgDuerp(nom){
   return `<svg viewBox="0 0 364 526" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Couverture DUERP ${esc(nom)}"><rect width="364" height="526" fill="#fff"/><rect y="118" width="364" height="408" fill="#2336a5"/><text x="20" y="168" fill="#fff" font-family="sans-serif" font-weight="700" font-size="16">Document Unique d'Évaluation</text><text x="20" y="190" fill="#fff" font-family="sans-serif" font-weight="700" font-size="16">des Risques Professionnels</text>${lignes.map((l, i) => `<text x="20" y="${262 + i * (t + 10)}" fill="#fff" font-family="sans-serif" font-weight="800" font-size="${t}">${esc(l)}</text>`).join("")}<circle cx="320" cy="480" r="60" fill="#3fa9c9" opacity=".8"/></svg>`;
 }
 function pageAffichages(p){
-  const restos = CONFIG.restaurants.map(r => r.nom);
+  const restos = mesRestos().map(r => r.nom);
   const fixe = restoVu();
   const resto = fixe || (restos.includes(restoAff) ? restoAff : "");
   const choix = fixe ? "" : `<section class="card"><h2>🏪 Restaurant</h2><select id="af-resto" class="af-select"><option value="">Choisir un restaurant…</option>${restos.map(r => `<option${r === resto ? " selected" : ""}>${esc(r)}</option>`).join("")}</select></section>`;
@@ -1728,7 +1733,7 @@ async function pageRecettes(p){
   recVue = ""; rcListe(p);
 }
 function rcListe(p){
-  const fixe = rcFixe(), restos = CONFIG.restaurants.map(r => r.nom);
+  const fixe = rcFixe(), restos = mesRestos().map(r => r.nom);
   const resto = fixe || (restos.includes(restoRec) ? restoRec : "");
   if (resto) document.documentElement.style.setProperty("--c", couleur(resto));
   const choix = fixe ? "" : `<section class="card"><h2>🏪 Restaurant</h2><select id="rc-resto" class="af-select"><option value="">Tous les restaurants</option>${restos.map(r => `<option${r === resto ? " selected" : ""}>${esc(r)}</option>`).join("")}</select></section>`;
@@ -1793,7 +1798,7 @@ function rcFormulaire(p){
   const fixe = rcFixe();
   if (!brouRec) brouRec = ancien ? {...ancien, ingr: ancien.ingr.map(i => ({...i})), allergenes: [...ancien.allergenes]}
     : {resto: fixe || restoRec || "", nom: "", cat: "", portions: 1, assiette: "", temps: "", ingr: [{n: "", q: "", u: "g"}], etapes: "", dressage: "", allergenes: [], photo: null};
-  const b = brouRec, restos = CONFIG.restaurants.map(r => r.nom);
+  const b = brouRec, restos = mesRestos().map(r => r.nom);
   if (b.resto && b.resto !== RC_TOUS) document.documentElement.style.setProperty("--c", couleur(b.resto));
   const photoUrl = b.photo ? (b.photoUrl = b.photoUrl || URL.createObjectURL(b.photo)) : "";
   const ch = (id, label, html, opt) => `<div class="rc-f" id="rcf-${id}"><label class="l" for="rc-${id}">${label} ${opt ? `<span class="opt">(facultatif)</span>` : `<span class="req">*</span>`}</label>${html}<div class="rc-err">À remplir</div></div>`;
@@ -1876,7 +1881,7 @@ function afficherRecap(p){
   app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2>
       <div class="seg seg-etapes" style="margin-bottom:${siege ? 12 : 0}px">${TYPES_RECAP.map(t => `<button type="button" data-t="${t.id}" class="${t.id === ongletRecap ? "on" : ""}">${t.emoji} ${esc(t.titre)} <span class="n-recap">${toutes.filter(f => f.type === t.id && (!siege || !filtreRecapResto || f.resto === filtreRecapResto)).length}</span></button>`).join("")}</div>
       ${siege ? `<select id="recap-resto" style="width:100%;font:inherit;font-size:16px;padding:10px 12px;border:0;border-radius:12px;background:var(--champ);min-height:46px">
-        <option value="">Tous les restaurants</option>${CONFIG.restaurants.map(r => `<option ${r.nom === filtreRecapResto ? "selected" : ""}>${esc(r.nom)}</option>`).join("")}</select>` : ""}</section>
+        <option value="">Tous les restaurants</option>${mesRestos().map(r => `<option ${r.nom === filtreRecapResto ? "selected" : ""}>${esc(r.nom)}</option>`).join("")}</select>` : ""}</section>
     <div id="recap-liste">${!fichesRecap ? `<section class="card"><div class="statut">⏳ Chargement des fiches…</div></section>`
       : Object.keys(parMois).length ? Object.keys(parMois).sort().reverse().map(m => `<section class="card"><h2>${esc(libMois(m))}</h2><div class="fiches">${parMois[m].map(ligne).join("")}</div></section>`).join("")
       : `<section class="card"><div class="statut">Aucune fiche pour l'instant.</div></section>`}</div>`;
@@ -1892,7 +1897,7 @@ function afficherRecapSiege(p){
   const duMois = toutes.filter(f => f.mois === moisRecap);
   const ordre = f => f.type === "objectif" ? 0 : f.type === "hebdo" ? f.semaine : 9;
   const nomFiche = f => f.type === "hebdo" ? "📅 Semaine " + f.semaine : f.type === "objectif" ? "🎯 Objectifs" : "📈 Analyse du mois";
-  const restos = CONFIG.restaurants.map(r => r.nom), avec = restos.filter(r => duMois.some(f => f.resto === r)), sans = restos.filter(r => !avec.includes(r));
+  const restos = mesRestos().map(r => r.nom), avec = restos.filter(r => duMois.some(f => f.resto === r)), sans = restos.filter(r => !avec.includes(r));
   app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2>
       ${mois.length ? `<select id="recap-mois" style="width:100%;font:inherit;font-size:16px;font-weight:700;padding:10px 12px;border:0;border-radius:12px;background:var(--champ);min-height:46px">
         ${mois.map(m => `<option value="${m}" ${m === moisRecap ? "selected" : ""}>${esc(libMois(m).replace(/^./, c => c.toUpperCase()))} · ${toutes.filter(f => f.mois === m).length} fiches</option>`).join("")}</select>` : ""}
@@ -1940,18 +1945,18 @@ function ecranDossierHisto(){
   if (!session) return ecranConnexion();
   type = null; ecran = "dossier-histo"; document.body.className = "accueil";
   document.documentElement.style.setProperty("--c", couleur(""));
-  enTete("🗂️ Historique", "Groupe JBG", "Tout ce qui a été envoyé et rempli", "← Accueil");
+  enTete("🗂️ Historique", associe() ? nomAssocie() : "Groupe JBG", "Tout ce qui a été envoyé et rempli", "← Accueil");
   app.innerHTML = `<div class="apps">
       <button type="button" class="appli" id="h-flash"><span class="ic">⚡</span><b>Flash</b><small>Tous les envois des restaurants</small></button>
       ${CONFIG.accueil.applis.includes("hebdo") ? `<button type="button" class="appli" id="t-histo-hebdo"><span class="ic">📋</span><b>Fiches hebdo</b><small>Points hebdo créés</small></button>` : ""}
-      <button type="button" class="appli" id="t-bureau"><span class="ic">🏢</span><b>Fiches bureau</b><small>Suivi mensuel</small></button>
-      <button type="button" class="appli" id="h-visites"><span class="ic">🔍</span><b>Visites restaurant</b><small>Checklists enregistrées</small></button>
+      ${associe() ? "" : `<button type="button" class="appli" id="t-bureau"><span class="ic">🏢</span><b>Fiches bureau</b><small>Suivi mensuel</small></button>
+      <button type="button" class="appli" id="h-visites"><span class="ic">🔍</span><b>Visites restaurant</b><small>Checklists enregistrées</small></button>`}
     </div>`;
   document.body.classList.add("siege-accueil");
   $("#h-flash").addEventListener("click", () => $("#ouvrir-siege").click());
   if ($("#t-histo-hebdo")) $("#t-histo-hebdo").addEventListener("click", () => ecranHistoHebdo());
-  $("#t-bureau").addEventListener("click", () => ouvrirBureau());
-  $("#h-visites").addEventListener("click", () => ouvrirBureau("visites"));
+  if ($("#t-bureau")) $("#t-bureau").addEventListener("click", () => ouvrirBureau());
+  if ($("#h-visites")) $("#h-visites").addEventListener("click", () => ouvrirBureau("visites"));
   scrollTo(0,0);
 }
 
@@ -1998,7 +2003,7 @@ async function ecranHistoHebdo(recharger = true){
   const liste = fichesHebdo.filter(f => !filtreHebdo || f.restaurant === filtreHebdo);
   const quand = x => { const d = new Date(x); return isNaN(d) ? "" : `créée le ${d.toLocaleDateString("fr-FR", {day:"2-digit", month:"2-digit", year:"numeric"})} à ${d.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}).replace(":", "h")}`; };
   app.innerHTML = `<section class="card"><h2>Fiches créées <small style="color:var(--mute);font-weight:500">(${liste.length})</small></h2>
-    <div class="filtres">${["", ...CONFIG.hebdo.restaurants].map(r => `<button type="button" data-filtre="${esc(r)}" class="${r === filtreHebdo ? "on" : ""}">${esc(r || "Tous")}</button>`).join("")}</div>
+    <div class="filtres">${["", ...CONFIG.hebdo.restaurants.filter(r => mesRestos().some(x => x.nom === r))].map(r => `<button type="button" data-filtre="${esc(r)}" class="${r === filtreHebdo ? "on" : ""}">${esc(r || "Tous")}</button>`).join("")}</div>
     <div class="fiches">${liste.length ? liste.map((f, i) => `<div class="fiche" style="--t:${couleur(f.restaurant)}"><div>
         <b>${esc(f.restaurant)}</b><small>${esc(periode(f.donnees || {}))}</small><small>${esc(f.manager)} · ${esc(quand(f.cree))}</small></div>
         <button type="button" data-pdf="${i}">📄 PDF</button></div>`).join("") : `<div class="statut">Aucune fiche pour l'instant.</div>`}</div>
@@ -2116,7 +2121,7 @@ function champ(f){
     const r = CONFIG.restaurants.find(x => x.nom === val);
     html = r && !choixResto
       ? `<div class="resto-choisi"><span class="pastille" style="background:${r.couleur}"></span><b>${esc(r.nom)}</b>${restoVu() ? "" : `<button type="button" class="lien" id="changer-resto">Changer</button>`}</div>`
-      : `<div class="tuiles">${CONFIG.restaurants.filter(x => !estAppli() || demandeOuverte(type, x.nom)).map(x => `<button type="button" class="tuile${val===x.nom?" on":""}" data-resto="${esc(x.nom)}" style="--t:${x.couleur}">${esc(x.nom)}</button>`).join("")}</div>`;
+      : `<div class="tuiles">${mesRestos().filter(x => !estAppli() || demandeOuverte(type, x.nom)).map(x => `<button type="button" class="tuile${val===x.nom?" on":""}" data-resto="${esc(x.nom)}" style="--t:${x.couleur}">${esc(x.nom)}</button>`).join("")}</div>`;
   } else if (f.type === "boutons"){
     const r = val?.r;
     html = `<div class="seg" data-id="${f.id}">${f.options.map(o => {
@@ -2813,17 +2818,22 @@ try { codeSiege = localStorage.getItem("flash-jbg-proto-code") || ""; } catch(e)
 const puce = (nom, val, coche, extra) => `<label class="puce"><input type="checkbox" name="${nom}" value="${esc(val)}" ${coche ? "checked" : ""}>${extra || ""}${esc(val)}</label>`;
 $("#h-type").innerHTML = Object.values(CONFIG.envois).map(e => puce("h-type", e.titre, e.titre === "Flash fermeture", e.emoji + " ")).join("")
   + `<button type="button" class="puce tout" data-cible="h-type">Tous</button>`;
-$("#h-resto").innerHTML = CONFIG.restaurants.map(r => puce("h-resto", r.nom, true, `<span class="pastille" style="background:${r.couleur}"></span>`)).join("")
-  + `<button type="button" class="puce tout" data-cible="h-resto">Tout cocher / décocher</button>`;
-document.querySelectorAll(".puce.tout").forEach(b => b.addEventListener("click", () => {
+function pucesRestos(){   // associé : seulement ses restaurants
+  const n = mesRestos().length; if ($("#h-resto").dataset.n === String(n)) return;
+  $("#h-resto").dataset.n = n;
+  $("#h-resto").innerHTML = mesRestos().map(r => puce("h-resto", r.nom, true, `<span class="pastille" style="background:${r.couleur}"></span>`)).join("")
+    + `<button type="button" class="puce tout" data-cible="h-resto">Tout cocher / décocher</button>`;
+}
+pucesRestos();
+document.addEventListener("click", e => { const b = e.target.closest(".puce.tout"); if (!b) return;   // aussi pour les puces refaites (associé)
   const cases = [...document.querySelectorAll(`input[name="${b.dataset.cible}"]`)], tout = cases.every(c => c.checked);
   cases.forEach(c => c.checked = !tout); afficherHistorique();
-}));
+});
 const coches = nom => [...document.querySelectorAll(`input[name="${nom}"]:checked`)].map(c => c.value);
 $("#ouvrir-siege").addEventListener("click", () => {
   if (!CONFIG.urlScript){ alerteCode("L'historique n'est pas encore branché (urlScript vide dans la configuration)."); $("#modal-code").classList.add("open"); return; }
   // accès siège : le code de connexion suffit (pas besoin de le retaper)
-  if (!codeSiege && session && session.resto === "*") codeSiege = session.c;
+  if (!codeSiege && session && !verrouille()) codeSiege = session.c;
   if (codeSiege) chargerHistorique(true); else { $("#code-err").hidden = true; $("#modal-code").classList.add("open"); $("#code").focus(); }
 });
 $("#annuler-code").addEventListener("click", () => $("#modal-code").classList.remove("open"));
@@ -2856,11 +2866,11 @@ function lireHistoriqueScript(c){
 }
 // Accueil siège : l'historique est préparé en fond (au plus 1 fois par minute, comme les autres listes)
 function prechargerHistorique(){
-  const c = codeSiege || (session && session.resto === "*" ? session.c : "");
+  const c = codeSiege || (session && !verrouille() ? session.c : "");
   if (CONFIG.urlScript && c) lireHistoriqueScript(c).catch(() => {});
 }
 function ouvrirEcranSiege(ouvrirSiege){
-  $("#modal-code").classList.remove("open"); $("#code").value = "";
+  $("#modal-code").classList.remove("open"); $("#code").value = ""; pucesRestos();
   document.body.className = "mode-siege"; if (ouvrirSiege) scrollTo(0,0);
   document.documentElement.style.setProperty("--c", "#212221");
   enTete("Accès siège", "Historique", "Groupe JBG", "← Historique");   // Léo 18/12 : bouton retour vers le dossier Historique
@@ -2871,7 +2881,7 @@ async function chargerHistorique(ouvrirSiege){
   let affiche = false;
   if (copie && copie.flashs){   // ouverture immédiate avec la dernière copie, mise à jour juste après
     historique = garderDerniers(copie.flashs); ouvrirEcranSiege(ouvrirSiege); afficherHistorique(); affiche = true;
-  } else if (ouvrirSiege && session && session.resto === "*" && c === session.c){   // code déjà vérifié à la connexion : on ouvre l'écran tout de suite
+  } else if (ouvrirSiege && session && !verrouille() && c === session.c){   // code déjà vérifié à la connexion : on ouvre l'écran tout de suite
     ouvrirEcranSiege(true); $("#h-liste").innerHTML = `<div class="vide">Chargement…</div>`; affiche = true;
   } else $("#h-liste").innerHTML = `<div class="vide">Chargement…</div>`;
   const bt = $("#h-maj"); bt.disabled = true; bt.textContent = "⏳ Mise à jour…";
@@ -2907,7 +2917,7 @@ function blocChiffres(c){
     <span class="k">MS</span><span>${c.ms === null ? "—" : pct(c.ms)}</span><span>${c.objMs === null ? "—" : pct(c.objMs)}</span><span>${em}</span></div>`;
 }
 function afficherHistorique(){
-  const ordreTypes = Object.values(CONFIG.envois).map(e => e.titre), ordreRestos = CONFIG.restaurants.map(r => r.nom);
+  const ordreTypes = Object.values(CONFIG.envois).map(e => e.titre), ordreRestos = mesRestos().map(r => r.nom);
   const types = coches("h-type"), restos = coches("h-resto"), du = $("#h-du").value, au = $("#h-au").value;
   const dansPeriode = f => (!du || f.date >= du) && (!au || f.date <= au);
   const liste = historique.filter(f => types.includes(f.type) && restos.includes(f.restaurant) && dansPeriode(f));
@@ -2945,7 +2955,7 @@ function afficherHistorique(){
   const moyL = (a, k) => a.length ? a.reduce((s,l) => s + l[k], 0)/a.length : null;
   $("#h-tab").innerHTML = !lignes.length ? `<div class="vide">Coche au moins un restaurant.</div>` : `<table class="tab"><thead><tr><th>Restaurant</th><th>Jours</th><th class="sep">CA TTC</th><th>🎯 CA</th><th>Écart CA</th><th class="sep">MS</th><th>🎯 MS</th><th>Écart MS</th></tr></thead><tbody>`
     + lignes.map(l => `<tr><td><span class="pastille" style="background:${couleur(l.r)}"></span>${esc(l.r)}</td><td>${l.n}</td><td class="sep">${l.n ? eur(l.ca) : "—"}</td><td>${td(l.obj, eur)}</td><td>${ecartCa(l.caAvecObj, l.obj)}</td><td class="sep">${td(l.ms, pc)}</td><td>${td(l.objMs, pc)}</td><td>${ecartMs(l.ms, l.objMs)}</td></tr>`).join("")
-    + `<tr class="total"><td>Total groupe</td><td>${tot.n}</td><td class="sep">${eur(tot.ca)}</td><td>${td(tot.obj, eur)}</td><td>${ecartCa(tot.caAvecObj, tot.obj)}</td><td class="sep">${td(moyL(msL,"ms"), pc)}</td><td>${td(moyL(objL,"objMs"), pc)}</td><td>${ecartMs(moyL(msL,"ms"), moyL(objL,"objMs"))}</td></tr></tbody></table>`;
+    + `<tr class="total"><td>${associe() ? "Total" : "Total groupe"}</td><td>${tot.n}</td><td class="sep">${eur(tot.ca)}</td><td>${td(tot.obj, eur)}</td><td>${ecartCa(tot.caAvecObj, tot.obj)}</td><td class="sep">${td(moyL(msL,"ms"), pc)}</td><td>${td(moyL(objL,"objMs"), pc)}</td><td>${ecartMs(moyL(msL,"ms"), moyL(objL,"objMs"))}</td></tr></tbody></table>`;
   $("#h-tab-note").textContent = "D'après les flashs fermeture de la période. Sur plusieurs jours : CA et 🎯 additionnés, MS en moyenne. Écart MS en points (vert = MS sous le 🎯).";
 
   // Récaps en grille, regroupés par jour (le plus récent en haut)
@@ -2973,7 +2983,7 @@ if (session && new URLSearchParams(location.search).get("ouvrir") === "recap"){ 
 if (session && !verrouille() && location.hash === "#historique"){ history.replaceState(null, "", location.pathname); ecranDossierHisto(); }   // retour depuis Visites restaurant
 if (session) rafraichirJetonNotif();
 { const vu = new URLSearchParams(location.search).get("vue");   // arrivée par l'interrupteur Prototype / Équipes
-  if (vu !== null){ history.replaceState(null, "", location.pathname); if (session && !verrouille() && (vu === "bureau" || CONFIG.restaurants.some(r => r.nom === vu))){ vueComme = vu; accueil(); } } }
+  if (vu !== null){ history.replaceState(null, "", location.pathname); if (session && !verrouille() && ((vu === "bureau" && !associe()) || mesRestos().some(r => r.nom === vu))){ vueComme = vu; accueil(); } } }
 }
 
 function iso(d){ const p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
