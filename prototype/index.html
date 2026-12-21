@@ -306,6 +306,7 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 .tc-photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tc-ph{width:104px;height:104px;border:0;border-radius:12px;background:var(--champ);padding:0;overflow:hidden;cursor:zoom-in;display:grid;place-items:center;font-size:22px}.tc-ph img{width:100%;height:100%;object-fit:cover;display:block}
 .tc-zoom{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.88);display:grid;place-items:center;padding:16px;cursor:zoom-out}.tc-zoom img{max-width:100%;max-height:100%;border-radius:8px}.tc-zoom span{position:absolute;top:14px;right:18px;color:#fff;font-size:26px}
 .tc-fil{display:flex;flex-direction:column;gap:10px}.tc-com{background:var(--champ);border-radius:12px;padding:10px 12px;border-left:4px solid var(--c)}.tc-com.siege{border-left-color:#212221}.tc-com small{color:var(--mute);font-size:12.5px}.tc-com p{margin:4px 0 0;white-space:pre-wrap;font-size:14.5px}.tc-com .tc-photos{margin-top:8px}
+.tc-rel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.tc-rel button{flex:none;border:0;border-radius:10px;background:var(--ko);color:#fff;font-weight:700;padding:8px 12px;cursor:pointer}
 .tc-new-ph{display:flex;flex-direction:column;gap:8px}.tc-vign{position:relative}.tc-vign img{width:100%;max-height:220px;object-fit:cover;border-radius:12px;display:block}.tc-vign button{position:absolute;top:8px;right:8px;border:0;border-radius:50%;width:34px;height:34px;background:rgba(0,0,0,.65);color:#fff;font-size:16px;cursor:pointer}
 .rc-f{margin-bottom:14px}.rc-err{display:none;color:var(--ko);font-size:12.5px;margin-top:5px;font-weight:600}.rc-manque .rc-err{display:block}
 .rc-allf{display:flex;flex-wrap:wrap;gap:6px}
@@ -2005,15 +2006,29 @@ const tcNomListe = () => "tech-" + (CONFIG.baseDemandes || "test");
 async function tcCharger(force){
   if (!tcListe) tcListe = lireListe(tcNomListe());
   if (!force && tcListe && Date.now() - tcMaj < 30000) return tcListe;
-  const r = await tcAppel("liste"); tcListe = r.demandes || []; tcMaj = Date.now(); garderListe(tcNomListe(), tcListe); return tcListe;
+  const r = await tcAppel("liste");
+  if (tcEnAttente()) return tcListe;   // un envoi est en cours : on garde la liste de l'appareil (elle a déjà la nouveauté)
+  tcListe = r.demandes || []; tcMaj = Date.now(); tcGarder(); return tcListe;
+}
+/* Envoi rapide (Léo 21/12) : la demande / le commentaire s'affiche tout de suite, l'envoi au script se fait derrière.
+   Si la connexion coupe : « Pas encore envoyé » + bouton Réessayer (rien n'est perdu tant que l'appli reste ouverte). */
+const tcEnAttente = () => (tcListe || []).some(d => d.envoi || (d.suivi || []).some(s => s.envoi));
+function tcGarder(){ garderListe(tcNomListe(), (tcListe || []).filter(d => !d.envoi).map(d => ({...d, suivi: (d.suivi || []).filter(s => !s.envoi)}))); }
+function tcRafraichir(id){
+  if (pageOuverte !== "depannage" || ecran !== "page" || type) return;
+  if (tcVue === "liste" || (id && tcVue === "d:" + id)) { if (app.querySelector("textarea:focus, input:focus")) return; const y = scrollY; tcRendre(CONFIG.pages.depannage, vueComme && !verrouille() ? bandeauApercu(vueComme) : ""); scrollTo(0, y); }
+}
+function tcEnvoyer(o, d, appel, reussi){   // o = la demande ou le commentaire en attente ; d = la demande à redessiner
+  o.envoi = "encours"; o.relancer = () => { tcEnvoyer(o, d, appel, reussi); tcRafraichir(d.id); };
+  appel().then(r => { reussi(r); delete o.envoi; delete o.relancer; tcGarder(); tcRafraichir(d.id); })
+    .catch(e => { o.envoi = "erreur"; o.erreur = e.message === "code" ? "code refusé" : e.message === "incomplet" ? "incomplet" : "connexion ?"; tcRafraichir(d.id); });
 }
 // photo : base64 (sans « data: ») d'un fichier compressé, pour l'envoi au script
 const tcBase64 = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = ko; r.readAsDataURL(f); });
-async function tcCompresser(fi){ const k = await compresser(fi, "souci"); return k.size > 1.4e6 ? compresserPetit(fi) : k; }
-async function compresserPetit(fi){
-  try { const img = await createImageBitmap(fi), k = Math.min(1, 1100 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+async function tcCompresser(fi){   // 1 280 px, qualité 0,72 : ~150-250 Ko par photo (envoi 2 à 3 fois plus rapide), largement lisible
+  try { const img = await createImageBitmap(fi), k = Math.min(1, 1280 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
     cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-    const b = await new Promise(r => cv.toBlob(r, "image/jpeg", 0.7)); return new File([b], "souci.jpg", {type:"image/jpeg"}); } catch(e) { return fi; }
+    const b = await new Promise(r => cv.toBlob(r, "image/jpeg", 0.72)); return new File([b], "souci.jpg", {type:"image/jpeg"}); } catch(e) { return fi; }
 }
 function tcImages(ids){   // vignettes ; l'image arrive du Drive (via le script) puis reste en mémoire
   return (ids || []).length ? `<div class="tc-photos">${ids.map(id => `<button type="button" class="tc-ph" data-ph="${esc(id)}">${tcPhotos.has(id) ? `<img src="${tcPhotos.get(id)}" alt="Photo">` : `<span>⏳</span>`}</button>`).join("")}</div>` : "";
@@ -2069,7 +2084,7 @@ function tcListeEcran(p, bandeau){
     ${fixe ? "" : `<select id="tc-resto" class="af-select" style="margin-bottom:10px"><option value="">Tous les restaurants</option>${restos.map(r => `<option${r === resto ? " selected" : ""}>${esc(r)}</option>`).join("")}</select>`}
     <div class="seg" style="margin-bottom:12px">${[["ouvertes", "En cours"], ["resolues", "Résolues"], ["toutes", "Toutes"]].map(([k, t]) => `<button type="button" data-tf="${k}" class="${k === tcFiltre ? "on" : ""}">${t} (${nb(k)})</button>`).join("")}</div>
     <div class="fiches">${liste.length ? liste.map(d => `<button type="button" class="fiche tc-item" data-tc="${esc(d.id)}" style="--t:${couleur(d.restaurant)}"><div>
-        <b>${esc(d.titre)}</b><small>${tcEmoji(d.statut)} ${esc(d.statut)}${d.urgence === "Haute" ? " · ⚡ Urgent" : ""}${fixe ? "" : " · " + esc(d.restaurant)}</small><small>N° ${esc(d.numero)} · ${esc(tcQuand(d.cree))}${d.suivi && d.suivi.length ? ` · 💬 ${d.suivi.length}` : ""}</small></div><span class="tc-fl">›</span></button>`).join("")
+        <b>${esc(d.titre)}</b><small>${d.envoi === "encours" ? "⏳ Envoi en cours · " : d.envoi === "erreur" ? "⚠️ Pas encore envoyée · " : ""}${tcEmoji(d.statut)} ${esc(d.statut)}${d.urgence === "Haute" ? " · ⚡ Urgent" : ""}${fixe ? "" : " · " + esc(d.restaurant)}</small><small>N° ${esc(d.numero)} · ${esc(tcQuand(d.cree))}${d.suivi && d.suivi.length ? ` · 💬 ${d.suivi.length}` : ""}</small></div><span class="tc-fl">›</span></button>`).join("")
       : `<div class="statut">${tous.length ? "Aucune demande dans cette liste." : "Aucune demande pour l'instant."}</div>`}</div></section>`;
   brancherApercu();
   $("#tc-declarer").addEventListener("click", () => { tcVue = "new"; pageTechnique(p); scrollTo(0, 0); });
@@ -2082,39 +2097,49 @@ function tcDetail(p, d, bandeau){
   const siege = !verrouille();
   const info = (l, x) => x ? `<div class="tc-info"><span>${l}</span><b>${esc(x)}</b></div>` : "";
   const brou = tcBrouillon && tcBrouillon.id === d.id ? tcBrouillon : (tcBrouillon = {id: d.id, auteur: siege ? "Siège" : tcNom(), texte: "", statut: "", photo: null});
-  app.innerHTML = `${bandeau}<section class="card"><h2 style="margin-bottom:4px">${esc(d.titre)}</h2>
+  const bandEnvoi = d.envoi === "encours" ? `<div class="statut">⏳ Envoi au siège en cours… Vous pouvez continuer, gardez juste l'appli ouverte.</div>`
+    : d.envoi === "erreur" ? `<div class="statut ko tc-rel">⚠️ Pas encore envoyée (${esc(d.erreur)}).<button type="button" data-relance="d">Réessayer</button></div>` : "";
+  app.innerHTML = `${bandeau}${bandEnvoi}<section class="card"><h2 style="margin-bottom:4px">${esc(d.titre)}</h2>
       <p class="tc-etat"><span class="tc-badge s${TC_STATUTS.findIndex(x => x[0] === d.statut)}">${tcEmoji(d.statut)} ${esc(d.statut)}</span>${d.urgence ? `<span class="tc-badge">Urgence : ${esc(d.urgence)}</span>` : ""}</p>
       ${info("N°", d.numero)}${siege ? info("Restaurant", d.restaurant) : ""}${info("Déclaré par", d.declarant)}${info("Le", tcQuand(d.cree))}${info("Où / équipement", d.lieu)}
       ${d.description ? `<p class="tc-texte">${esc(d.description)}</p>` : ""}
       ${tcImages(d.photos)}</section>
     <section class="card"><h2>🛠️ Actions menées <small style="color:var(--mute);font-weight:500">(${(d.suivi || []).length})</small></h2>
-      ${(d.suivi || []).length ? `<div class="tc-fil">${d.suivi.map(s => `<div class="tc-com${s.auteur === "Siège" ? " siege" : ""}"><small><b>${esc(s.auteur)}</b> · ${esc(tcQuand(s.d))}${s.statut ? ` · ${tcEmoji(s.statut)} ${esc(s.statut)}` : ""}</small>${s.texte ? `<p>${esc(s.texte)}</p>` : ""}${tcImages(s.photo ? [s.photo] : [])}</div>`).join("")}</div>`
+      ${(d.suivi || []).length ? `<div class="tc-fil">${d.suivi.map(s => `<div class="tc-com${s.auteur === "Siège" ? " siege" : ""}"><small><b>${esc(s.auteur)}</b> · ${esc(tcQuand(s.d))}${s.statut ? ` · ${tcEmoji(s.statut)} ${esc(s.statut)}` : ""}${s.envoi === "encours" ? " · ⏳ envoi…" : ""}</small>${s.envoi === "erreur" ? `<div class="statut ko tc-rel">⚠️ Pas envoyé (${esc(s.erreur)}).<button type="button" data-relance="${d.suivi.indexOf(s)}">Réessayer</button></div>` : ""}${s.texte ? `<p>${esc(s.texte)}</p>` : ""}${tcImages(s.photo ? [s.photo] : [])}</div>`).join("")}</div>`
         : `<div class="statut">Aucune action pour l'instant.</div>`}
     </section>
-    <section class="card"><h2>💬 Ajouter une info</h2>
+    ${d.envoi ? "" : `<section class="card"><h2>💬 Ajouter une info</h2>
       <div class="rc-f" id="tcf-auteur"><label class="l" for="tc-auteur">Votre prénom <span class="req">*</span></label><input type="text" id="tc-auteur" maxlength="40" value="${esc(brou.auteur)}" placeholder="Prénom"><div class="rc-err">À remplir</div></div>
       <div class="rc-f" id="tcf-texte"><label class="l" for="tc-texte">Commentaire <span class="req">*</span></label><textarea id="tc-texte" maxlength="1000" placeholder="Ex. Technicien passé ce matin, pièce commandée, retour prévu jeudi…">${esc(brou.texte)}</textarea><div class="rc-err">Écrivez un commentaire ou changez le statut</div></div>
       <div class="rc-f"><span class="l">Statut</span><div class="seg">${TC_STATUTS.map(([s, e]) => `<button type="button" data-ts="${esc(s)}" class="${(brou.statut || d.statut) === s ? "on" : ""}">${e} ${esc(s)}</button>`).join("")}</div></div>
       <div class="rc-f"><span class="l">Photo <span class="opt">(facultatif)</span></span><div class="photo${brou.photo ? " a" : ""}">${brou.photo ? `<img src="${brou.photoUrl}" alt="">` : ""}<span>${brou.photo ? "✓ Photo ajoutée · reprendre" : "📸 Ajouter une photo"}</span><input type="file" accept="image/*" id="tc-cphoto" aria-label="Photo du commentaire"></div></div>
       <div id="tc-st" class="statut" hidden></div>
-      <button type="button" class="btn" id="tc-envoyer">Ajouter au suivi</button></section>`;
+      <button type="button" class="btn" id="tc-envoyer">Ajouter au suivi</button></section>`}`;
   brancherApercu(); tcBrancherPhotos();
+  app.querySelectorAll("[data-relance]").forEach(x => x.addEventListener("click", () => { const o = x.dataset.relance === "d" ? d : d.suivi[+x.dataset.relance]; if (o && o.relancer) o.relancer(); }));
+  if (d.envoi) return;
   const lire = () => { brou.auteur = $("#tc-auteur").value; brou.texte = $("#tc-texte").value; };
   app.querySelectorAll("[data-ts]").forEach(b => b.addEventListener("click", () => { lire(); brou.statut = b.dataset.ts === d.statut ? "" : b.dataset.ts; app.querySelectorAll("[data-ts]").forEach(x => x.classList.toggle("on", x.dataset.ts === (brou.statut || d.statut))); }));
-  $("#tc-cphoto").addEventListener("change", async e => { const fi = e.target.files && e.target.files[0]; if (!fi) return; lire(); brou.photo = await tcCompresser(fi); if (brou.photoUrl) URL.revokeObjectURL(brou.photoUrl); brou.photoUrl = URL.createObjectURL(brou.photo); const y = scrollY; tcDetail(p, d, bandeau); scrollTo(0, y); });
+  $("#tc-cphoto").addEventListener("change", async e => { const fi = e.target.files && e.target.files[0]; if (!fi) return; lire(); brou.photo = await tcCompresser(fi); brou.data = await tcBase64(brou.photo); if (brou.photoUrl) URL.revokeObjectURL(brou.photoUrl); brou.photoUrl = URL.createObjectURL(brou.photo); const y = scrollY; tcDetail(p, d, bandeau); scrollTo(0, y); });
   $("#tc-envoyer").addEventListener("click", async () => {
     lire();
     const manque = {auteur: !brou.auteur.trim(), texte: !brou.texte.trim() && !brou.statut && !brou.photo};
     app.querySelectorAll(".rc-f[id^=tcf-]").forEach(el => el.classList.toggle("rc-manque", !!manque[el.id.slice(4)]));
     const premier = app.querySelector(".rc-manque"); if (premier) return premier.scrollIntoView({behavior: "smooth", block: "center"});
     if (!siege) try { localStorage.setItem("flash-jbg-proto-tc-nom", brou.auteur.trim()); } catch(e) {}
-    const bt = $("#tc-envoyer"), st = $("#tc-st"); bt.disabled = true; bt.textContent = "Envoi…"; st.hidden = true;
-    try {
-      const r = await tcAppel("suivre", {id: d.id, restaurant: d.restaurant, auteur: brou.auteur.trim(), texte: brou.texte.trim(), statut: brou.statut, photo: brou.photo ? await tcBase64(brou.photo) : ""});
-      Object.assign(d, r.demande); tcBrouillon = null; garderListe(tcNomListe(), tcListe);
-      if (r.photo && brou.photoUrl) tcPhotos.set(r.photo, await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(brou.photo); }));
-      if (pageOuverte === "depannage" && tcVue === "d:" + d.id) { tcDetail(p, d, bandeau); const s = $("#tc-st"); s.hidden = false; s.className = "statut ok"; s.textContent = "✅ Ajouté au suivi."; }
-    } catch(e) { bt.disabled = false; bt.textContent = "Ajouter au suivi"; st.hidden = false; st.className = "statut ko"; st.textContent = e.message === "code" ? "⚠️ Code refusé." : "⚠️ Pas envoyé (connexion ?). Réessayez."; }
+    // affiché tout de suite, envoyé derrière
+    const data = brou.photo ? (brou.data || await tcBase64(brou.photo)) : "", loc = data ? "loc-" + Date.now().toString(36) : "";
+    if (loc) tcPhotos.set(loc, "data:image/jpeg;base64," + data);
+    const s = {d: new Date().toISOString(), auteur: siege ? (brou.auteur.trim() || "Siège") : brou.auteur.trim(), texte: brou.texte.trim()};
+    if (brou.statut && brou.statut !== d.statut) s.statut = brou.statut;
+    if (loc) s.photo = loc;
+    const charge = {id: d.id, cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), restaurant: d.restaurant, auteur: s.auteur, texte: s.texte, statut: brou.statut, photo: data};   // cid : pas de doublon si on réessaie
+    d.suivi = [...(d.suivi || []), s]; if (s.statut) d.statut = s.statut;
+    tcBrouillon = null;
+    tcEnvoyer(s, d, () => tcAppel("suivre", charge), r => { if (r.photo && loc) tcPhotos.set(r.photo, tcPhotos.get(loc));
+      const enAttente = d.suivi.filter(x => x !== s && x.envoi); Object.assign(d, r.demande); d.suivi = [...d.suivi, ...enAttente]; });
+    tcDetail(p, d, bandeau);
+    const fil = app.querySelector(".tc-fil"); if (fil && fil.lastElementChild) fil.lastElementChild.scrollIntoView({block: "center"});
   });
 }
 function tcFormulaire(p, bandeau){
@@ -2137,7 +2162,7 @@ function tcFormulaire(p, bandeau){
   const redessiner = () => { const y = scrollY; tcFormulaire(p, bandeau); scrollTo(0, y); };
   app.querySelectorAll("[data-u]").forEach(x => x.addEventListener("click", () => { lire(); b.urgence = x.dataset.u; redessiner(); }));
   app.querySelectorAll("[data-rmph]").forEach(x => x.addEventListener("click", () => { lire(); const [f] = b.photos.splice(+x.dataset.rmph, 1); URL.revokeObjectURL(f.url); redessiner(); }));
-  if ($("#tc-photos")) $("#tc-photos").addEventListener("change", async e => { const fi = e.target.files && e.target.files[0]; if (!fi) return; lire(); const f = await tcCompresser(fi); b.photos.push({file: f, url: URL.createObjectURL(f)}); redessiner(); });
+  if ($("#tc-photos")) $("#tc-photos").addEventListener("change", async e => { const fi = e.target.files && e.target.files[0]; if (!fi) return; lire(); const f = await tcCompresser(fi); b.photos.push({file: f, url: URL.createObjectURL(f), data: await tcBase64(f)}); redessiner(); });
   $("#tc-annuler").addEventListener("click", () => { tcBrouillon = null; tcVue = ""; pageTechnique(p); scrollTo(0, 0); });
   $("#tc-ok").addEventListener("click", async () => {
     lire();
@@ -2145,17 +2170,16 @@ function tcFormulaire(p, bandeau){
     app.querySelectorAll(".rc-f[id^=tcf-]").forEach(el => el.classList.toggle("rc-manque", !!manque[el.id.slice(4)]));
     const premier = app.querySelector(".rc-manque"); if (premier) return premier.scrollIntoView({behavior: "smooth", block: "center"});
     if (!siege) try { localStorage.setItem("flash-jbg-proto-tc-nom", b.declarant.trim()); } catch(e) {}
-    const bt = $("#tc-ok"), st = $("#tc-st"); bt.disabled = true; bt.textContent = "Envoi…"; st.hidden = false; st.className = "statut"; st.textContent = "⏳ Envoi de la demande et des photos…";
-    try {
-      const r = await tcAppel("creer", {id: b.id, restaurant: fixe || b.resto, titre: b.titre.trim(), lieu: b.lieu.trim(), description: b.description.trim(), urgence: b.urgence, declarant: b.declarant.trim(), photos: await Promise.all(b.photos.map(f => tcBase64(f.file)))});
-      const d = r.demande;
-      for (let i = 0; i < d.photos.length && i < b.photos.length; i++) tcPhotos.set(d.photos[i], await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b.photos[i].file); }));
-      tcListe = [d, ...(tcListe || lireListe(tcNomListe()) || []).filter(x => x.id !== d.id)]; garderListe(tcNomListe(), tcListe);
-      tcBrouillon = null; tcFiltre = "ouvertes";
-      if (pageOuverte !== "depannage") return;
-      tcVue = "d:" + d.id; pageTechnique(p); scrollTo(0, 0);
-      const s = document.createElement("div"); s.className = "statut ok"; s.textContent = `✅ Demande N° ${d.numero} envoyée au siège.`; app.prepend(s);
-    } catch(e) { bt.disabled = false; bt.textContent = "Envoyer la demande"; st.className = "statut ko"; st.textContent = e.message === "code" ? "⚠️ Code refusé." : e.message === "incomplet" ? "⚠️ Demande incomplète." : "⚠️ Pas envoyée (connexion ?). Réessayez : rien n'est perdu."; }
+    // la demande s'affiche tout de suite ; l'envoi (texte + photos) se fait derrière
+    const datas = await Promise.all(b.photos.map(f => f.data || tcBase64(f.file)));
+    const d = {id: b.id, numero: "…", restaurant: fixe || b.resto, declarant: b.declarant.trim(), titre: b.titre.trim(), lieu: b.lieu.trim(), description: b.description.trim(),
+      urgence: b.urgence, statut: "À traiter", cree: new Date().toISOString(), photos: datas.map((x, i) => "loc-" + b.id + "-" + i), suivi: []};
+    d.photos.forEach((k, i) => tcPhotos.set(k, "data:image/jpeg;base64," + datas[i]));
+    const charge = {id: b.id, restaurant: d.restaurant, titre: d.titre, lieu: d.lieu, description: d.description, urgence: d.urgence, declarant: d.declarant, photos: datas};
+    tcListe = [d, ...(tcListe || lireListe(tcNomListe()) || []).filter(x => x.id !== d.id)];
+    tcEnvoyer(d, d, () => tcAppel("creer", charge), r => { const n = r.demande, loc = d.photos;
+      (n.photos || []).forEach((k, i) => { if (loc[i]) tcPhotos.set(k, tcPhotos.get(loc[i])); }); Object.assign(d, n, {suivi: d.suivi}); });
+    tcBrouillon = null; tcFiltre = "ouvertes"; tcVue = "d:" + d.id; pageTechnique(p); scrollTo(0, 0);
   });
 }
 
