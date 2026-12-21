@@ -307,6 +307,8 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 .tc-zoom{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.88);display:grid;place-items:center;padding:16px;cursor:zoom-out}.tc-zoom img{max-width:100%;max-height:100%;border-radius:8px}.tc-zoom span{position:absolute;top:14px;right:18px;color:#fff;font-size:26px}
 .tc-fil{display:flex;flex-direction:column;gap:10px}.tc-com{background:var(--champ);border-radius:12px;padding:10px 12px;border-left:4px solid var(--c)}.tc-com.siege{border-left-color:#212221}.tc-com small{color:var(--mute);font-size:12.5px}.tc-com p{margin:4px 0 0;white-space:pre-wrap;font-size:14.5px}.tc-com .tc-photos{margin-top:8px}
 .tc-rel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.tc-rel button{flex:none;border:0;border-radius:10px;background:var(--ko);color:#fff;font-weight:700;padding:8px 12px;cursor:pointer}
+.tc-seg button{font-size:13.5px;padding:0 4px;white-space:nowrap}
+.tc-lien-sup{display:block;margin:4px auto 16px;border:0;background:none;color:var(--ko);font-weight:600;font-size:14px;text-decoration:underline;cursor:pointer;padding:8px}.btn.tc-sup{background:var(--ko)}.btn.tc-sup:disabled{background:#cfcdc8}
 .tc-new-ph{display:flex;flex-direction:column;gap:8px}.tc-vign{position:relative}.tc-vign img{width:100%;max-height:220px;object-fit:cover;border-radius:12px;display:block}.tc-vign button{position:absolute;top:8px;right:8px;border:0;border-radius:50%;width:34px;height:34px;background:rgba(0,0,0,.65);color:#fff;font-size:16px;cursor:pointer}
 .rc-f{margin-bottom:14px}.rc-err{display:none;color:var(--ko);font-size:12.5px;margin-top:5px;font-weight:600}.rc-manque .rc-err{display:block}
 .rc-allf{display:flex;flex-wrap:wrap;gap:6px}
@@ -2005,10 +2007,13 @@ function tcAppel(op, d = {}){
 const tcNomListe = () => "tech-" + (CONFIG.baseDemandes || "test");
 async function tcCharger(force){
   if (!tcListe) tcListe = lireListe(tcNomListe());
-  if (!force && tcListe && Date.now() - tcMaj < 30000) return tcListe;
+  if (!force && tcListe && Date.now() - tcMaj < 5000) return tcListe;   // la copie de l'appareil s'affiche, la mise à jour arrive juste après
   const r = await tcAppel("liste");
   if (tcEnAttente()) return tcListe;   // un envoi est en cours : on garde la liste de l'appareil (elle a déjà la nouveauté)
-  tcListe = r.demandes || []; tcMaj = Date.now(); tcGarder(); return tcListe;
+  // mêmes objets qu'avant (mis à jour) : un écran ouvert garde la bonne demande
+  const avant = new Map((tcListe || []).map(d => [d.id, d]));
+  tcListe = (r.demandes || []).map(n => { const o = avant.get(n.id); if (!o) return n; Object.keys(o).forEach(k => { if (!(k in n)) delete o[k]; }); return Object.assign(o, n); });
+  tcMaj = Date.now(); tcGarder(); return tcListe;
 }
 /* Envoi rapide (Léo 21/12) : la demande / le commentaire s'affiche tout de suite, l'envoi au script se fait derrière.
    Si la connexion coupe : « Pas encore envoyé » + bouton Réessayer (rien n'est perdu tant que l'appli reste ouverte). */
@@ -2049,7 +2054,7 @@ async function pageTechnique(p){
   if (tcVue) $("#retour").textContent = tcVue === "liste" && tcHisto ? "← Historique" : "← Retour";
   if (tcVue === "new") return tcFormulaire(p, bandeau);
   if (tcVue === "") {   // choix : déclarer / voir la liste
-    const ouvertes = (tcListe || lireListe(tcNomListe()) || []).filter(d => (!resto || d.restaurant === resto) && d.statut !== "Résolu").length;
+    const ouvertes = (tcListe || lireListe(tcNomListe()) || []).filter(d => (!resto || d.restaurant === resto) && !d.supprime && d.statut !== "Résolu").length;
     app.innerHTML = `${bandeau}<section class="card"><h2>Que voulez-vous faire ?</h2><div class="envois">
       <button type="button" class="envoi" id="tc-declarer"><span class="e">⚠️</span><span><b>Déclarer un souci technique</b><small>Titre, description, photo</small></span></button>
       <button type="button" class="envoi" id="tc-voir"><span class="e">📋</span><span><b>${resto ? "Nos demandes" : "Toutes les demandes"}</b><small id="tc-nb">${ouvertes ? ouvertes + " en cours" : "Suivi, actions menées, commentaires"}</small></span></button>
@@ -2057,7 +2062,7 @@ async function pageTechnique(p){
     brancherApercu();
     $("#tc-declarer").addEventListener("click", () => { tcVue = "new"; pageTechnique(p); scrollTo(0, 0); });
     $("#tc-voir").addEventListener("click", () => { tcVue = "liste"; pageTechnique(p); scrollTo(0, 0); });
-    tcCharger().then(l => { if (pageOuverte !== "depannage" || tcVue !== "" || !$("#tc-nb")) return; const n = l.filter(d => (!resto || d.restaurant === resto) && d.statut !== "Résolu").length; $("#tc-nb").textContent = n ? n + " en cours" : "Suivi, actions menées, commentaires"; }).catch(() => {});
+    tcCharger().then(l => { if (pageOuverte !== "depannage" || tcVue !== "" || !$("#tc-nb")) return; const n = l.filter(d => (!resto || d.restaurant === resto) && !d.supprime && d.statut !== "Résolu").length; $("#tc-nb").textContent = n ? n + " en cours" : "Suivi, actions menées, commentaires"; }).catch(() => {});
     return scrollTo(0, 0);
   }
   if (!tcListe) tcListe = lireListe(tcNomListe());
@@ -2076,15 +2081,18 @@ function tcRendre(p, bandeau){ if (tcVue.startsWith("d:")) { const d = tcListe.f
 function tcListeEcran(p, bandeau){
   const fixe = restoVu(), resto = fixe || tcResto;
   const tous = tcListe.filter(d => !resto || d.restaurant === resto);
-  const liste = tous.filter(d => tcFiltre === "toutes" || (tcFiltre === "resolues" ? d.statut === "Résolu" : d.statut !== "Résolu"));
-  const nb = f => tous.filter(d => f === "toutes" || (f === "resolues" ? d.statut === "Résolu" : d.statut !== "Résolu")).length;
+  // supprimées (Léo 21/12) : invisibles pour le restaurant ; le siège les voit dans l'onglet 🗑️ et peut les effacer définitivement
+  if (fixe && tcFiltre === "supprimees") tcFiltre = "ouvertes";
+  const garde = (d, f) => f === "supprimees" ? !!d.supprime : !d.supprime && (f === "toutes" || (f === "resolues" ? d.statut === "Résolu" : d.statut !== "Résolu"));
+  const liste = tous.filter(d => garde(d, tcFiltre));
+  const nb = f => tous.filter(d => garde(d, f)).length;
   const restos = [...new Set(tcListe.map(d => d.restaurant))].sort((a, b) => a.localeCompare(b, "fr"));
   app.innerHTML = `${bandeau}<section class="card"><h2>${fixe ? "Nos demandes" : "Demandes techniques"}</h2>
     <button type="button" class="btn" id="tc-declarer" style="margin-bottom:12px">⚠️ Déclarer un souci technique</button>
     ${fixe ? "" : `<select id="tc-resto" class="af-select" style="margin-bottom:10px"><option value="">Tous les restaurants</option>${restos.map(r => `<option${r === resto ? " selected" : ""}>${esc(r)}</option>`).join("")}</select>`}
-    <div class="seg" style="margin-bottom:12px">${[["ouvertes", "En cours"], ["resolues", "Résolues"], ["toutes", "Toutes"]].map(([k, t]) => `<button type="button" data-tf="${k}" class="${k === tcFiltre ? "on" : ""}">${t} (${nb(k)})</button>`).join("")}</div>
+    <div class="seg tc-seg" style="margin-bottom:12px">${[["ouvertes", "En cours"], ["resolues", "Résolues"], ["toutes", "Toutes"], ...(fixe ? [] : [["supprimees", "🗑️"]])].map(([k, t]) => `<button type="button" data-tf="${k}" class="${k === tcFiltre ? "on" : ""}">${t} (${nb(k)})</button>`).join("")}</div>
     <div class="fiches">${liste.length ? liste.map(d => `<button type="button" class="fiche tc-item" data-tc="${esc(d.id)}" style="--t:${couleur(d.restaurant)}"><div>
-        <b>${esc(d.titre)}</b><small>${d.envoi === "encours" ? "⏳ Envoi en cours · " : d.envoi === "erreur" ? "⚠️ Pas encore envoyée · " : ""}${tcEmoji(d.statut)} ${esc(d.statut)}${d.urgence === "Haute" ? " · ⚡ Urgent" : ""}${fixe ? "" : " · " + esc(d.restaurant)}</small><small>N° ${esc(d.numero)} · ${esc(tcQuand(d.cree))}${d.suivi && d.suivi.length ? ` · 💬 ${d.suivi.length}` : ""}</small></div><span class="tc-fl">›</span></button>`).join("")
+        <b>${esc(d.titre)}</b><small>${d.supprime ? `🗑️ Supprimée par ${esc(d.supprime.par)} · ` : ""}${d.envoi === "encours" ? "⏳ Envoi en cours · " : d.envoi === "erreur" ? "⚠️ Pas encore envoyée · " : ""}${tcEmoji(d.statut)} ${esc(d.statut)}${d.urgence === "Haute" ? " · ⚡ Urgent" : ""}${fixe ? "" : " · " + esc(d.restaurant)}</small><small>N° ${esc(d.numero)} · ${esc(tcQuand(d.cree))}${d.suivi && d.suivi.length ? ` · 💬 ${d.suivi.length}` : ""}</small></div><span class="tc-fl">›</span></button>`).join("")
       : `<div class="statut">${tous.length ? "Aucune demande dans cette liste." : "Aucune demande pour l'instant."}</div>`}</div></section>`;
   brancherApercu();
   $("#tc-declarer").addEventListener("click", () => { tcVue = "new"; pageTechnique(p); scrollTo(0, 0); });
@@ -2099,7 +2107,9 @@ function tcDetail(p, d, bandeau){
   const brou = tcBrouillon && tcBrouillon.id === d.id ? tcBrouillon : (tcBrouillon = {id: d.id, auteur: siege ? "Siège" : tcNom(), texte: "", statut: "", photo: null});
   const bandEnvoi = d.envoi === "encours" ? `<div class="statut">⏳ Envoi au siège en cours… Vous pouvez continuer, gardez juste l'appli ouverte.</div>`
     : d.envoi === "erreur" ? `<div class="statut ko tc-rel">⚠️ Pas encore envoyée (${esc(d.erreur)}).<button type="button" data-relance="d">Réessayer</button></div>` : "";
-  app.innerHTML = `${bandeau}${bandEnvoi}<section class="card"><h2 style="margin-bottom:4px">${esc(d.titre)}</h2>
+  const bandSuppr = d.supprime ? `<section class="card"><div class="statut ko">🗑️ Supprimée par ${esc(d.supprime.par)} le ${esc(tcQuand(d.supprime.d))}. Le restaurant ne la voit plus.</div>
+      <div class="rc-actions"><button type="button" class="btn sec" id="tc-remettre">↩️ Remettre</button><button type="button" class="btn tc-sup" id="tc-effacer">Supprimer définitivement</button></div><div id="tc-st2" class="statut" hidden style="margin:12px 0 0"></div></section>` : "";
+  app.innerHTML = `${bandeau}${bandEnvoi}${bandSuppr}<section class="card"><h2 style="margin-bottom:4px">${esc(d.titre)}</h2>
       <p class="tc-etat"><span class="tc-badge s${TC_STATUTS.findIndex(x => x[0] === d.statut)}">${tcEmoji(d.statut)} ${esc(d.statut)}</span>${d.urgence ? `<span class="tc-badge">Urgence : ${esc(d.urgence)}</span>` : ""}</p>
       ${info("N°", d.numero)}${siege ? info("Restaurant", d.restaurant) : ""}${info("Déclaré par", d.declarant)}${info("Le", tcQuand(d.cree))}${info("Où / équipement", d.lieu)}
       ${d.description ? `<p class="tc-texte">${esc(d.description)}</p>` : ""}
@@ -2108,16 +2118,26 @@ function tcDetail(p, d, bandeau){
       ${(d.suivi || []).length ? `<div class="tc-fil">${d.suivi.map(s => `<div class="tc-com${s.auteur === "Siège" ? " siege" : ""}"><small><b>${esc(s.auteur)}</b> · ${esc(tcQuand(s.d))}${s.statut ? ` · ${tcEmoji(s.statut)} ${esc(s.statut)}` : ""}${s.envoi === "encours" ? " · ⏳ envoi…" : ""}</small>${s.envoi === "erreur" ? `<div class="statut ko tc-rel">⚠️ Pas envoyé (${esc(s.erreur)}).<button type="button" data-relance="${d.suivi.indexOf(s)}">Réessayer</button></div>` : ""}${s.texte ? `<p>${esc(s.texte)}</p>` : ""}${tcImages(s.photo ? [s.photo] : [])}</div>`).join("")}</div>`
         : `<div class="statut">Aucune action pour l'instant.</div>`}
     </section>
-    ${d.envoi ? "" : `<section class="card"><h2>💬 Ajouter une info</h2>
+    ${d.envoi || d.supprime ? "" : `<section class="card"><h2>💬 Ajouter une info</h2>
       <div class="rc-f" id="tcf-auteur"><label class="l" for="tc-auteur">Votre prénom <span class="req">*</span></label><input type="text" id="tc-auteur" maxlength="40" value="${esc(brou.auteur)}" placeholder="Prénom"><div class="rc-err">À remplir</div></div>
       <div class="rc-f" id="tcf-texte"><label class="l" for="tc-texte">Commentaire <span class="req">*</span></label><textarea id="tc-texte" maxlength="1000" placeholder="Ex. Technicien passé ce matin, pièce commandée, retour prévu jeudi…">${esc(brou.texte)}</textarea><div class="rc-err">Écrivez un commentaire ou changez le statut</div></div>
       <div class="rc-f"><span class="l">Statut</span><div class="seg">${TC_STATUTS.map(([s, e]) => `<button type="button" data-ts="${esc(s)}" class="${(brou.statut || d.statut) === s ? "on" : ""}">${e} ${esc(s)}</button>`).join("")}</div></div>
       <div class="rc-f"><span class="l">Photo <span class="opt">(facultatif)</span></span><div class="photo${brou.photo ? " a" : ""}">${brou.photo ? `<img src="${brou.photoUrl}" alt="">` : ""}<span>${brou.photo ? "✓ Photo ajoutée · reprendre" : "📸 Ajouter une photo"}</span><input type="file" accept="image/*" id="tc-cphoto" aria-label="Photo du commentaire"></div></div>
       <div id="tc-st" class="statut" hidden></div>
-      <button type="button" class="btn" id="tc-envoyer">Ajouter au suivi</button></section>`}`;
+      <button type="button" class="btn" id="tc-envoyer">Ajouter au suivi</button></section>
+    <button type="button" class="tc-lien-sup" id="tc-supprimer">🗑️ Supprimer cette demande</button>`}`;
   brancherApercu(); tcBrancherPhotos();
   app.querySelectorAll("[data-relance]").forEach(x => x.addEventListener("click", () => { const o = x.dataset.relance === "d" ? d : d.suivi[+x.dataset.relance]; if (o && o.relancer) o.relancer(); }));
+  if (d.supprime) { tcBrancherSuppr(p, d, bandeau); return; }
   if (d.envoi) return;
+  $("#tc-supprimer").addEventListener("click", async () => {
+    if (!confirm(siege ? "Supprimer cette demande ? Elle ira dans l'onglet 🗑️ (vous pourrez la remettre ou l'effacer)." : "Supprimer cette demande ? Elle disparaîtra de votre liste.")) return;
+    const bt = $("#tc-supprimer"); bt.disabled = true; bt.textContent = "Suppression…";
+    try { const r = await tcAppel("supprimer", {id: d.id, par: siege ? "Siège" : (tcNom() || d.restaurant)}); Object.assign(d, r.demande); tcGarder(); }
+    catch(e) { bt.disabled = false; bt.textContent = "🗑️ Supprimer cette demande"; return alert(e.message === "code" ? "Code refusé." : "Pas supprimée (connexion ?). Réessayez."); }
+    if (!siege) tcListe = tcListe.filter(x => x.id !== d.id), tcGarder();
+    tcVue = "liste"; if (pageOuverte === "depannage") { pageTechnique(p); scrollTo(0, 0); }
+  });
   const lire = () => { brou.auteur = $("#tc-auteur").value; brou.texte = $("#tc-texte").value; };
   app.querySelectorAll("[data-ts]").forEach(b => b.addEventListener("click", () => { lire(); brou.statut = b.dataset.ts === d.statut ? "" : b.dataset.ts; app.querySelectorAll("[data-ts]").forEach(x => x.classList.toggle("on", x.dataset.ts === (brou.statut || d.statut))); }));
   $("#tc-cphoto").addEventListener("change", async e => { const fi = e.target.files && e.target.files[0]; if (!fi) return; lire(); brou.photo = await tcCompresser(fi); brou.data = await tcBase64(brou.photo); if (brou.photoUrl) URL.revokeObjectURL(brou.photoUrl); brou.photoUrl = URL.createObjectURL(brou.photo); const y = scrollY; tcDetail(p, d, bandeau); scrollTo(0, y); });
@@ -2140,6 +2160,22 @@ function tcDetail(p, d, bandeau){
       const enAttente = d.suivi.filter(x => x !== s && x.envoi); Object.assign(d, r.demande); d.suivi = [...d.suivi, ...enAttente]; });
     tcDetail(p, d, bandeau);
     const fil = app.querySelector(".tc-fil"); if (fil && fil.lastElementChild) fil.lastElementChild.scrollIntoView({block: "center"});
+  });
+}
+function tcBrancherSuppr(p, d, bandeau){   // siège : remettre la demande, ou l'effacer pour de bon (ligne + photos)
+  const st = $("#tc-st2"), occupe = t => { app.querySelectorAll("#tc-remettre, #tc-effacer").forEach(b => b.disabled = true); st.hidden = false; st.className = "statut"; st.textContent = t; };
+  const rate = e => { app.querySelectorAll("#tc-remettre, #tc-effacer").forEach(b => b.disabled = false); st.className = "statut ko"; st.textContent = e.message === "code" ? "⚠️ Code refusé." : "⚠️ Pas fait (connexion ?). Réessayez."; };
+  $("#tc-remettre").addEventListener("click", async () => {
+    occupe("⏳ Remise en place…");
+    try { const r = await tcAppel("restaurer", {id: d.id}); Object.assign(d, r.demande); delete d.supprime; tcGarder(); } catch(e) { return rate(e); }
+    if (tcVue === "d:" + d.id) tcDetail(p, d, bandeau);
+  });
+  $("#tc-effacer").addEventListener("click", async () => {
+    if (!confirm(`Supprimer définitivement « ${d.titre} » (N° ${d.numero}) et ses photos ? Ce n'est pas réversible depuis l'appli.`)) return;
+    occupe("⏳ Suppression définitive…");
+    try { await tcAppel("effacer", {id: d.id}); } catch(e) { return rate(e); }
+    tcListe = tcListe.filter(x => x.id !== d.id); tcGarder();
+    if (pageOuverte === "depannage" && tcVue === "d:" + d.id) { tcVue = "liste"; pageTechnique(p); scrollTo(0, 0); }
   });
 }
 function tcFormulaire(p, bandeau){
