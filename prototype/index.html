@@ -146,6 +146,25 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:14px/1.45 system-ui
 .filtres{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .filtres button{border:1px solid var(--line,#ddd);background:var(--card);border-radius:999px;padding:7px 12px;font-weight:600;cursor:pointer}
 .filtres button.on{background:var(--c);color:#fff;border-color:var(--c)}
+/* Point hebdo au format téléphone (lib/hebdo-mobile.js) */
+.hm .ok,.hm-pod.ok li:before{color:var(--ok)}.hm .ko,.hm-pod.ko li:before{color:var(--ko)}
+.hm h2{justify-content:space-between;margin-bottom:4px;align-items:baseline}.hm h2 b{font-size:21px;white-space:nowrap}
+.hm h3{margin:14px 0 6px;font-size:15px}.hm h3:first-child{margin-top:0}
+.hm-n{margin:0 0 12px;font-size:13px;color:var(--mute)}.hm u{display:block;text-decoration:none;height:100%}.hm em{font-style:normal}
+.hm u.c,.hm i.c{background:var(--c)}.hm .clair{opacity:.45}.hm u.gris,.hm i.gris{background:#c3c6cc}.hm u.ok{background:var(--ok)}.hm u.ko{background:var(--ko)}.hm u.vise{border:1.5px dashed #8b8b8e;border-radius:6px}
+.hm-ca{display:grid;grid-template-columns:1fr auto;font-size:14px;margin-top:10px}.hm-ca i{grid-column:1/-1;height:14px;margin-top:3px}.hm-ca u{border-radius:6px}
+.hm-pod{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.4}.hm-pod li{padding:5px 0 5px 20px;position:relative}.hm-pod li:before{content:"▲";position:absolute;left:0;font-size:12px;top:7px}.hm-pod.ko li:before{content:"▼"}
+.hm-pod li,.hm-pod li b{color:var(--ink)}
+.hm-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 6px;font-size:12.5px;color:var(--mute)}.hm-leg span{display:flex;align-items:center;gap:5px}.hm-leg i{width:11px;height:11px;border-radius:3px}.hm-leg i.trait{width:3px;height:14px;background:var(--ink)}
+.hm-j{padding:10px 0;border-top:1px solid var(--line)}.hm-j1{display:flex;align-items:baseline;gap:8px;font-size:15px}.hm-m{flex:1;font-size:12.5px;color:var(--mute);white-space:nowrap}.hm-j1 em{min-width:50px;text-align:right;font-size:13.5px;font-weight:600}
+.hm-b{display:flex;height:14px;margin:5px 0 3px;background:var(--champ);border-radius:4px;position:relative}.hm-b.fin{height:6px;margin:3px 0}.hm-b s{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-2px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 1px #fff}
+.hm-j small{font-size:12.5px;color:var(--mute)}
+.hm-s{display:flex;gap:6px;position:relative}.hm-s div{flex:1;text-align:center;font-size:12.5px}.hm-s div b{display:block;line-height:18px}.hm-s div i{display:flex;align-items:flex-end;height:120px}.hm-s u{width:100%;border-radius:5px 5px 0 0}.hm-s span{display:block;line-height:22px;color:var(--mute)}.hm-s s{position:absolute;left:0;right:0;border-top:2px dashed var(--ink)}
+.hm-parts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hm-parts div{background:var(--champ);border-radius:12px;padding:10px 12px}.hm-parts span,.hm-parts small{display:block;font-size:13px;color:var(--mute)}.hm-parts b{font-size:19px}
+.hm-c{display:grid;grid-template-columns:1fr auto auto;gap:0 10px;font-size:14px;padding:5px 0}.hm-c em{min-width:58px;text-align:right;font-size:13px;font-weight:600}.hm-c .hm-b{grid-column:1/-1}
+.hm-l{list-style:none;margin:0;padding:0;font-size:14.5px}.hm-l li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}.hm-l li:first-child{border-top:0}
+.hm details{background:var(--champ);border-radius:12px;padding:0 12px;margin-top:8px}.hm summary{display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;font-weight:700;list-style:none}.hm summary::-webkit-details-marker{display:none}.hm summary span{flex:1}.hm summary span:after{content:" ▾";color:var(--mute)}.hm details[open] summary span:after{content:" ▴"}
+.hm-info{margin:12px 0 0;font-size:13.5px}.hm-t{margin:6px 0 0;font-size:14px}.hm-notes{font-size:12px;color:var(--mute);margin:4px 6px 14px;line-height:1.45}
 .statut.ok{background:var(--okf);color:var(--ok)}.statut.ko{background:var(--kof);color:var(--ko)}
 .note{background:#fff5dc;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
 
@@ -1384,6 +1403,20 @@ function pdfRecap(f){
   })().finally(() => { delete pdfsEnCours[k]; });
   return pdfsEnCours[k];
 }
+// Point hebdo au format téléphone : le PDF est lu à l'avance, le résultat est gardé sur l'appareil à côté du PDF
+const LIB_HEBDO = "lib/hebdo-mobile.js?v=1";
+let libHebdo = null;
+function chargerLibHebdo(){
+  if (!libHebdo) libHebdo = chargerScript(LIB_HEBDO).catch(e => { libHebdo = null; throw e; });
+  return libHebdo;
+}
+async function lireHebdo(f){
+  const [octets] = await Promise.all([pdfRecap(f), chargerLibHebdo()]);
+  const k = "hebdo|" + clePdf(f), deja = await cacheLire(k);
+  if (deja && deja.version === hebdoMobile.VERSION) return deja;
+  const d = await hebdoMobile.lire(octets);
+  await cacheEcrire(k, d); return d;
+}
 // Téléchargement en fond, 2 à la fois, des PDF pas encore sur l'appareil
 let filePdfs = [], pdfsActifs = 0;
 function prechargerPdfs(liste){
@@ -1394,7 +1427,7 @@ function prechargerPdfs(liste){
     if (pdfsActifs >= 2 || !filePdfs.length) return;
     const {f, c: cx} = filePdfs.shift(); if (!session || session.c !== cx) return suivant();
     pdfsActifs++;
-    pdfRecap(f).catch(() => {}).finally(() => { pdfsActifs--; suivant(); });
+    (f.type === "hebdo" ? lireHebdo(f) : pdfRecap(f)).catch(() => {}).finally(() => { pdfsActifs--; suivant(); });
     suivant();
   };
   suivant();
@@ -1439,7 +1472,7 @@ function prechargerBureau(){
 let pageOuverte = "";
 function ecranPage(k){
   const p = CONFIG.pages[k]; if (!p) return accueil(); pageOuverte = k;
-  type = null; ecran = "page"; document.body.className = "choix-recap";
+  type = null; ecran = "page"; hebdoOuvert = ""; document.body.className = "choix-recap";
   const resto = restoVu();
   document.documentElement.style.setProperty("--c", couleur(resto));
   enTete(`${p.emoji} ${p.titre}`, resto || "Groupe JBG", "", p.parent ? "← " + CONFIG.pages[p.parent].titre : "← Accueil");
@@ -1857,7 +1890,7 @@ const MOIS_FR = ["janvier","février","mars","avril","mai","juin","juillet","ao�
 const libMois = m => { const [a, n] = m.split("-"); return MOIS_FR[+n - 1] + " " + a; };
 async function pageRecap(p){
   if (!fichesRecap) fichesRecap = lireListe("recap");
-  const ici = () => pageOuverte === "recap" && ecran === "page";
+  const ici = () => pageOuverte === "recap" && ecran === "page" && !hebdoOuvert;   // pas de rafraîchissement par-dessus un point hebdo ouvert
   afficherRecap(p);
   if (!CONFIG.urlRecaps) return;
   try {
@@ -1887,7 +1920,7 @@ function afficherRecap(p){
       : `<section class="card"><div class="statut">Aucune fiche pour l'instant.</div></section>`}</div>`;
   app.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { ongletRecap = b.dataset.t; afficherRecap(p); }));
   if ($("#recap-resto")) $("#recap-resto").addEventListener("change", e => { filtreRecapResto = e.target.value; afficherRecap(p); });
-  app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirPdfRecap(b)));
+  app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirFicheRecap(b, p)));
   prechargerPdfs(vues);
 }
 /* Récapitulatif, vue siège (Léo 15/12) : on choisit le mois, et on voit toutes les fiches de tous les restaurants de ce mois */
@@ -1907,14 +1940,40 @@ function afficherRecapSiege(p){
         <button type="button" data-pdf="${esc(f.id)}" data-nom="${esc(f.nom)}">Ouvrir</button></div>`).join("")}</div></section>`).join("")}
       ${mois.length && sans.length ? `<p class="aide" style="text-align:center;margin:4px 8px 12px">Aucune fiche ce mois-ci : ${sans.map(esc).join(", ")}</p>` : ""}</div>`;
   if ($("#recap-mois")) $("#recap-mois").addEventListener("change", e => { moisRecap = e.target.value; afficherRecapSiege(p); });
-  app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirPdfRecap(b)));
+  app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirFicheRecap(b, p)));
   scrollTo(0,0);
   prechargerPdfs(duMois);
 }
-async function ouvrirPdfRecap(b){
+// Point hebdo : page au format téléphone ; objectifs et analyses : PDF
+let hebdoOuvert = "", hauteurRecap = 0;
+function ouvrirFicheRecap(b, p){
+  const f = (fichesRecap || []).find(x => x.id === b.dataset.pdf);
+  if (!f || f.type !== "hebdo") return ouvrirPdfRecap(b);
+  if (restoVu() && f.resto !== restoVu()) return;   // fiche d'un autre restaurant : refusée
+  hauteurRecap = scrollY; pageHebdoMobile(f, p);
+}
+async function pageHebdoMobile(f, p){
+  hebdoOuvert = f.id;
+  const ici = () => hebdoOuvert === f.id && pageOuverte === "recap" && ecran === "page";
+  document.documentElement.style.setProperty("--c", couleur(f.resto));
+  enTete("📅 Semaine " + f.semaine, f.resto, "", "← " + p.titre);
+  const page = (corps, periode) => {
+    app.innerHTML = `${periode ? `<section class="card"><h2 style="margin:0">${esc(periode)}</h2></section>` : ""}${corps}
+      <button type="button" class="btn sec" data-pdf="${esc(f.id)}" data-nom="${esc(f.nom)}">Ouvrir le PDF</button>`;
+    app.querySelector("[data-pdf]").addEventListener("click", e => ouvrirPdfRecap(e.currentTarget, "Ouvrir le PDF"));
+  };
+  page(`<section class="card"><div class="statut" style="margin:0">⏳ Ouverture du point hebdo…</div></section>`); scrollTo(0,0);
+  try {
+    const d = await lireHebdo(f); if (!ici()) return;
+    page(hebdoMobile.html(d), d.periode);
+  } catch(e) {
+    if (ici()) page(`<section class="card"><div class="statut ko" style="margin:0">⚠️ Ce point hebdo ne peut pas s'afficher au format téléphone. Le PDF reste disponible ci-dessous.</div></section>`);
+  }
+}
+async function ouvrirPdfRecap(b, texte = "Ouvrir"){
   if (restoVu() && !(fichesRecap || []).some(f => f.id === b.dataset.pdf && f.resto === restoVu())) return;   // fiche d'un autre restaurant : refusée
   const fen = window.open("", "_blank");   // ouverte tout de suite (sinon le navigateur bloque la fenêtre)
-  const texte = "Ouvrir"; b.disabled = true; b.textContent = "⏳";
+  b.disabled = true; b.textContent = "⏳";
   try {
     const f = (fichesRecap || []).find(x => x.id === b.dataset.pdf) || {id: b.dataset.pdf};
     const octets = await pdfRecap(f);   // déjà sur l'appareil = ouverture immédiate
@@ -2332,6 +2391,7 @@ $("#retour").addEventListener("click", () => {
   else if (type && CONFIG[type].parent){ const par = CONFIG[type].parent; type = null; ecranPage(par); }   // feuille de caisse → Administratif
   else if (!type && ecran === "page" && pageOuverte === "recettes" && recVue){ const r = recVue.startsWith("edit:") ? recVue.slice(5) : ""; brouRec = null; recVue = r; ecranPage("recettes"); }   // formulaire → fiche → liste
   else if (!type && ecran === "page" && pageOuverte === "postes" && ficheOuverte){ ficheOuverte = ""; ecranPage("postes"); }   // fiche → liste des fiches
+  else if (!type && ecran === "page" && pageOuverte === "recap" && hebdoOuvert){ const y = hauteurRecap; ecranPage("recap"); scrollTo(0, y); }   // point hebdo → liste
   else if (!type && ecran === "page" && (CONFIG.pages[pageOuverte] || {}).parent) ecranPage(CONFIG.pages[pageOuverte].parent);   // dossier → Administratif
   else if (!type && ecran === "histo-hebdo") ecranDossierHisto();   // Fiches hebdo → dossier Historique
   else accueil();
