@@ -2365,7 +2365,8 @@ $("#valider").addEventListener("click", () => {
   $("#envoyer-photo").textContent = (avant ? "1. " : "") + (n > 1 ? `Envoyer les ${n} photos` : "Envoyer la photo");
   $("#wa").textContent = avant ? "2. Puis envoyer le message" : "Envoyer le message sur WhatsApp";
   // WhatsApp coupe la légende d'une photo à 1 024 caractères : un message plus long (Flash fermeture) part à part, en entier
-  const unClic = n > 0 && msg.length <= LEGENDE_MAX && partageTout(ph, msg);
+  // iPhone : WhatsApp ne garde que la photo et jette le texte (constaté le 22/12) → jamais en un clic, toujours en 2 temps
+  const unClic = n > 0 && !IPHONE && msg.length <= LEGENDE_MAX && partageTout(ph, msg);
   // Un seul bouton quand le téléphone sait partager photos + message d'un coup ; sinon envoi en 2 fois
   $("#tout").hidden = !unClic;
   $("#tout").textContent = n > 1 ? `Envoyer les ${n} photos + le message` : "Envoyer la photo + le message";
@@ -2377,7 +2378,7 @@ $("#valider").addEventListener("click", () => {
   $("#rappel").hidden = !n;
   $("#rappel").textContent = unClic ? "📸 Un seul clic : choisis le groupe WhatsApp, le message part avec les photos."
     : long ? `📸 Message trop long pour partir avec ${n > 1 ? "les photos" : "la photo"} (WhatsApp le couperait) : envoie d'abord le message, puis ${n > 1 ? "les photos" : "la photo"} dans le même groupe.`
-    : avant ? "📸 Envoie d'abord les photos dans le groupe, puis le message : il arrivera juste sous la dernière photo."
+    : avant ? `📸 Envoie d'abord ${n > 1 ? "les photos" : "la photo"} dans le groupe, puis reviens ici envoyer le message dans le même groupe.`
     : `📸 Envoie d'abord le message, puis ${n > 1 ? "les photos" : "la photo"} dans le même groupe.`;
   verrouMessage(photosExigees().length > 0);
   if (unClic && ANDROID && n > 1) preparerMontage(ph).catch(() => {});
@@ -2396,13 +2397,20 @@ $("#wa").addEventListener("click", e => {
   if (!$("#wa").classList.contains("verrou")) return;
   e.preventDefault(); e.stopImmediatePropagation();
   $("#rappel").hidden = false;
-  $("#rappel").textContent = "⛔ Envoi des photos obligatoire avant le message : appuyer d'abord sur « 1. Envoyer les photos ».";
+  $("#rappel").textContent = "⛔ Envoi des photos obligatoire avant le message : appuyer d'abord sur le bouton « 1. ».";
 }, true);
 
 // Android : le lien wa.me échoue souvent (message long, appli installée sur l'écran d'accueil).
 // On passe par le menu de partage du téléphone, sinon on ouvre WhatsApp directement.
 const ANDROID = /Android/i.test(navigator.userAgent);
+// iPhone et iPad (un iPad récent se présente comme un Mac, mais tactile)
+const IPHONE = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 $("#wa").addEventListener("click", async e => {
+  if (IPHONE){   // ouvre WhatsApp directement, message déjà écrit (wa.me passait par une page web intermédiaire)
+    e.preventDefault();
+    location.href = "whatsapp://send?text=" + encodeURIComponent($("#apercu").textContent);
+    return;
+  }
   if (!ANDROID) return;
   e.preventDefault();
   const msg = $("#apercu").textContent;
@@ -2479,7 +2487,8 @@ $("#envoyer-photo").addEventListener("click", async () => {
     if (partageFichiers(files)) {
       await navigator.share({files});
       if (photosExigees().length) { verrouMessage(false); $("#wa").textContent = "2. Puis envoyer le message"; }
-      if (envoi().photosAvant) $("#rappel").textContent = "✅ Photos envoyées. Appuie maintenant sur « 2. Puis envoyer le message ».";
+      if (IPHONE) $("#copier").hidden = false;   // secours si WhatsApp ne s'ouvre pas : copier puis coller
+      if (envoi().photosAvant) $("#rappel").textContent = `✅ ${files.length > 1 ? "Photos envoyées" : "Photo envoyée"}. Appuie maintenant sur « 2. Puis envoyer le message » et choisis le même groupe.`;
       return;
     }
   } catch(e) { if (e.name === "AbortError") return; }
