@@ -261,8 +261,9 @@ function moisParDefaut(){ const d = new Date(); if (d.getDate() <= 10) d.setMont
 function libelleMois(m){ const [a, n] = m.split("-"); return MOIS[+n - 1] + " " + a; }
 const DEBUT_FICHES = "2026-11";   // premier mois des fiches mensuelles dans l'appli
 function moisCode(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0"); }
-// Mois passés (depuis novembre 2026) : leurs fiches restent visibles tant qu'elles ne sont pas finalisées
-function moisPasses(){ const out = [], d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); while (moisCode(d) >= DEBUT_FICHES){ out.push(moisCode(d)); d.setMonth(d.getMonth() - 1); } return out; }
+const DEBUT_RETARD = "2027-01";   // lancement des évaluations : aucun rappel pour les mois d'avant
+// Mois passés (depuis janvier 2027) : leurs fiches restent visibles tant qu'elles ne sont pas finalisées
+function moisPasses(){ const out = [], d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); while (moisCode(d) >= DEBUT_RETARD){ out.push(moisCode(d)); d.setMonth(d.getMonth() - 1); } return out; }
 function listeMois(){ const out = [], d = new Date(); d.setDate(1); for (let i = 0; i < 3; i++){ out.push(moisCode(d)); d.setMonth(d.getMonth() - 1); } return out.filter(m => m >= DEBUT_FICHES); }
 function poste(p){ return CONFIG.postes[p] || CONFIG.postes.dirx; }
 const sal = p => !!poste(p).salarie;
