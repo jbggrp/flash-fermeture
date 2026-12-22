@@ -1228,15 +1228,20 @@ function selecteurVue(){
   const s = $("#vue-comme"), o = (val, txt) => `<option value="${esc(val)}" ${val === vueComme ? "selected" : ""}>${esc(txt)}</option>`;
   s.innerHTML = (associe() ? o("", "🏛️ Mes restaurants") : o("", "🏛️ Vue siège") + o("bureau", "🏢 Vue bureau")) + `<optgroup label="Vue restaurant">${mesRestos().map(r => o(r.nom, "🍽️ " + r.nom)).join("")}</optgroup>`;
   s.hidden = false; document.querySelector("header").classList.add("avec-vue");
-  const b = $("#bascule-site"); b.hidden = associe();   // associé : prototype seulement (le site des équipes ne connaît pas encore cet accès) b.setAttribute("aria-checked", CONFIG.prototype ? "true" : "false");
+  const b = $("#bascule-site"); b.hidden = associe();   // associé : prototype seulement (le site des équipes ne connaît pas encore cet accès)
+  etatBascule(CONFIG.prototype);
   b.title = CONFIG.prototype ? "Voir le site des équipes" : "Voir le prototype";
 }
 /* Interrupteur siège : passer du prototype au site des équipes (et retour) sans retaper le code, en gardant la vue choisie. */
+const etatBascule = actif => $("#bascule-site").setAttribute("aria-checked", actif ? "true" : "false");   // vert = prototype
 $("#bascule-site").addEventListener("click", () => {
   const cle = CONFIG.prototype ? "flash-jbg" + "-session" : ["flash-jbg", "proto", "session"].join("-");   // écrit ainsi pour rester juste sur les deux sites
   try { localStorage.setItem(cle, JSON.stringify(session)); } catch(e) {}
-  location.href = (CONFIG.prototype ? "../" : "prototype/") + (vueComme ? "?vue=" + encodeURIComponent(vueComme) : "");
+  const url = (CONFIG.prototype ? "../" : "prototype/") + (vueComme ? "?vue=" + encodeURIComponent(vueComme) : "");
+  etatBascule(!CONFIG.prototype);
+  setTimeout(() => { location.href = url; }, 280);   // le temps de voir le bouton glisser (transition de 0,2 s)
 });
+addEventListener("pageshow", e => { if (e.persisted) etatBascule(CONFIG.prototype); });   // retour arrière : le bouton reprend l'état du site affiché
 $("#vue-comme").addEventListener("change", e => { vueComme = e.target.value; accueil(); });
 const bandeauApercu = vue => `<div class="apercu-vue"><span>👁️ Aperçu : l'accueil ${vue === "bureau" ? "d'une personne du bureau" : "de " + esc(vue)}</span><button type="button" id="fin-apercu">Revenir à ma vue</button></div>`;
 function brancherApercu(){ if ($("#fin-apercu")) $("#fin-apercu").addEventListener("click", () => { vueComme = ""; accueil(); }); }
