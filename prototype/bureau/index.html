@@ -106,18 +106,6 @@ body.sans-barre .bar{display:none}
 .todos li span{flex:1;font-size:15px;word-break:break-word}.todos li small{display:block;color:var(--mute);font-size:12px}
 .todos li.fait span{text-decoration:line-through;color:var(--mute)}
 .todos li button{flex:none;border:0;background:none;font-size:18px;cursor:pointer;color:var(--mute);min-width:36px;min-height:36px}
-/* Exemples remplis */
-.ex-gr{margin:6px 0 -2px;font-size:12.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
-.ex-tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
-.ex-tag.p{background:#e3edfb;color:#1f4f99}.ex-tag.r{background:var(--okf);color:var(--ok)}
-.card h2 .ex-tag{margin-left:auto}
-.ex-leg{margin-top:12px;font-size:14px;line-height:2}
-.ex-etapes{margin:10px 0 0;padding-left:20px;font-size:14px;color:var(--mute)}.ex-etapes li{margin-bottom:4px}
-.ex-p{border-left:3px solid #9bbbe8;padding:6px 0 6px 10px;margin-top:8px}.ex-p.r{border-left-color:#8fd0aa}
-.ex-p .ex-tag{margin-bottom:6px}
-.ex-seg{pointer-events:none}.ex-seg button{min-height:36px;font-size:13px}
-.ex-c{font-size:14px;margin-top:6px}.ex-c i{color:var(--mute);font-size:13px}
-.ex-val{background:var(--midf);color:var(--mid);font-weight:700;border-radius:6px;padding:0 5px}
 @media(max-width:420px){.seg.app4{display:grid;grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -256,182 +244,6 @@ const NOTES = ["Atteint", "Partiel", "Non atteint"];
 const APPRECIATIONS = ["Insuffisant", "À améliorer", "Conforme aux attentes", "Au-delà des attentes"];
 const APPRECIATIONS_SALARIE = ["Non satisfaisant", "À améliorer", "Satisfaisant", "Très satisfaisant"];
 const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
-/* ----- Exemples remplis (fictifs) : montrent ce que chacun devra remplir (Léo 21/12) -----
-   o : un élément par objectif, dans l'ordre : [auto-évaluation, commentaire de la personne, note du responsable, commentaire du responsable]
-   A = Atteint, P = Partiel, N = Non atteint. v : chiffres fixés en début de mois (objectifs avec ___). */
-const EXEMPLES = {
-  dirx: {nom: "Camille EXEMPLE", o: [
-    ["A","","A",""],
-    ["P","Analyse mensuelle rendue avec 2 jours de retard.","P","Analyse mensuelle rendue le 6 au lieu du 4 : à préparer dès le dernier jour du mois."],
-    ["A","","P","Une erreur de CA sur la fiche objectifs d'un restaurant, vue à la relecture."],
-    ["A","J'ai proposé un modèle unique de check-list de visite.","A","Bonne proposition, à déployer en décembre."],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","Tableaux hebdo préparés avec l'IA à partir des exports Cashpad.","A","Gain de temps net chaque lundi."],
-    ["A","","A",""],
-    ["P","Rendue en retard.","P","Écarts bien expliqués, mais comparaison N-1 manquante pour 2 restaurants."],
-    ["A","","A",""],
-    ["P","3 check-lists envoyées sur 4 visites.","P","Une check-list non envoyée après la visite du 18."],
-    ["A","Harmonisation des catégories Cashpad avancée sur 5 restaurants.","A",""],
-    ["N","Pas eu le temps ce mois-ci.","N","Aucun retour sur l'application des process. À faire chaque semaine."]],
-    commentaire: "Bon mois sur les analyses hebdo. J'ai pris du retard sur l'analyse mensuelle à cause des visites de fin de mois.",
-    besoinsA: "Une formation Excel avancé (tableaux croisés).",
-    forts: "Analyses hebdo rendues chaque lundi, claires et utiles aux directeurs.\nBonne initiative sur la check-list de visite.",
-    ameliorer: "Respecter la date de l'analyse mensuelle.\nRelire les chiffres avant envoi.",
-    prioritaires: "Analyse mensuelle de décembre rendue le 4 janvier.\nRetour écrit chaque semaine sur le suivi des process.",
-    besoinsT: "Inscription à la formation Excel avancé en janvier.", appreciation: 2},
-  rh: {nom: "Camille EXEMPLE", o: [
-    ["A","","A",""],
-    ["A","","A",""],
-    ["P","Une erreur de date sur un avenant.","P","Avenant à refaire pour une erreur de date : vérifier avant signature."],
-    ["A","J'ai proposé un tableau de suivi des fins de période d'essai.","A","Tableau utile, utilisé depuis le 15."],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["P","J'ai testé l'IA pour rédiger les annonces.","A","Annonces plus claires et plus rapides à publier."],
-    ["A","","A",""],
-    ["P","2 dossiers incomplets (mutuelle).","P","2 dossiers sans justificatif mutuelle au 30."],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["P","","P","Anomalies relevées mais pas toujours relancées auprès des restaurants."],
-    ["A","","A",""],
-    ["A","4 recrutements lancés.","A","Bon rythme sur le recrutement des ouvertures."],
-    ["A","","A",""]],
-    commentaire: "Mois chargé avec les ouvertures. J'ai progressé sur Combo mais je dois mieux relancer les restaurants.",
-    besoinsA: "Être accompagnée sur les soldes de tout compte complexes.",
-    forts: "Recrutements bien menés, bonne organisation des entretiens.\nTableau des fins de période d'essai.",
-    ameliorer: "Relancer les restaurants jusqu'à la correction des anomalies Combo.\nVérifier les dates des avenants.",
-    prioritaires: "Zéro dossier incomplet au 31.\nRelance hebdo des anomalies Combo.",
-    besoinsT: "Faire 2 soldes de tout compte avec le responsable RH avant de les faire seule.", appreciation: 2},
-  cga: {nom: "Camille EXEMPLE", o: [
-    ["A","","A",""],
-    ["P","","P","Inventaires rendus 2 jours après la date fixée."],
-    ["A","","A",""],
-    ["A","Proposition d'un seul fichier pour la mercuriale.","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","Rapprochement des factures préparé avec l'IA.","A","Bonne utilisation, à documenter pour l'équipe."],
-    ["A","","A",""],
-    ["P","Écarts expliqués pour 6 restaurants sur 8.","P","2 restaurants sans explication des écarts de coût matière."],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["P","","P","Fiches techniques des nouveautés pas toutes à jour dans Yokitup."],
-    ["A","","A",""],
-    ["A","Hausse du beurre signalée.","A",""],
-    ["P","","P","Écarts de stock d'un restaurant non expliqués."],
-    ["A","","A",""],
-    ["A","","A",""]],
-    commentaire: "Clôture faite à temps. Je dois mieux m'organiser pour les inventaires de fin de mois.",
-    besoinsA: "",
-    forts: "Clôture Pennylane complète et à temps.\nBonne réactivité sur les demandes des restaurants.",
-    ameliorer: "Inventaires : respecter la date et expliquer tous les écarts.\nFiches techniques à jour dès qu'un plat change.",
-    prioritaires: "Inventaires de décembre rendus le 2 janvier.\nToutes les nouveautés de la carte d'hiver dans Yokitup.",
-    besoinsT: "", appreciation: 2},
-  com: {nom: "Camille EXEMPLE", v: {8: ["30"], 11: ["5"], 12: ["15000"]}, o: [
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","P","Un devis envoyé avec le mauvais prix du menu groupe."],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","Relances préparées avec l'IA.","A",""],
-    ["P","22 prospects contactés.","P","22 prospects sur 30 : prévoir des créneaux fixes de prospection."],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","6 devis signés.","A",""],
-    ["P","12 400 € de CA.","P","12 400 € sur 15 000 € : 2 devis importants reportés en janvier."],
-    ["A","","A",""],
-    ["P","","P","Retour client non recueilli pour 2 événements."],
-    ["N","","N","Pas d'action de communication proposée ce mois-ci."]],
-    commentaire: "Bon mois sur les devis signés, la prospection doit être plus régulière.",
-    besoinsA: "Accès à la base de contacts entreprises.",
-    forts: "Très bon taux de transformation des devis.\nRéponse rapide aux demandes entrantes.",
-    ameliorer: "Prospection régulière chaque semaine.\nRetour client après chaque événement.",
-    prioritaires: "30 prospects contactés.\nUne action de communication proposée.",
-    besoinsT: "Ouvrir l'accès à la base de contacts entreprises.", appreciation: 2},
-  "sal-ad": {nom: "Camille EXEMPLE", v: {12: ["3"]}, o: [
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","J'ai proposé un tableau des échéances de contrats.","A","Tableau utile, à garder à jour."],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["P","Écarts relevés mais pas tous corrigés.","P","Écarts de caisse relevés chaque semaine, mais 3 corrections pas suivies jusqu'au bout."],
-    ["A","","A",""],
-    ["P","Compte rendu du lundi envoyé 3 fois sur 4.","P","Un compte rendu du point du lundi non envoyé."],
-    ["A","","A",""],
-    ["A","","A",""]],
-    commentaire: "Paiements tous faits à temps. Je dois mieux suivre les corrections de caisse avec les directeurs.",
-    besoinsA: "",
-    forts: "Paiements et trésorerie sans erreur.\nTableau des échéances de contrats.",
-    ameliorer: "Suivre chaque écart de caisse jusqu'à sa correction.\nCompte rendu du lundi envoyé chaque semaine.",
-    prioritaires: "Écarts de caisse : 100 % corrigés en fin de mois.\nPréparer l'administratif de l'ouverture de février.",
-    besoinsT: "", appreciation: 2},
-  "sal-rh": {nom: "Camille EXEMPLE", v: {12: ["30"]}, o: [
-    ["A","","A",""],
-    ["A","","P","2 fins de CDD signalées trop tard aux directeurs."],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","Procédure d'intégration proposée.","A","Bonne proposition, à valider avec la direction."],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["P","","P","Fiches de présence non signées dans 2 restaurants."],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["P","Mutuelle à jour, 2 formations en retard.","P","Formations obligatoires en retard pour 2 salariés."],
-    ["P","5 postes pourvus sur 7.","P","2 postes de cuisine ouverts depuis plus de 30 jours."],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""]],
-    commentaire: "Bon suivi de la paie. Le recrutement cuisine reste difficile.",
-    besoinsA: "Un budget pour les annonces payantes.",
-    forts: "Paie et variables sans erreur.\nBon accompagnement des directeurs sur les sujets disciplinaires.",
-    ameliorer: "Recrutement cuisine plus rapide.\nFormations obligatoires à jour.",
-    prioritaires: "Pourvoir les 2 postes de cuisine.\nToutes les fiches de présence signées.",
-    besoinsT: "Validation d'un budget d'annonces payantes pour la cuisine.", appreciation: 2},
-  "sal-chef": {nom: "Camille EXEMPLE", v: {6: ["2"]}, o: [
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","Proposition d'un menu groupe d'hiver.","A",""],
-    ["P","Passé 2 fois dans 6 cuisines sur 8.","P","2 cuisines vues une seule fois, retour écrit manquant pour l'une."],
-    ["A","","A",""],
-    ["P","","P","Températures non relevées 3 jours dans un restaurant, pas encore corrigé."],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""]],
-    commentaire: "Mois centré sur la carte d'hiver. Je dois passer plus souvent dans les cuisines éloignées.",
-    besoinsA: "",
-    forts: "Carte d'hiver prête dans les délais.\nÉquipes bien formées aux nouvelles recettes.",
-    ameliorer: "Retour écrit après chaque passage en cuisine.\nSuivre les relevés Traqfood jusqu'à correction.",
-    prioritaires: "2 passages dans chaque cuisine.\nTraqfood complet dans tous les restaurants.",
-    besoinsT: "", appreciation: 2},
-  "sal-com": {nom: "Camille EXEMPLE", v: {6: ["40000"], 7: ["25"], 9: ["24"]}, o: [
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","43 500 € signés.","A","Objectif dépassé."],
-    ["P","18 nouveaux clients contactés.","P","18 sur 25 : suivre aussi les plateformes partenaires chaque semaine."],
-    ["P","","P","Plusieurs opportunités sans relance à jour dans HubSpot."],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""],
-    ["A","","A",""]],
-    commentaire: "Très bon mois en chiffre d'affaires grâce aux fêtes de fin d'année.",
-    besoinsA: "",
-    forts: "Objectif de CA dépassé.\nTous les acomptes encaissés.",
-    ameliorer: "HubSpot à jour chaque semaine.\nProspection plus régulière.",
-    prioritaires: "25 nouveaux clients contactés.\nHubSpot à jour chaque vendredi.",
-    besoinsT: "", appreciation: 3}
-};
 /* ======================= fin de la configuration ======================= */
 {
 const $ = s => document.querySelector(s);
@@ -619,7 +431,6 @@ function evaluations(sansAppel){
       <div class="tuiles">${equipe.map(a => `<button type="button" class="tuile" data-p="${esc(a.nom)}"><span><b>${esc(a.nom)}</b><small>${esc(titreFiche(a.fiche))}${a.responsable && session.siege ? " · resp. " + esc(a.responsable) : ""}</small></span><span class="avance" data-etat="${esc(a.nom)}">…</span></button>`).join("")}</div></section>`;
   if (session.siege) h += `<section class="card"><h2>🗂️ Historique des fiches</h2><p class="intro">Choisis une personne pour voir toutes ses fiches.</p>
       <div class="tuiles"><button type="button" class="tuile" id="histo"><span><b>Historique par personne</b><small>${equipe.length} personne${equipe.length > 1 ? "s" : ""}</small></span><span class="etat">›</span></button></div></section>`;
-  h += blocExemples();
   h = `<section class="card retard" id="retard" hidden></section>` + h;
   if (!session.fiche && !equipe.length) h += `<section class="card"><p class="intro" style="margin:0">${session.charge ? "Aucune fiche à remplir pour l'instant." : "Chargement…"}</p></section>`;
   app.innerHTML = h;
@@ -627,7 +438,6 @@ function evaluations(sansAppel){
   app.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
     const n = b.dataset.p; cible = n === session.nom ? {nom: n, fiche: session.fiche} : equipe.find(a => a.nom === n); ouvrirFiche(); }));
   if ($("#histo")) $("#histo").addEventListener("click", ecranHisto);
-  app.querySelectorAll("[data-ex]").forEach(b => b.addEventListener("click", () => ecranExemple(b.dataset.ex)));
   scrollTo(0, 0);
   if (session.etats && session.etats.mois === mois) etatsAccueil(session.etats.etats);   // états préchargés : affichés tout de suite
   if (session.retard) blocRetard(session.retard);
@@ -700,67 +510,6 @@ async function histoPersonne(a){
   scrollTo(0, 0);
 }
 
-/* ---------- Exemples remplis (fictifs) : ce que chacun devra remplir ---------- */
-function typesExemples(){
-  if (session.siege) return Object.keys(EXEMPLES);
-  const t = []; if (session.fiche) t.push(session.fiche); (session.equipe || []).forEach(a => t.push(a.fiche));
-  return [...new Set(t)].filter(p => EXEMPLES[p]);
-}
-function blocExemples(){
-  const t = typesExemples(); if (!t.length) return "";
-  const groupe = (titre, liste) => liste.length ? `<p class="ex-gr">${titre}</p>` + liste.map(p => `<button type="button" class="tuile" data-ex="${esc(p)}"><span><b>${esc(titreFiche(p))}</b><small>${esc(nomFiche(p))} · exemple rempli</small></span><span class="etat">Voir ›</span></button>`).join("") : "";
-  return `<section class="card"><h2>📖 Exemples remplis</h2><p class="intro">Une fiche fictive déjà remplie, pour voir ce que chacun aura à remplir${t.length > 1 ? ", par type de fiche" : ""}.</p>
-    <div class="tuiles">${groupe("Apprentis · Objectifs mensuels", t.filter(p => !sal(p)))}${groupe("Salariés · Suivi mensuel", t.filter(p => sal(p)))}</div></section>`;
-}
-let moisAvantEx = null;
-function signatureExemple(graine){
-  const c = document.createElement("canvas"); c.width = 450; c.height = 120; const x = c.getContext("2d");
-  x.fillStyle = "#fff"; x.fillRect(0, 0, 450, 120); x.strokeStyle = "#1d2b5a"; x.lineWidth = 3; x.lineCap = x.lineJoin = "round";
-  x.beginPath(); x.moveTo(60, 80);
-  for (let i = 0; i < 7; i++){ const b = 60 + i * 42; x.bezierCurveTo(b + 10 + graine, 15 + (i * graine) % 30, b + 20 + graine, 100 - graine, b + 42, 55 + ((i * graine) % 4) * 8); }
-  x.stroke(); x.beginPath(); x.moveTo(90, 95); x.quadraticCurveTo(230, 110, 380, 88); x.stroke();
-  return c.toDataURL("image/jpeg", 0.8);
-}
-function ficheExemple(p){
-  const e = EXEMPLES[p], N = {A: "Atteint", P: "Partiel", N: "Non atteint"}, A = {auto: {}, autoCom: {}}, T = {notes: {}, valeurs: {}};
-  e.o.forEach(([a, ac, r, c], i) => { A.auto[i+1] = N[a]; if (ac) A.autoCom[i+1] = ac; T.notes[i+1] = {r: N[r], c}; });
-  Object.assign(T.valeurs, e.v || {});
-  Object.assign(A, {commentaire: e.commentaire, besoins: e.besoinsA, envoyeLe: "2026-11-27", signature: signatureExemple(3)});
-  Object.assign(T, {tuteurNom: sal(p) ? "Directeur EXEMPLE" : "Tuteur EXEMPLE", datePoint: "2026-11-30", prochainRdv: "2026-12-28",
-    forts: e.forts, ameliorer: e.ameliorer, prioritaires: e.prioritaires, besoins: e.besoinsT, appreciation: appreciations(p)[e.appreciation], signature: signatureExemple(7)});
-  return {apprenti: A, tuteur: T};
-}
-function ecranExemple(p){
-  if (moisAvantEx === null) moisAvantEx = mois;
-  ecran = "exemple"; barre(false); afficherStatut(""); modif = false;
-  cible = {nom: EXEMPLES[p].nom, fiche: p}; mois = "2026-11"; fiche = ficheExemple(p); statut = "finalisée";
-  const A = fiche.apprenti, T = fiche.tuteur, S = sal(p), qui = S ? "le salarié" : "l'apprenti(e)", resp_ = S ? "le directeur d'exploitation" : "le tuteur";
-  enTete("📖 Exemple rempli", titreFiche(p), `${nomFiche(p)} · fiche fictive`, "← Évaluations");
-  const seg = (liste, choix, cls) => `<div class="seg ex-seg ${cls || ""}">${liste.map((x, i) => `<button type="button" tabindex="-1" class="${choix === x ? "on" : ""} ${cls ? ["v3","v2","v1","v1"][i] : "v" + (i+1)}">${esc(x)}</button>`).join("")}</div>`;
-  const lu = (label, v, ph) => `<div class="f"><label class="l">${label}</label><div class="lu${v ? "" : " vide"}">${esc(v || ph || "Laissé vide (facultatif)")}</div></div>`;
-  const objs = objectifs(p);
-  const bloc = (titre, liste) => `<section class="card"><h2>${titre}</h2>${liste.map(o => {
-      let k = 0; const texte = esc(o.texte).replace(/___/g, () => `<mark class="ex-val">${esc(((T.valeurs[o.n] || [])[k++]) || "___")}</mark>`), n = T.notes[o.n] || {};
-      return `<div class="obj"><p class="t"><b>${o.n}. ${esc(o.titre)}</b> : ${texte}</p>
-        <div class="ex-p"><span class="ex-tag p">🟦 ${S ? "Salarié" : "Apprenti(e)"}</span>${seg(NOTES, A.auto[o.n])}<div class="ex-c">${A.autoCom[o.n] ? "« " + esc(A.autoCom[o.n]) + " »" : `<i>Pas de commentaire (facultatif)</i>`}</div></div>
-        <div class="ex-p r"><span class="ex-tag r">🟩 ${S ? "Directeur" : "Tuteur"}</span>${seg(NOTES, n.r)}<div class="ex-c">${n.c ? "« " + esc(n.c) + " »" : `<i>Pas de commentaire (facultatif quand c'est « Atteint »)</i>`}</div></div></div>`; }).join("")}</section>`;
-  app.innerHTML = `<section class="card"><div class="statut">📖 Exemple fictif : ${esc(nomFiche(p))} · ${esc(titreFiche(p))}, rempli comme il faut. Rien n'est enregistré.</div>
-      <div class="ex-leg"><span class="ex-tag p">🟦 Rempli par ${qui}</span> avant le point de fin de mois<br><span class="ex-tag r">🟩 Rempli par ${resp_}</span> pendant le point</div>
-      <ol class="ex-etapes"><li>${S ? "Le salarié" : "L'apprenti(e)"} s'auto-évalue sur chaque objectif, écrit son commentaire du mois, signe et envoie.</li><li>${S ? "Le directeur d'exploitation" : "Le tuteur"} note chaque objectif (commentaire obligatoire si « Partiel » ou « Non atteint »)${Object.keys(T.valeurs).length ? ", saisit les chiffres fixés en début de mois" : ""}, remplit le bilan, l'appréciation et le prochain rendez-vous.</li><li>Les deux signent : le PDF est créé et rangé dans le dossier de la personne.</li></ol>
-      <button type="button" class="btn sec" id="ex-pdf" style="margin-top:12px">⬇️ Voir le PDF final de cet exemple</button></section>
-    <section class="card"><h2>👤 Le point <span class="ex-tag r">🟩 ${S ? "Directeur" : "Tuteur"}</span></h2><div class="row2">${lu(S ? "Directeur d'exploitation" : "Tuteur", T.tuteurNom)}${lu("Date du point", dateFr(T.datePoint))}</div>${lu("Date du prochain rendez-vous", dateFr(T.prochainRdv))}</section>
-    ${bloc("Objectifs communs", objs.filter(o => o.commun))}${bloc("Objectifs métier", objs.filter(o => !o.commun))}
-    <section class="card"><h2>💬 Bilan de ${S ? "la personne" : "l'apprenti(e)"} <span class="ex-tag p">🟦 ${S ? "Salarié" : "Apprenti(e)"}</span></h2>
-      ${lu("Commentaire du mois (obligatoire)", A.commentaire)}${lu("Besoins d'accompagnement (facultatif)", A.besoins)}
-      <div class="f"><label class="l">Signature</label><div class="lu" style="padding:6px"><img src="${A.signature}" alt="Signature" style="display:block;width:100%;max-height:110px;object-fit:contain"></div></div></section>
-    <section class="card"><h2>📋 Bilan du mois <span class="ex-tag r">🟩 ${S ? "Directeur" : "Tuteur"}</span></h2>
-      ${lu("Points forts (obligatoire)", T.forts)}${lu("Points à améliorer (obligatoire)", T.ameliorer)}${lu("Objectifs prioritaires du mois prochain (obligatoire)", T.prioritaires)}${lu("Besoins d'accompagnement (facultatif)", T.besoins)}
-      <div class="f"><label class="l">Appréciation globale (obligatoire)</label>${seg(appreciations(p), T.appreciation, "app4")}</div>
-      <div class="f"><label class="l">Signature ${S ? "du directeur d'exploitation" : "du tuteur"}</label><div class="lu" style="padding:6px"><img src="${T.signature}" alt="Signature" style="display:block;width:100%;max-height:110px;object-fit:contain"></div></div></section>`;
-  $("#ex-pdf").addEventListener("click", () => { const f = new File([creerPdf().output("blob")], "EXEMPLE_" + nomFichier(), {type: "application/pdf"}); telecharger(f); });
-  scrollTo(0, 0);
-}
-function quitterExemple(){ if (moisAvantEx !== null){ mois = moisAvantEx; moisAvantEx = null; } fiche = null; statut = ""; evaluations(); }
 
 /* ---------- Fiche ---------- */
 async function ouvrirFiche(){
@@ -979,7 +728,7 @@ $("#valider").addEventListener("click", async () => {
 });
 $("#retour").addEventListener("click", () => ecran === "visite" && visiteDepuis === "visites" ? ecranVisites()
   : (ecran === "visite" && visiteDepuis === "siege") || (ecran === "visites" && session.depuisSiege && location.hash) ? location.replace(ecran === "visites" ? "../#historique" : "../")
-  : ecran === "exemple" ? quitterExemple() : ecran === "visites" ? accueil() : ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : ecran === "evals" || ecran === "todo" || ecran === "visite" ? accueil() : evaluations());
+  : ecran === "visites" ? accueil() : ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : ecran === "evals" || ecran === "todo" || ecran === "visite" ? accueil() : evaluations());
 
 /* ---------- PDF : envoi WhatsApp / téléchargement ---------- */
 function nomFichier(){ return ("Fiche " + cible.nom + " " + libelleMois(mois)).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 _-]/g, "").trim().replace(/\s+/g, "_") + ".pdf"; }
