@@ -1891,10 +1891,11 @@ const libMois = m => { const [a, n] = m.split("-"); return MOIS_FR[+n - 1] + " "
 async function pageRecap(p){
   if (!fichesRecap) fichesRecap = lireListe("recap");
   const ici = () => pageOuverte === "recap" && ecran === "page" && !hebdoOuvert;   // pas de rafraîchissement par-dessus un point hebdo ouvert
+  const vide = !fichesRecap;   // « Chargement » affiché : la liste peut arriver par le préchargement, il faut alors réafficher
   afficherRecap(p);
   if (!CONFIG.urlRecaps) return;
   try {
-    if (await rafraichirRecap() && ici()) afficherRecap(p);
+    if ((await rafraichirRecap() || vide) && ici()) afficherRecap(p);
   } catch(e) {
     if (!ici() || fichesRecap) return;
     $("#recap-liste").innerHTML = `<div class="statut ko">⚠️ Récapitulatif indisponible (${e.message === "code" ? "code refusé" : "connexion ?"}).</div><button type="button" class="btn sec" id="re-recap">Réessayer</button>`;
