@@ -60,6 +60,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--c);backg
 .tuile{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;background:var(--champ);border-radius:14px;padding:14px;min-height:64px;cursor:pointer;text-align:left;width:100%}
 .tuile b{display:block;font-size:16px}.tuile small{color:var(--mute);font-size:13px}
 .etat{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;background:#fff;color:var(--mute)}
+.avance{flex:none;display:grid;justify-items:center;gap:3px;max-width:104px;text-align:center}.avance .etat{font-size:15px;padding:3px 12px}.tuile .avance small{font-size:12px;line-height:1.25}
 .etat.ok{background:var(--okf);color:var(--ok)}.etat.en{background:var(--midf);color:var(--mid)}
 .mois{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .mois button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:0 14px;min-height:40px;font-weight:600;font-size:14px;cursor:pointer}
@@ -282,6 +283,9 @@ function deconnecter(){ try { localStorage.removeItem(CLE_SESSION); } catch(e) {
 
 /* ---------- Accueil : mon dossier ---------- */
 const ETATS = {"": ["À remplir", ""], "brouillon": ["En cours", "en"], "envoyée": ["Prête pour le responsable", "en"], "finalisée": ["✓ PDF créé", "ok"]};
+// Avancement : 2 parties par fiche (la personne, puis son responsable) → 0/2, 1/2, 2/2
+const partiesFaites = st => (st === "finalisée" ? 2 : st === "envoyée" ? 1 : 0) + "/2";
+const pastilleEtat = (st, moi) => { const [t, c] = etatPour(st, moi); return `<span class="etat ${c}">${partiesFaites(st)}</span><small>${esc(t)}</small>`; };
 const etatPour = (st, moi) => st === "envoyée" && !moi ? (session && session.siege ? ["Chez le responsable", "en"] : ["À compléter par toi", "en"]) : st === "envoyée" ? ["Envoyée ✓", "ok"] : (ETATS[st] || ETATS[""]);
 /* ---------- Accueil Bureau : 2 tuiles (To-do, Évaluations mensuelles) ---------- */
 function accueil(){
@@ -401,9 +405,9 @@ function evaluations(sansAppel){
   const equipe = session.equipe || [];
   let h = `<section class="card"><h2>Mois</h2><div class="mois">${listeMois().map(m => `<button type="button" data-m="${m}" class="${m===mois?"on":""}">${libelleMois(m)}</button>`).join("")}</div></section>`;
   if (session.fiche) h += `<section class="card"><h2>📝 Ma fiche mensuelle</h2><p class="intro">Remplis ta partie, puis envoie-la à ${esc(session.responsable || "ton responsable")}. Il complète la sienne et le PDF final est créé.</p>
-      <div class="tuiles"><button type="button" class="tuile" data-p="${esc(session.nom)}"><span><b>${esc(libelleMois(mois))}</b><small>${esc(titreFiche(session.fiche))}</small></span><span class="etat" data-etat="${esc(session.nom)}">…</span></button></div></section>`;
+      <div class="tuiles"><button type="button" class="tuile" data-p="${esc(session.nom)}"><span><b>${esc(libelleMois(mois))}</b><small>${esc(titreFiche(session.fiche))}</small></span><span class="avance" data-etat="${esc(session.nom)}">…</span></button></div></section>`;
   if (equipe.length) h += `<section class="card"><h2>👥 ${session.siege ? "Toutes les fiches" : "Mon équipe"}</h2><p class="intro">${session.siege ? "Consultation seulement : ouvre une fiche pour la lire ou récupérer son PDF." : "Quand une personne a envoyé sa partie, ouvre sa fiche pour compléter la tienne et créer le PDF."}</p>
-      <div class="tuiles">${equipe.map(a => `<button type="button" class="tuile" data-p="${esc(a.nom)}"><span><b>${esc(a.nom)}</b><small>${esc(titreFiche(a.fiche))}${a.responsable && session.siege ? " · resp. " + esc(a.responsable) : ""}</small></span><span class="etat" data-etat="${esc(a.nom)}">…</span></button>`).join("")}</div></section>`;
+      <div class="tuiles">${equipe.map(a => `<button type="button" class="tuile" data-p="${esc(a.nom)}"><span><b>${esc(a.nom)}</b><small>${esc(titreFiche(a.fiche))}${a.responsable && session.siege ? " · resp. " + esc(a.responsable) : ""}</small></span><span class="avance" data-etat="${esc(a.nom)}">…</span></button>`).join("")}</div></section>`;
   if (session.siege) h += `<section class="card"><h2>🗂️ Historique des fiches</h2><p class="intro">Choisis une personne pour voir toutes ses fiches.</p>
       <div class="tuiles"><button type="button" class="tuile" id="histo"><span><b>Historique par personne</b><small>${equipe.length} personne${equipe.length > 1 ? "s" : ""}</small></span><span class="etat">›</span></button></div></section>`;
   if (!session.fiche && !equipe.length) h += `<section class="card"><p class="intro" style="margin:0">${session.charge ? "Aucune fiche à remplir pour l'instant." : "Chargement…"}</p></section>`;
@@ -427,7 +431,7 @@ function evaluations(sansAppel){
   }).catch(() => app.querySelectorAll("[data-etat]").forEach(e => e.textContent = ""));
 }
 function etatsAccueil(etats){
-  app.querySelectorAll("[data-etat]").forEach(e => { const [t, c] = etatPour((etats || {})[e.dataset.etat] || "", e.dataset.etat === session.nom); e.textContent = t; e.className = "etat " + c; });
+  app.querySelectorAll("[data-etat]").forEach(e => { e.innerHTML = pastilleEtat((etats || {})[e.dataset.etat] || "", e.dataset.etat === session.nom); });
 }
 
 /* ---------- Historique par personne (compte siège) ---------- */
@@ -447,7 +451,7 @@ async function histoPersonne(a){
   if (!r.ok){ app.innerHTML = `<section class="card"><div class="statut ko">Erreur : ${esc(r.erreur)}</div></section>`; return; }
   const h = r.historique || [];
   app.innerHTML = `<section class="card"><h2>🗂️ Fiches de ${esc(a.nom)}</h2>${h.length ? `<div class="hist">${h.map(x => { const [t] = etatPour(x.statut, false);
-      return `<a href="#" data-hm="${esc(x.mois)}">${esc(libelleMois(x.mois))}<span>${x.statut === "finalisée" ? "Voir / envoyer le PDF ›" : esc(t) + " ›"}</span></a>`; }).join("")}</div>` : `<p class="intro" style="margin:0">Aucune fiche pour l'instant.</p>`}</section>`;
+      return `<a href="#" data-hm="${esc(x.mois)}">${esc(libelleMois(x.mois))}<span>${x.statut === "finalisée" ? partiesFaites(x.statut) + " · Voir / envoyer le PDF ›" : partiesFaites(x.statut) + " · " + esc(t) + " ›"}</span></a>`; }).join("")}</div>` : `<p class="intro" style="margin:0">Aucune fiche pour l'instant.</p>`}</section>`;
   app.querySelectorAll("[data-hm]").forEach(l => l.addEventListener("click", e => { e.preventDefault(); mois = l.dataset.hm; ouvrirFiche(); }));
   scrollTo(0, 0);
 }
@@ -541,7 +545,7 @@ function rendu(){
 // Vue siège : tout est affiché, rien n'est modifiable
 function ficheLecture(objs, A, T, fini){
   const lu = (label, v) => v ? `<div class="f"><label class="l">${label}</label><div class="lu">${esc(v)}</div></div>` : "";
-  const etat = fini ? "" : `<section class="card"><div class="statut">👁️ Consultation seulement : ${statut === "envoyée" ? esc(cible.nom) + " a envoyé sa partie, " + esc(cible.responsable || "le responsable") + " doit compléter la sienne." : statut === "brouillon" ? "fiche en cours de remplissage." : "fiche pas encore commencée."}</div></section>`;
+  const etat = fini ? "" : `<section class="card"><div class="statut">👁️ Consultation seulement · <b>${partiesFaites(statut)}</b> : ${statut === "envoyée" ? esc(cible.nom) + " a envoyé sa partie, " + esc(cible.responsable || "le responsable") + " doit compléter la sienne." : statut === "brouillon" ? "fiche en cours de remplissage." : "fiche pas encore commencée."}</div></section>`;
   if (!statut) return etat;
   const notes = T.notes || {};
   return etat + `<section class="card"><h2>🎯 Objectifs</h2>${objs.map(o => { const n = notes[o.n] || {}, a = A.auto[o.n];
