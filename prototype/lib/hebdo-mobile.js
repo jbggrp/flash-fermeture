@@ -1,13 +1,13 @@
 /* Points hebdo du siège au format téléphone.
    hebdoMobile.lire(octets)  : lit le PDF « Bilan de la semaine » et rend ses chiffres (objet simple, gardé dans le cache de l'appareil).
-   hebdoMobile.html(d)       : la page à afficher.
+   hebdoMobile.montrer(d, o) : affiche le tableau en plein écran, même présentation que le PDF, tout visible sans défiler (Léo 22/12).
    Rien n'est inventé : tout vient du texte du PDF. Seules les hauteurs des barres (part du midi, météo, vert / rouge) sont lues sur le dessin.
-   Une ligne du PDF que l'on ne sait pas ranger va dans d.inconnues : la page prévient et renvoie vers le PDF.
+   Une ligne du PDF que l'on ne sait pas ranger va dans d.inconnues : un bandeau prévient et renvoie vers le PDF.
    PDF d'un autre modèle : lire() échoue, l'appli propose le PDF. Si le modèle du PDF change, adapter ranger() et augmenter VERSION. */
 window.hebdoMobile = (() => {
-  const VERSION = 1;
+  const VERSION = 2;
   const JOURS = {L:"Lun", M:"Mar", J:"Jeu", V:"Ven", S:"Sam", D:"Dim"};
-  const VERT = "30,123,69", ROUGE = "180,35,24", SOLEIL = "245,179,1", PLUIE = "59,130,246";
+  const VERT = "30,123,69", ROUGE = "180,35,24", SOLEIL = "245,179,1", PLUIE = "59,130,246", TIRET = "31,41,55";
   let moteur = null;
   function pdfjs(){
     if (!moteur) moteur = import(new URL("lib/pdfjs/pdf.min.mjs", document.baseURI).href).then(m => {
@@ -54,6 +54,8 @@ window.hebdoMobile = (() => {
     const d = {version: VERSION, periode: "", ca: null, couvert: null, doubles: null, salaires: null, banque: null, top: [], flop: [], presences: null, info: "", plats: null, jours: [], cats: null, notes: [], inconnues: []};
     let s = "", m, liste = null, attente = null, yTitreJours = 0;
     const etat = x => x === "✔" ? "ok" : x === "✘" ? "ko" : "";
+    // hauteur du trait d'objectif, en proportion de la barre (0 = pas de trait)
+    const cibleDe = (cx, b) => { const f = formes.find(f => f.c === TIRET && f.l > 25 && f.l < 60 && f.h < 3 && f.x < cx && f.x + f.l > cx && f.y > b.y - 40 && f.y < b.y + b.h); return f ? (b.y + b.h - f.y) / b.h : 0; };
     for (const o of lignes){
       const t = o.t, inconnue = () => d.inconnues.push(t);
       // titres
@@ -84,8 +86,8 @@ window.hebdoMobile = (() => {
       } else if (s === "couvert" || s === "doubles") {
         const b = d[s], p = b.parts[b.parts.length - 1];
         if (/^[\d ,]+ [€%]$/.test(t)) {
-          const barre = formes.find(f => f.l > 15 && f.h > 3 && f.x < o.cx && f.x + f.l > o.cx && f.y > o.y - 3 && f.y < o.y + 20 && (f.c === VERT || f.c === ROUGE));
-          b.parts.push({val: t, nom: "", note: "", etat: barre ? (barre.c === VERT ? "ok" : "ko") : ""});
+          const barre = formes.find(f => f.l > 15 && f.h > 3 && f.x < o.cx && f.x + f.l > o.cx && f.y > o.y - 3 && f.y < o.y + 20 && f.c !== TIRET);
+          b.parts.push({val: t, nom: "", note: "", etat: barre && barre.c === VERT ? "ok" : barre && barre.c === ROUGE ? "ko" : "", cible: barre ? cibleDe(o.cx, barre) : 0});
         }
         else if (p && !p.nom) p.nom = t;
         else if (p && !p.note) { p.note = t; if (!p.etat && (m = t.match(/^objectif ([\d,]+) %$/))) p.etat = nombre(p.val) >= nombre(m[1]) ? "ok" : "ko"; }   // barre à zéro : pas de couleur à lire
@@ -135,6 +137,7 @@ window.hebdoMobile = (() => {
       } else if (s === "notes") d.notes.push(t);
       else inconnue();
     }
+    d.titre = (lignes.find(o => o.t === o.t.toUpperCase() && /[A-Z]{3}/.test(o.t) && o.t.replace(/ /g, "") !== "BILANDELASEMAINE") || {t: ""}).t.replace(/ Du .*$/, "");
     dessinJours(d, formes, yTitreJours);
     controler(d);
     return d;
@@ -145,8 +148,8 @@ window.hebdoMobile = (() => {
     let teinteMidi = "";
     d.jours.forEach(j => {
       if (!j.cx) return;
-      const b = formes.filter(f => larg(f) && f.h > .2 && f.x < j.cx && f.x + f.l > j.cx && f.y > yTitre && f.y + f.h < j.yNom && f.c !== "31,41,55").sort((x, y) => y.y - x.y);
-      if (b.length === 2) { j.midi = b[0].h / (b[0].h + b[1].h); j.haut = b[0].h + b[1].h; teinteMidi = b[0].c; }
+      const b = formes.filter(f => larg(f) && f.h > .2 && f.x < j.cx && f.x + f.l > j.cx && f.y > yTitre && f.y + f.h < j.yNom && f.c !== TIRET).sort((x, y) => y.y - x.y);
+      if (b.length === 2) { j.midi = b[0].h / (b[0].h + b[1].h); j.haut = b[0].h + b[1].h; teinteMidi = b[0].c; d.clair = b[0].c; d.fonce = b[1].c; }
       else if (b.length === 1) { j.seule = b[0].c; j.haut = b[0].h; }   // un seul service ce jour-là
       const ciel = formes.filter(f => f.y > j.yNom && f.y < j.yNom + 48 && Math.abs(f.x - j.cx) < 14).map(f => f.c);
       const soleil = ciel.includes(SOLEIL), pluie = ciel.includes(PLUIE), nuage = ciel.some(c => c === "174,182,193" || c === "154,165,177");
@@ -173,44 +176,130 @@ window.hebdoMobile = (() => {
       if (doc.numPages !== 1) throw new Error("modèle de PDF non reconnu");
       const page = await doc.getPage(1), haut = page.view[3];
       const [texte, ops] = await Promise.all([page.getTextContent(), page.getOperatorList()]);
-      return ranger(lignesDe(texte.items, haut), formesDe(ops, lib.OPS, haut));
+      const d = ranger(lignesDe(texte.items, haut), formesDe(ops, lib.OPS, haut));
+      // bandeau : couleur du fond, puis du nom, puis de la date
+      const teintes = [];
+      ops.fnArray.forEach((fn, i) => { if (teintes.length < 3 && fn === lib.OPS.setFillRGBColor) { const c = Array.from(ops.argsArray[i]).join(); if (!teintes.includes(c)) teintes.push(c); } });
+      if (teintes[2] === "214,218,224") teintes[2] = teintes[1];   // bord des cases : la date a la couleur du nom
+      d.teintes = teintes; return d;
     } finally { tache.destroy(); }
   }
 
-  /* ---------- Page ---------- */
+  /* ---------- Tableau ---------- */
   const e = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]))
     .replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0").replace(/ (?=[€%:!?])/g, "\u00a0");
   const signe = {ok: "✔ ", ko: "✘ ", "": ""};
-  const pc = (x, max) => Math.max(0, Math.min(100, 100 * x / max)).toFixed(1) + "%";
-  const carte = (titre, val, etat, corps) => `<section class="card hm"><h2><span>${e(titre)}</span>${val ? `<b class="${etat}">${signe[etat] || ""}${e(val)}</b>` : ""}</h2>${corps}</section>`;
-  const sensHeures = h => /^[−-]/.test(h) ? "ko" : /^\+/.test(h) ? "ok" : "";
-  function html(d){
-    const ca = d.ca, maxCa = Math.max(...[ca.objectif, ca.n1, ca.semaine].filter(Boolean).map(nombre));
-    const barreCa = (nom, val, cl) => val ? `<div class="hm-ca"><span>${e(nom)}</span><b>${e(val)}</b><i><u class="${cl}" style="width:${pc(nombre(val), maxCa)}"></u></i></div>` : "";
-    const maxJ = Math.max(...d.jours.flatMap(j => [j.ca, j.obj, j.n1].filter(Boolean).map(nombre)));
-    const avecMidi = d.jours.some(j => j.midi != null), avecN1 = d.jours.some(j => j.n1);
-    const maxS = Math.max(nombre(d.salaires.max) || 0, ...d.salaires.jours.map(j => nombre(j.v)));
-    const maxC = d.cats ? Math.max(...d.cats.lignes.flatMap(c => [nombre(c.pct), nombre(c.pct) - (nombre(c.ecart) || 0)])) : 1;
-    const podium = (titre, l, cl) => l.length ? `<h3 class="${cl}">${titre}</h3><ul class="hm-pod ${cl}">${l.map(x => { const k = x.indexOf(" : "); return `<li>${k > 0 ? `<b>${e(x.slice(0, k))}</b>${e(x.slice(k))}` : e(x)}</li>`; }).join("")}</ul>` : "";
-    const parts = b => `<div class="hm-parts">${b.parts.map(p => `<div><span>${e(p.nom)}</span><b class="${p.etat}">${signe[p.etat]}${e(p.val)}</b><small>${e(p.note)}</small></div>`).join("")}</div>`;
-    const plats = (t, l, cl) => `<h3 class="${cl}">${t}</h3><ol class="hm-l">${l.map(([n, q]) => `<li><span>${e(n)}</span><b>${e(q)}</b></li>`).join("")}</ol>`;
-    return `${d.inconnues.length ? `<div class="statut ko">⚠️ Une partie de cette fiche n'a pas pu être mise au format téléphone. Le PDF fait foi.</div>` : ""}
-    ${carte("Chiffre d'affaires", ca.val, ca.etat, `<p class="hm-n">${e(ca.note)}${ca.vs ? `${ca.note ? " · " : ""}<b class="${/: \+/.test(ca.vs) ? "ok" : /: [−-]/.test(ca.vs) ? "ko" : ""}">${e(ca.vs)}</b>` : ""}</p>
-      ${barreCa("Cette semaine", ca.semaine, ca.etat || "c")}${barreCa("Objectif semaine", ca.objectif, "vise")}${barreCa("Même semaine " + (ca.an || ""), ca.n1, "gris")}`)}
-    ${d.top.length || d.flop.length ? `<section class="card hm">${podium("Top 3", d.top, "ok")}${podium("Flop 3", d.flop, "ko")}</section>` : ""}
-    ${carte("Jour par jour", "", "", `<p class="hm-leg">${avecMidi ? `<span><i class="c clair"></i>Midi (avant 16h)</span><span><i class="c"></i>Soir</span>` : `<span><i class="c"></i>CA du jour</span>`}<span><i class="trait"></i>Objectif</span>${avecN1 ? `<span><i class="gris"></i>${e(d.anJours || "N-1")}</span>` : ""}</p>
-      ${d.jours.map(j => { const v = nombre(j.ca), mi = j.midi == null ? 0 : j.midi; return `<div class="hm-j"><div class="hm-j1"><b>${e(j.nom)}</b><span class="hm-m">${j.ciel} ${e(j.meteo)}</span><b class="${j.etat}">${signe[j.etat]}${e(j.ca)}</b><em class="${j.etat}">${e(j.ecart)}</em></div>
-        <div class="hm-b"><u class="c clair" style="width:${pc(v * mi, maxJ)}"></u><u class="c" style="width:${pc(v * (1 - mi), maxJ)}"></u>${j.obj ? `<s style="left:${pc(nombre(j.obj), maxJ)}"></s>` : ""}</div>${j.n1 ? `<div class="hm-b fin"><u class="gris" style="width:${pc(nombre(j.n1), maxJ)}"></u></div>` : ""}
-        <small>${j.obj ? "Objectif " + e(j.obj) : ""}${j.n1 ? ` · ${e(d.anJours || "N-1")} : ${e(j.n1)}` : ""}</small></div>`; }).join("")}`)}
-    ${carte("Salaires / CA", d.salaires.val, d.salaires.etat, `<p class="hm-n">${e(d.salaires.note)}${d.salaires.max ? ` · maximum <b>${e(d.salaires.max)}</b>` : ""}</p>
-      <div class="hm-s">${d.salaires.jours.map(j => { const x = nombre(j.v), ok = x <= nombre(d.salaires.max); return `<div><b>${e(j.v)}</b><i><u class="${ok ? "ok" : "ko"}" style="height:${pc(x, maxS)}"></u></i><span>${e(j.j)}</span></div>`; }).join("")}${d.salaires.max ? `<s style="bottom:calc(22px + 120px * ${(nombre(d.salaires.max) / maxS).toFixed(4)})"></s>` : ""}</div><p class="hm-n" style="margin:8px 0 0">En % du CA HT · pointillés = maximum</p>`)}
-    ${carte("Couvert moyen", d.couvert.val, d.couvert.etat, `<p class="hm-n">${e(d.couvert.note)}</p>${parts(d.couvert)}`)}
-    ${d.doubles ? carte("Doubles et eau", d.doubles.val, d.doubles.etat, `<p class="hm-n">${e(d.doubles.note)}</p>${parts(d.doubles)}`) : ""}
-    ${d.cats ? carte("Part du CA par catégorie", "", "", `<p class="hm-n">${e(d.cats.note)}</p>${d.cats.lignes.map(c => { const x = nombre(c.pct), n = c.ecart ? x - (nombre(c.ecart) || 0) : null; return `<div class="hm-c"><span>${e(c.nom)}</span><b>${e(c.pct)}</b>${d.cats.an ? `<em class="${/^\+/.test(c.ecart) ? "ok" : /^[−-]/.test(c.ecart) ? "ko" : ""}">${e(c.ecart)}</em>` : ""}<div class="hm-b fin"><u class="c" style="width:${pc(x, maxC)}"></u>${n != null ? `<s style="left:${pc(n, maxC)}"></s>` : ""}</div></div>`; }).join("")}${d.cats.an ? `<p class="hm-n" style="margin:10px 0 0">Trait = même semaine ${e(d.cats.an)}</p>` : ""}`) : ""}
-    ${d.plats ? carte("Plats de la semaine", "", "", `<p class="hm-n">${e(d.plats.note)}</p>${plats("▲ Les plus vendus", d.plats.plus, "ok")}${plats("▼ Les moins vendus", d.plats.moins, "ko")}${d.plats.autres ? `<p class="hm-n" style="margin:6px 0 0">${e(d.plats.autres)}</p>` : ""}`) : ""}
-    ${d.banque ? carte("Banque d'heures", d.banque.total, "heures " + sensHeures(d.banque.total), `${d.banque.equipes.map(q => `<details><summary><span>${e(q.nom)}</span><b class="${sensHeures(q.total)}">${e(q.total)}</b></summary><ul class="hm-l">${q.gens.map(([n, h]) => `<li><span>${e(n)}</span><b class="${sensHeures(h)}">${e(h)}</b></li>`).join("")}</ul></details>`).join("")}${d.info ? `<p class="hm-info">ℹ️ ${e(d.info)}</p>` : ""}`) : ""}
-    ${d.presences ? carte(d.presences.titre, "", "", `<p class="hm-t">${e(d.presences.texte)}</p>`) : ""}
-    <p class="hm-notes">${e(d.notes.join(" "))}</p>`;
+  const pc = (x, max) => (max > 0 ? Math.max(0, Math.min(100, 100 * x / max)) : 0).toFixed(1) + "%";
+  const sens = t => /^[−-]/.test(t) ? "ko" : /^\+/.test(t) ? "ok" : "";
+  const CSS = `
+#hebdo-vue{position:fixed;inset:0;z-index:60;background:#fff;color:#1f2937;font:10px/1.25 Arial,"Liberation Sans",Helvetica,sans-serif;display:flex;flex-direction:column}
+#hebdo-vue *{box-sizing:border-box;min-width:0}#hebdo-vue b{font-weight:700}#hebdo-vue i,#hebdo-vue u,#hebdo-vue s,#hebdo-vue em{font-style:normal;text-decoration:none}
+#hebdo-vue .hv-tete{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;background:rgb(var(--fond));color:rgb(var(--date))}
+#hebdo-vue .hv-tete button{flex:none;border:0;border-radius:9px;min-width:40px;height:34px;padding:0 9px;background:rgba(128,128,128,.28);color:inherit;font:700 13px Arial,sans-serif;cursor:pointer}
+#hebdo-vue .hv-tete div{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.2}#hebdo-vue .hv-tete b{display:block;font-size:15px;letter-spacing:.03em;color:rgb(var(--titre));overflow:hidden;text-overflow:ellipsis}#hebdo-vue .hv-tete span{font-size:11.5px;font-weight:700}
+#hebdo-vue .alerte{flex:none;background:#fbe7e8;color:#b42318;font-size:11px;font-weight:700;padding:4px 8px}
+#hebdo-vue .zone{flex:1;position:relative;overflow:hidden}
+.ht{position:absolute;left:0;top:0;transform-origin:0 0;padding:5px;display:grid;gap:5px;grid-template-columns:repeat(12,minmax(0,1fr));align-content:start}
+.ht section{border:1px solid #d6dae0;border-radius:7px;padding:5px 6px;background:#fff;cursor:zoom-in;overflow:hidden;display:flex;flex-direction:column}
+.ht .ok{color:#1e7b45}.ht .ko{color:#b42318}.ht .gr{color:#6b7280}
+.ht h4{margin:0;font-size:10.5px;display:flex;justify-content:space-between;gap:4px;align-items:baseline;white-space:nowrap}.ht h4 b{font-size:11px}
+.ht p{margin:0;font-size:7.8px;color:#6b7280;line-height:1.25}
+.ht .k{grid-column:span 3}.ht.trois .k{grid-column:span 4}.ht .k h4{flex-wrap:wrap}.ht .jours{grid-column:1/-1}.ht .cats,.ht .banque,.ht .podium,.ht .plats{grid-column:span 6}.ht .pres,.ht .bas{grid-column:1/-1}
+.ht .barca{margin-top:3px;font-size:8px;color:#4b5563}.ht .barca i{display:block;height:13px;margin-top:1px}.ht .barca u{display:flex;align-items:center;justify-content:flex-end;height:100%;border-radius:3px;padding:0 3px;font-weight:700;font-size:8.5px;white-space:nowrap;min-width:46px;color:#fff}
+.ht .barca .vise{border:1px dashed #1f2937;color:#1f2937}.ht .barca .gris{background:#c9ced6;color:#1f2937}
+.ht .fok{background:#1e7b45}.ht .fko{background:#b42318}.ht .fc{background:rgb(var(--clair))}.ht .ff{background:rgb(var(--fonce))}.ht .fg{background:#c9ced6}
+.ht .cols{flex:1;display:flex;gap:3px;margin-top:4px}.ht .cols>div{flex:1;display:flex;flex-direction:column;text-align:center;font-size:8px;line-height:1.2}
+.ht .cols .v{display:block;font-size:8.5px;font-weight:700;white-space:nowrap}.ht .cols small{display:block;font-size:7px;color:#6b7280;white-space:nowrap}
+.ht .tour{position:relative;flex:1 0 var(--hk,58px);display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid #d1d5db}.ht .tour>u{display:block;border-radius:2px 2px 0 0}.ht .tour>s,.ht .plafond{position:absolute;left:0;right:0;border-top:1.5px dashed #1f2937}
+.ht .sal{position:relative}.ht .sal .v{font-size:7px;letter-spacing:-.02em}.ht:not(.trois) .sal .v{font-size:6.2px}
+.ht .leg{display:flex;gap:7px;font-size:7.8px;color:#4b5563;flex-wrap:wrap}.ht .leg i{display:inline-block;width:6px;height:6px;border-radius:1px;margin-right:2px}.ht .leg i.t{width:9px;height:0;border-top:1.5px dashed #1f2937;vertical-align:middle;border-radius:0}
+.ht .jours .tour{flex-basis:var(--hj,84px);justify-content:flex-start;padding:0 12%;gap:2px}.ht .jours .tour>s{left:6%;right:6%}.ht .jours .v{font-size:8.5px;position:absolute;left:-4px;right:-4px;line-height:1.1;letter-spacing:-.02em}
+.ht .jours .pile{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:1px}.ht .jours .pile u,.ht .jours .n1{display:block;border-radius:1px}.ht .jours .n1{width:16%}
+.ht.large .jours small{font-size:6.4px;letter-spacing:-.02em}
+.ht .jours b.n{font-size:8.8px;display:block;margin-top:1px}
+.ht .cat{display:grid;grid-template-columns:34% 1fr 30px;gap:4px;align-items:center;font-size:8px;line-height:1.36;white-space:nowrap}.ht .cat.sans{grid-template-columns:34% 1fr}.ht .cat>span:first-child{text-align:right;overflow:hidden;text-overflow:ellipsis}.ht .cat em{text-align:right;font-weight:700}
+.ht .cat .b{display:flex;align-items:center;gap:3px}.ht .cat .b i{width:calc(100% - 30px);display:block}.ht .cat .b u{display:block;height:3px;border-radius:1px;margin:.5px 0}.ht .cat .b u:only-child{height:5px}.ht .cat .b b{font-size:7.8px}
+.ht .eq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:2px}.ht .l{display:flex;justify-content:space-between;gap:4px;font-size:8.4px;line-height:1.4;white-space:nowrap}.ht .l b{flex:none}.ht .l span{overflow:hidden;text-overflow:ellipsis}.ht .eq h5{margin:0;font-size:8.8px;border-bottom:1px solid #d6dae0}.ht .l.tot{font-weight:700;border-top:1px solid #d6dae0}
+.ht h5{margin:0;font-size:9.5px}.ht .pod{font-size:8.8px;line-height:1.3}.ht .podium h5+div{margin-bottom:2px}
+.ht .info{background:#eef2f7;border-radius:4px;padding:2px 4px;color:#1f2937;margin-top:auto}
+.ht .bas{font-size:6.6px;font-style:italic;color:#6b7280;line-height:1.2}
+/* écran large (ordinateur, téléphone couché) : la même disposition que le PDF */
+.ht.large{grid-template-columns:repeat(12,minmax(0,1fr)) minmax(0,4.4fr);grid-template-rows:auto auto auto auto 1fr auto}
+.ht.large .k{grid-row:1/3}.ht.large .jours{grid-column:1/7;grid-row:3/6}.ht.large .cats{grid-column:7/13;grid-row:3/6}
+.ht.large .banque,.ht.large .podium,.ht.large .plats,.ht.large .pres{grid-column:13}.ht.large .banque{grid-row:1}.ht.large .podium{grid-row:2/4}.ht.large .pres{grid-row:4}.ht.large .plats{grid-row:5}.ht.large .bas{grid-row:6}
+#hebdo-vue .loupe{position:absolute;inset:0;background:rgba(31,41,55,.55);z-index:2;cursor:zoom-out}#hebdo-vue .loupe .ht{display:block;padding:0}#hebdo-vue .loupe section{cursor:zoom-out;height:auto}`;
+
+  function tableau(d){
+    const ca = d.ca, N = nombre, tete = (t, val, etat) => `<h4><span>${e(t)}</span>${val ? `<b class="${etat}">${signe[etat] || ""}${e(val)}</b>` : ""}</h4>`;
+    const maxCa = Math.max(...[ca.objectif, ca.n1, ca.semaine].filter(Boolean).map(N));
+    const barreCa = (nom, val, cl) => val ? `<div class="barca">${e(nom)}<i><u class="${cl}" style="width:${pc(N(val), maxCa)}">${e(val)}</u></i></div>` : "";
+    // deux colonnes (midi / soir, doubles / eau) : barre, trait d'objectif, valeur au-dessus
+    const duo = (b, parPart) => {
+      const cible = p => { const m = p.note.match(/^objectif ([\d,]+) %$/); return m ? N(m[1]) : (p.cible || 0) * N(p.val); };
+      const max = Math.max(...b.parts.map(p => Math.max(N(p.val), cible(p)))) * 1.02;
+      return `<div class="cols">${b.parts.map((p, i) => `<div><b class="v ${p.etat}">${e(p.val)}</b><div class="tour"><u class="${p.etat ? "f" + p.etat : i ? "ff" : "fc"}" style="width:62%;height:${pc(N(p.val), max)}"></u>${cible(p) ? `<s style="bottom:${pc(cible(p), max)}"></s>` : ""}</div><b>${e(p.nom)}</b><small>${e(p.note)}</small></div>`).join("")}</div>`;
+    };
+    const sal = d.salaires, maxS = Math.max(N(sal.max) || 0, ...sal.jours.map(j => N(j.v)));
+    const maxJ = Math.max(...d.jours.flatMap(j => [j.ca, j.obj, j.n1].filter(Boolean).map(N))) * 1.3;   // place pour les montants au-dessus des barres
+    const midi = d.jours.some(j => j.midi != null), anJ = d.anJours;
+    const cats = d.cats ? d.cats.lignes : [], anC = d.cats && d.cats.an, avant = c => Math.max(0, N(c.pct) - (N(c.ecart) || 0));
+    const maxC = Math.max(1, ...cats.flatMap(c => [N(c.pct), anC ? avant(c) : 0]));
+    const pod = (t, l, cl, f) => l.length ? `<h5 class="${cl}">${t}</h5><div>${l.map(x => { const m = x.match(/^(.*?)( : | pour |, )(.*)$/); return `<div class="pod"><span class="${cl}">${f}</span> ${m ? `<b>${e(m[1])}</b>${e(m[2] + m[3])}` : e(x)}</div>`; }).join("")}</div>` : "";
+    const plats = (t, l, cl) => `<div><h5 class="${cl}">${t}</h5>${l.map(([n, q], i) => `<div class="l"><span>${i + 1}. ${e(n)}</span><b class="${cl}">${e(q)}</b></div>`).join("")}</div>`;
+    return `<section class="k">${tete("Chiffre d'affaires", ca.val, ca.etat)}<p>${e(ca.note)}${ca.vs ? ` <b class="${/: \+/.test(ca.vs) ? "ok" : /: [−-]/.test(ca.vs) ? "ko" : ""}">${e(ca.vs)}</b>` : ""}</p>
+      ${barreCa("Objectif semaine", ca.objectif, "vise")}${barreCa("Même semaine " + (ca.an || ""), ca.n1, "gris")}${barreCa("Cette semaine", ca.semaine, ca.etat ? "f" + ca.etat : "ff")}</section>
+    <section class="k">${tete("Couvert moyen", d.couvert.val, d.couvert.etat)}<p>${e(d.couvert.note)}</p>${duo(d.couvert)}</section>
+    ${d.doubles ? `<section class="k">${tete("Doubles et eau", d.doubles.val, d.doubles.etat)}<p>${e(d.doubles.note)}</p>${duo(d.doubles)}</section>` : ""}
+    <section class="k">${tete("Salaires / CA", sal.val, sal.etat)}<p>${e(sal.note)}</p><div class="cols sal" style="gap:1.5px">${sal.jours.map(j => `<div><b class="v">${e(j.v)}</b><div class="tour"><u class="${N(j.v) <= N(sal.max) ? "fok" : "fko"}" style="width:88%;height:${pc(N(j.v), maxS)}"></u><s style="bottom:${pc(N(sal.max), maxS)}"></s></div>${e(j.j[0])}</div>`).join("")}</div><p style="text-align:right">- - - ${e(sal.max)} max · en %</p></section>
+    <section class="jours">${tete("Chiffre d'affaires jour par jour")}<div class="leg">${midi ? `<span><i class="fc"></i>Midi (avant 16h)</span><span><i class="ff"></i>Soir</span>` : `<span><i class="ff"></i>CA du jour</span>`}<span><i class="t"></i> Objectif du jour</span>${anJ ? `<span><i class="fg"></i>Même jour ${e(anJ)}</span>` : ""}</div>
+      <div class="cols">${d.jours.map(j => { const v = N(j.ca), m = j.midi || 0, haut = Math.max(v, N(j.obj) || 0, N(j.n1) || 0); return `<div><div class="tour">${anJ ? `<u class="n1 fg" style="height:${pc(N(j.n1), maxJ)}"></u>` : ""}<div class="pile" style="height:100%"><u class="ff" style="height:${pc(v * (1 - m), maxJ)}"></u>${m ? `<u class="fc" style="height:${pc(v * m, maxJ)}"></u>` : ""}</div>${j.obj ? `<s style="bottom:${pc(N(j.obj), maxJ)}"></s>` : ""}<b class="v ${j.etat}" style="bottom:calc(${pc(haut, maxJ)} + 3px)">${signe[j.etat]}${e(j.ca)}<br>${e(j.ecart)}</b></div>
+        <b class="n">${e(j.nom)}</b>${j.obj ? `<small>obj. ${e(j.obj)}</small>` : ""}${j.n1 ? `<small>N-1 ${e(j.n1)}</small>` : ""}<small>${j.ciel} ${e(j.meteo || "météo —").replace(" à ", "→")}</small></div>`; }).join("")}</div></section>
+    ${d.cats ? `<section class="cats">${tete("Part du CA par catégorie")}<p>${e(d.cats.note)}</p>${anC ? `<div class="leg"><span><i class="fg"></i>Même sem. ${e(anC)}</span><span><i class="ff"></i>Cette semaine</span></div>` : ""}
+      ${cats.map(c => `<div class="cat${anC ? "" : " sans"}"><span>${e(c.nom)}</span><span class="b"><i style="width:${(Math.max(N(c.pct), anC ? avant(c) : 0) / maxC * 72).toFixed(1)}%">${anC ? `<u class="fg" style="width:${pc(avant(c), Math.max(N(c.pct), avant(c)))}"></u>` : ""}<u class="ff" style="width:${pc(N(c.pct), Math.max(N(c.pct), anC ? avant(c) : 0))}"></u></i><b>${e(c.pct)}</b></span>${anC ? `<em class="${sens(c.ecart)}">${e(c.ecart)}</em>` : ""}</div>`).join("")}</section>` : ""}
+    ${d.banque ? `<section class="banque">${tete("Banque d'heures", d.banque.total, "").replace("<b class=\"\">", `<b class="${sens(d.banque.total)}">`)}<div class="eq">${d.banque.equipes.map(q => `<div><h5>${e(q.nom)}</h5>${q.gens.map(([n, h]) => `<div class="l"><span>${e(n)}</span><b class="${sens(h)}">${e(h)}</b></div>`).join("")}<div class="l tot"><span>Total</span><b class="${sens(q.total)}">${e(q.total)}</b></div></div>`).join("")}</div>${d.info ? `<p class="info">ℹ ${e(d.info)}</p>` : ""}</section>` : ""}
+    <section class="podium">${pod("Top 3", d.top, "ok", "▲")}${pod("Flop 3", d.flop, "ko", "▼")}</section>
+    ${d.plats ? `<section class="plats">${tete("Plats de la semaine")}<p>${e(d.plats.note)}</p><div class="eq">${plats("▲ Les plus vendus", d.plats.plus, "ok")}${plats("▼ Les moins vendus", d.plats.moins, "ko")}</div>${d.plats.autres ? `<p style="text-align:right">${e(d.plats.autres)}</p>` : ""}</section>` : ""}
+    ${d.presences ? `<section class="pres"><p style="color:#1f2937"><b style="color:#b45309">${e(d.presences.titre)}</b> ${e(d.presences.texte)}</p></section>` : ""}
+    <div class="bas">${e(d.notes.join(" "))} · ✔ vert = atteint · ✘ rouge = manqué</div>`;
   }
-  return {VERSION, lire, html};
+
+  /* Plus petite largeur de travail qui fait tout tenir dans l'écran, puis mise à l'échelle : le texte reste le plus gros possible */
+  function ajuster(zone, t){
+    const L = zone.clientWidth, H = zone.clientHeight; if (!L || !H) return;
+    const large = L > H * 1.15;
+    t.classList.toggle("large", large); t.style.removeProperty("--hj"); t.style.removeProperty("--hk"); t.style.height = "auto";
+    let bas = large ? 640 : 370, haut = large ? 2400 : 1400;
+    const tient = w => { t.style.width = w + "px"; return t.offsetHeight * L / w <= H; };
+    while (haut - bas > 4) { const m = (bas + haut) / 2; if (tient(m)) haut = m; else bas = m; }
+    tient(haut);
+    const k = L / haut, reste = H / k - t.offsetHeight;
+    if (reste > 1) { t.style.setProperty("--hj", 84 + reste * (large ? 0 : 1) + "px"); if (large) t.style.height = H / k + "px"; }
+    t.style.transform = `scale(${k})`;
+  }
+  let fermerVue = null;
+  function fermer(){ if (fermerVue) { fermerVue(); fermerVue = null; } }
+  /* o = {retour, pdf} : actions des deux boutons */
+  function montrer(d, o){
+    fermer();
+    if (!document.getElementById("hebdo-css")) { const s = document.createElement("style"); s.id = "hebdo-css"; s.textContent = CSS; document.head.appendChild(s); }
+    const v = document.createElement("div"); v.id = "hebdo-vue";
+    const [fond, titre, date] = d.teintes || [];
+    Object.entries({fond: fond || "31,41,55", titre: titre || "255,255,255", date: date || "255,255,255", clair: d.clair || "160,170,185", fonce: d.fonce || fond || "31,41,55"}).forEach(([n, c]) => v.style.setProperty("--" + n, c));
+    v.innerHTML = `<div class="hv-tete"><button type="button" data-r aria-label="Retour">←</button><div><b>${e(d.titre)}</b><span>${e(d.periode)}</span></div><button type="button" data-p>PDF</button></div>
+      ${d.inconnues.length ? `<div class="alerte">⚠️ Une partie de cette fiche n'a pas été reconnue : le PDF fait foi.</div>` : ""}<div class="zone"><div class="ht${d.doubles ? "" : " trois"}">${tableau(d)}</div></div>`;
+    document.body.appendChild(v);
+    const zone = v.querySelector(".zone"), t = v.querySelector(".ht"), refaire = () => { const l = v.querySelector(".loupe"); if (l) l.remove(); ajuster(zone, t); };
+    const avant = document.documentElement.style.overflow; document.documentElement.style.overflow = "hidden";
+    ajuster(zone, t); addEventListener("resize", refaire);
+    v.querySelector("[data-r]").addEventListener("click", o.retour); v.querySelector("[data-p]").addEventListener("click", ev => o.pdf(ev.currentTarget));
+    // toucher une case l'agrandit, toucher encore la referme
+    t.addEventListener("click", ev => {
+      const s = ev.target.closest("section"); if (!s) return;
+      const l = document.createElement("div"), w = s.offsetWidth, h = s.offsetHeight, k = Math.min(zone.clientWidth * .96 / w, zone.clientHeight * .96 / h);
+      l.className = "loupe"; l.innerHTML = `<div class="${t.className}" style="width:${w}px;--hj:${t.style.getPropertyValue("--hj") || "84px"};left:${(zone.clientWidth - w * k) / 2}px;top:${(zone.clientHeight - h * k) / 2}px;transform:scale(${k})"></div>`;
+      const c = s.cloneNode(true); c.style.height = h + "px"; l.firstChild.appendChild(c); l.addEventListener("click", () => l.remove()); zone.appendChild(l);
+    });
+    fermerVue = () => { removeEventListener("resize", refaire); document.documentElement.style.overflow = avant; v.remove(); };
+  }
+  return {VERSION, lire, montrer, fermer};
 })();
