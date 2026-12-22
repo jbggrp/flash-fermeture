@@ -204,7 +204,7 @@ window.hebdoMobile = (() => {
 .ht .ok{color:#1e7b45}.ht .ko{color:#b42318}.ht .gr{color:#6b7280}
 .ht h4{margin:0;font-size:10.5px;display:flex;justify-content:space-between;gap:4px;align-items:baseline;white-space:nowrap}.ht h4 b{font-size:11px}
 .ht p{margin:0;font-size:7.8px;color:#6b7280;line-height:1.25}
-.ht .k{grid-column:span 3}.ht.trois .k{grid-column:span 4}.ht .k h4{flex-wrap:wrap}.ht .jours{grid-column:1/-1}.ht .cats,.ht .banque,.ht .podium,.ht .plats{grid-column:span 6}.ht .pres,.ht .bas{grid-column:1/-1}
+.ht .k{grid-column:span 3}.ht.trois .k{grid-column:span 4}.ht .k h4{flex-wrap:wrap}.ht .jours{grid-column:1/-1}.ht .cats,.ht .banque,.ht .podium,.ht .plats{grid-column:span 6}.ht .pres{grid-column:1/-1}
 .ht .barca{margin-top:3px;font-size:8px;color:#4b5563}.ht .barca i{display:block;height:13px;margin-top:1px}.ht .barca u{display:flex;align-items:center;justify-content:flex-end;height:100%;border-radius:3px;padding:0 3px;font-weight:700;font-size:8.5px;white-space:nowrap;min-width:46px;color:#fff}
 .ht .barca .vise{border:1px dashed #1f2937;color:#1f2937}.ht .barca .gris{background:#c9ced6;color:#1f2937}
 .ht .fok{background:#1e7b45}.ht .fko{background:#b42318}.ht .fc{background:rgb(var(--clair))}.ht .ff{background:rgb(var(--fonce))}.ht .fg{background:#c9ced6}
@@ -222,11 +222,26 @@ window.hebdoMobile = (() => {
 .ht .eq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:2px}.ht .l{display:flex;justify-content:space-between;gap:4px;font-size:8.4px;line-height:1.4;white-space:nowrap}.ht .l b{flex:none}.ht .l span{overflow:hidden;text-overflow:ellipsis}.ht .eq h5{margin:0;font-size:8.8px;border-bottom:1px solid #d6dae0}.ht .l.tot{font-weight:700;border-top:1px solid #d6dae0}
 .ht h5{margin:0;font-size:9.5px}.ht .pod{font-size:8.8px;line-height:1.3}.ht .podium h5+div{margin-bottom:2px}
 .ht .info{background:#eef2f7;border-radius:4px;padding:2px 4px;color:#1f2937;margin-top:auto}
-.ht .bas{font-size:6.6px;font-style:italic;color:#6b7280;line-height:1.2}
 /* écran large (ordinateur, téléphone couché) : la même disposition que le PDF */
-.ht.large{grid-template-columns:repeat(12,minmax(0,1fr)) minmax(0,4.4fr);grid-template-rows:auto auto auto auto 1fr auto}
+.ht.large{grid-template-columns:repeat(12,minmax(0,1fr)) minmax(0,4.4fr);grid-template-rows:auto auto auto auto 1fr}
 .ht.large .k{grid-row:1/3}.ht.large .jours{grid-column:1/7;grid-row:3/6}.ht.large .cats{grid-column:7/13;grid-row:3/6}
-.ht.large .banque,.ht.large .podium,.ht.large .plats,.ht.large .pres{grid-column:13}.ht.large .banque{grid-row:1}.ht.large .podium{grid-row:2/4}.ht.large .pres{grid-row:4}.ht.large .plats{grid-row:5}.ht.large .bas{grid-row:6}
+.ht.large .banque,.ht.large .podium,.ht.large .plats,.ht.large .pres{grid-column:13}.ht.large .banque{grid-row:1}.ht.large .podium{grid-row:2/4}.ht.large .pres{grid-row:4}.ht.large .plats{grid-row:5}
+/* Lecture reposante (Léo 22/12) : fond gris clair sans cadres, rouge et vert adoucis, gras réservé aux chiffres clés */
+#hebdo-vue{background:#f3f2ef;color:#2b2f36}
+.ht{padding:7px;gap:7px}
+.ht section{border:0;border-radius:10px;padding:8px 9px}
+.ht .ok{color:#3b8561}.ht .ko{color:#bd5148}.ht .gr,.ht p,.ht .leg,.ht .barca,.ht .cols small{color:#727883}
+.ht h4{font-size:10.5px;font-weight:600;color:#4b515b}.ht h4 b{font-size:13px}
+.ht .fok{background:#9ccbb0}.ht .fko{background:#e6a9a2}.ht .barca .fok,.ht .barca .fko{color:#2b2f36}
+.ht .barca u{border-radius:5px;font-weight:600}.ht .barca .vise{border-color:#a3a8b0;color:#5b616b}.ht .barca .gris,.ht .fg{background:#e1e3e7}.ht .barca .gris{color:#5b616b}
+.ht .tour{border-bottom-color:#e6e7ea}.ht .tour>u{border-radius:4px 4px 0 0}.ht .tour>s,.ht .leg i.t{border-top:1px dashed #7d838d}
+.ht .cols b{font-weight:600}.ht .sal .v{font-weight:500;color:#5b616b}
+.ht .jours .pile{gap:0}.ht .jours .pile u:first-child{border-radius:4px 4px 0 0}.ht .jours .pile u{border-radius:0}.ht .jours .ff,.ht .cats .ff{opacity:.82}
+.ht .jours .v{color:#2b2f36;line-height:1.2}.ht .jours .v i{font-weight:600;font-size:8px}.ht .jours b.n{color:#4b515b}
+.ht .cat{color:#5b616b}.ht .cat .b b{font-weight:600;color:#2b2f36}.ht .cat em{font-weight:500}.ht .cat .b u{border-radius:2px}
+.ht .eq{gap:12px}.ht .eq h5{border:0;font-weight:600;color:#727883}.ht .l{color:#5b616b;line-height:1.5}.ht .l b{font-weight:500;color:#2b2f36}.ht .l.tot{border-top-color:#e6e7ea;color:#2b2f36}.ht .l.tot b{font-weight:700}.ht .l.tot b.ok{color:#3b8561}.ht .l.tot b.ko{color:#bd5148}
+.ht .podium h5.ok,.ht .plats h5.ok{color:#3b8561}.ht .podium h5.ko,.ht .plats h5.ko{color:#bd5148}.ht .pod{color:#5b616b;line-height:1.4}.ht .pod b{font-weight:600;color:#2b2f36}.ht .pod span{font-size:6.5px}.ht .podium h5+div{margin-bottom:4px}
+.ht .info{background:#f3f2ef;color:#5b616b;border-radius:6px;padding:3px 6px}
 #hebdo-vue .loupe{position:absolute;inset:0;background:rgba(31,41,55,.55);z-index:2;cursor:zoom-out}#hebdo-vue .loupe .ht{display:block;padding:0}#hebdo-vue .loupe section{cursor:zoom-out;height:auto}`;
 
   function tableau(d){
@@ -252,15 +267,14 @@ window.hebdoMobile = (() => {
     ${d.doubles ? `<section class="k">${tete("Doubles et eau", d.doubles.val, d.doubles.etat)}<p>${e(d.doubles.note)}</p>${duo(d.doubles)}</section>` : ""}
     <section class="k">${tete("Salaires / CA", sal.val, sal.etat)}<p>${e(sal.note)}</p><div class="cols sal" style="gap:1.5px">${sal.jours.map(j => `<div><b class="v">${e(j.v)}</b><div class="tour"><u class="${N(j.v) <= N(sal.max) ? "fok" : "fko"}" style="width:88%;height:${pc(N(j.v), maxS)}"></u><s style="bottom:${pc(N(sal.max), maxS)}"></s></div>${e(j.j[0])}</div>`).join("")}</div><p style="text-align:right">- - - ${e(sal.max)} max · en %</p></section>
     <section class="jours">${tete("Chiffre d'affaires jour par jour")}<div class="leg">${midi ? `<span><i class="fc"></i>Midi (avant 16h)</span><span><i class="ff"></i>Soir</span>` : `<span><i class="ff"></i>CA du jour</span>`}<span><i class="t"></i> Objectif du jour</span>${anJ ? `<span><i class="fg"></i>Même jour ${e(anJ)}</span>` : ""}</div>
-      <div class="cols">${d.jours.map(j => { const v = N(j.ca), m = j.midi || 0, haut = Math.max(v, N(j.obj) || 0, N(j.n1) || 0); return `<div><div class="tour">${anJ ? `<u class="n1 fg" style="height:${pc(N(j.n1), maxJ)}"></u>` : ""}<div class="pile" style="height:100%"><u class="ff" style="height:${pc(v * (1 - m), maxJ)}"></u>${m ? `<u class="fc" style="height:${pc(v * m, maxJ)}"></u>` : ""}</div>${j.obj ? `<s style="bottom:${pc(N(j.obj), maxJ)}"></s>` : ""}<b class="v ${j.etat}" style="bottom:calc(${pc(haut, maxJ)} + 3px)">${signe[j.etat]}${e(j.ca)}<br>${e(j.ecart)}</b></div>
+      <div class="cols">${d.jours.map(j => { const v = N(j.ca), m = j.midi || 0, haut = Math.max(v, N(j.obj) || 0, N(j.n1) || 0); return `<div><div class="tour">${anJ ? `<u class="n1 fg" style="height:${pc(N(j.n1), maxJ)}"></u>` : ""}<div class="pile" style="height:100%"><u class="ff" style="height:${pc(v * (1 - m), maxJ)}"></u>${m ? `<u class="fc" style="height:${pc(v * m, maxJ)}"></u>` : ""}</div>${j.obj ? `<s style="bottom:${pc(N(j.obj), maxJ)}"></s>` : ""}<b class="v ${j.etat}" style="bottom:calc(${pc(haut, maxJ)} + 3px)">${e(j.ca)}<br><i class="${j.etat}">${e(j.ecart)}</i></b></div>
         <b class="n">${e(j.nom)}</b>${j.obj ? `<small>obj. ${e(j.obj)}</small>` : ""}${j.n1 ? `<small>N-1 ${e(j.n1)}</small>` : ""}<small>${j.ciel} ${e(j.meteo || "météo —").replace(" à ", "→")}</small></div>`; }).join("")}</div></section>
     ${d.cats ? `<section class="cats">${tete("Part du CA par catégorie")}<p>${e(d.cats.note)}</p>${anC ? `<div class="leg"><span><i class="fg"></i>Même sem. ${e(anC)}</span><span><i class="ff"></i>Cette semaine</span></div>` : ""}
       ${cats.map(c => `<div class="cat${anC ? "" : " sans"}"><span>${e(c.nom)}</span><span class="b"><i style="width:${(Math.max(N(c.pct), anC ? avant(c) : 0) / maxC * 72).toFixed(1)}%">${anC ? `<u class="fg" style="width:${pc(avant(c), Math.max(N(c.pct), avant(c)))}"></u>` : ""}<u class="ff" style="width:${pc(N(c.pct), Math.max(N(c.pct), anC ? avant(c) : 0))}"></u></i><b>${e(c.pct)}</b></span>${anC ? `<em class="${sens(c.ecart)}">${e(c.ecart)}</em>` : ""}</div>`).join("")}</section>` : ""}
     ${d.banque ? `<section class="banque">${tete("Banque d'heures", d.banque.total, "").replace("<b class=\"\">", `<b class="${sens(d.banque.total)}">`)}<div class="eq">${d.banque.equipes.map(q => `<div><h5>${e(q.nom)}</h5>${q.gens.map(([n, h]) => `<div class="l"><span>${e(n)}</span><b class="${sens(h)}">${e(h)}</b></div>`).join("")}<div class="l tot"><span>Total</span><b class="${sens(q.total)}">${e(q.total)}</b></div></div>`).join("")}</div>${d.info ? `<p class="info">ℹ ${e(d.info)}</p>` : ""}</section>` : ""}
     <section class="podium">${pod("Top 3", d.top, "ok", "▲")}${pod("Flop 3", d.flop, "ko", "▼")}</section>
     ${d.plats ? `<section class="plats">${tete("Plats de la semaine")}<p>${e(d.plats.note)}</p><div class="eq">${plats("▲ Les plus vendus", d.plats.plus, "ok")}${plats("▼ Les moins vendus", d.plats.moins, "ko")}</div>${d.plats.autres ? `<p style="text-align:right">${e(d.plats.autres)}</p>` : ""}</section>` : ""}
-    ${d.presences ? `<section class="pres"><p style="color:#1f2937"><b style="color:#b45309">${e(d.presences.titre)}</b> ${e(d.presences.texte)}</p></section>` : ""}
-    <div class="bas">${e(d.notes.join(" "))} · ✔ vert = atteint · ✘ rouge = manqué</div>`;
+    ${d.presences ? `<section class="pres"><p><b style="color:#a8703a;font-weight:600">${e(d.presences.titre)}</b> ${e(d.presences.texte)}</p></section>` : ""}`;
   }
 
   /* Plus petite largeur de travail qui fait tout tenir dans l'écran, puis mise à l'échelle : le texte reste le plus gros possible */
