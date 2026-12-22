@@ -1385,7 +1385,7 @@ function pdfRecap(f){
   return pdfsEnCours[k];
 }
 // Point hebdo au format téléphone : le PDF est lu à l'avance, le résultat est gardé sur l'appareil à côté du PDF
-const LIB_HEBDO = "lib/hebdo-mobile.js?v=2";
+const LIB_HEBDO = "lib/hebdo-mobile.js?v=3";
 let libHebdo = null;
 function chargerLibHebdo(){
   if (!libHebdo) libHebdo = chargerScript(LIB_HEBDO).catch(e => { libHebdo = null; throw e; });
