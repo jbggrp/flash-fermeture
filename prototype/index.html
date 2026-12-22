@@ -1384,20 +1384,6 @@ function pdfRecap(f){
   })().finally(() => { delete pdfsEnCours[k]; });
   return pdfsEnCours[k];
 }
-// Point hebdo au format téléphone : le PDF est lu à l'avance, le résultat est gardé sur l'appareil à côté du PDF
-const LIB_HEBDO = "lib/hebdo-mobile.js?v=3";
-let libHebdo = null;
-function chargerLibHebdo(){
-  if (!libHebdo) libHebdo = chargerScript(LIB_HEBDO).catch(e => { libHebdo = null; throw e; });
-  return libHebdo;
-}
-async function lireHebdo(f){
-  const [octets] = await Promise.all([pdfRecap(f), chargerLibHebdo()]);
-  const k = "hebdo|" + clePdf(f), deja = await cacheLire(k);
-  if (deja && deja.version === hebdoMobile.VERSION) return deja;
-  const d = await hebdoMobile.lire(octets);
-  await cacheEcrire(k, d); return d;
-}
 // Téléchargement en fond, 2 à la fois, des PDF pas encore sur l'appareil
 let filePdfs = [], pdfsActifs = 0;
 function prechargerPdfs(liste){
@@ -1408,7 +1394,7 @@ function prechargerPdfs(liste){
     if (pdfsActifs >= 2 || !filePdfs.length) return;
     const {f, c: cx} = filePdfs.shift(); if (!session || session.c !== cx) return suivant();
     pdfsActifs++;
-    (f.type === "hebdo" ? lireHebdo(f) : pdfRecap(f)).catch(() => {}).finally(() => { pdfsActifs--; suivant(); });
+    pdfRecap(f).catch(() => {}).finally(() => { pdfsActifs--; suivant(); });
     suivant();
   };
   suivant();
@@ -1453,7 +1439,7 @@ function prechargerBureau(){
 let pageOuverte = "";
 function ecranPage(k){
   const p = CONFIG.pages[k]; if (!p) return accueil(); pageOuverte = k;
-  type = null; ecran = "page"; if (hebdoOuvert) { hebdoOuvert = ""; if (window.hebdoMobile) hebdoMobile.fermer(); } document.body.className = "choix-recap";
+  type = null; ecran = "page"; document.body.className = "choix-recap";
   const resto = restoVu();
   document.documentElement.style.setProperty("--c", couleur(resto));
   enTete(`${p.emoji} ${p.titre}`, resto || "Groupe JBG", "", p.parent ? "← " + CONFIG.pages[p.parent].titre : "← Accueil");
@@ -1871,7 +1857,7 @@ const MOIS_FR = ["janvier","février","mars","avril","mai","juin","juillet","ao�
 const libMois = m => { const [a, n] = m.split("-"); return MOIS_FR[+n - 1] + " " + a; };
 async function pageRecap(p){
   if (!fichesRecap) fichesRecap = lireListe("recap");
-  const ici = () => pageOuverte === "recap" && ecran === "page" && !hebdoOuvert;   // pas de rafraîchissement par-dessus un point hebdo ouvert
+  const ici = () => pageOuverte === "recap" && ecran === "page";
   const vide = !fichesRecap;   // « Chargement » affiché : la liste peut arriver par le préchargement, il faut alors réafficher
   afficherRecap(p);
   if (!CONFIG.urlRecaps) return;
@@ -1902,7 +1888,7 @@ function afficherRecap(p){
       : `<section class="card"><div class="statut">Aucune fiche pour l'instant.</div></section>`}</div>`;
   app.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { ongletRecap = b.dataset.t; afficherRecap(p); }));
   if ($("#recap-resto")) $("#recap-resto").addEventListener("change", e => { filtreRecapResto = e.target.value; afficherRecap(p); });
-  app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirFicheRecap(b, p)));
+  app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirPdfRecap(b)));
   prechargerPdfs(vues);
 }
 /* Récapitulatif, vue siège (Léo 15/12) : on choisit le mois, et on voit toutes les fiches de tous les restaurants de ce mois */
@@ -1922,40 +1908,14 @@ function afficherRecapSiege(p){
         <button type="button" data-pdf="${esc(f.id)}" data-nom="${esc(f.nom)}">Ouvrir</button></div>`).join("")}</div></section>`).join("")}
       ${mois.length && sans.length ? `<p class="aide" style="text-align:center;margin:4px 8px 12px">Aucune fiche ce mois-ci : ${sans.map(esc).join(", ")}</p>` : ""}</div>`;
   if ($("#recap-mois")) $("#recap-mois").addEventListener("change", e => { moisRecap = e.target.value; afficherRecapSiege(p); });
-  app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirFicheRecap(b, p)));
+  app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirPdfRecap(b)));
   scrollTo(0,0);
   prechargerPdfs(duMois);
 }
-// Point hebdo : tableau en plein écran, même présentation que le PDF, tout visible (Léo 22/12) ; objectifs et analyses : PDF
-let hebdoOuvert = "", hauteurRecap = 0;
-function ouvrirFicheRecap(b, p){
-  const f = (fichesRecap || []).find(x => x.id === b.dataset.pdf);
-  if (!f || f.type !== "hebdo") return ouvrirPdfRecap(b);
-  if (restoVu() && f.resto !== restoVu()) return;   // fiche d'un autre restaurant : refusée
-  hauteurRecap = scrollY; pageHebdoMobile(f, p);
-}
-async function pageHebdoMobile(f, p){
-  hebdoOuvert = f.id;
-  const ici = () => hebdoOuvert === f.id && pageOuverte === "recap" && ecran === "page";
-  document.documentElement.style.setProperty("--c", couleur(f.resto));
-  enTete("📅 Semaine " + f.semaine, f.resto, "", "← " + p.titre);
-  const page = corps => {
-    app.innerHTML = `${corps}
-      <button type="button" class="btn sec" data-pdf="${esc(f.id)}" data-nom="${esc(f.nom)}">Ouvrir le PDF</button>`;
-    app.querySelector("[data-pdf]").addEventListener("click", e => ouvrirPdfRecap(e.currentTarget, "Ouvrir le PDF"));
-  };
-  page(`<section class="card"><div class="statut" style="margin:0">⏳ Ouverture du point hebdo…</div></section>`); scrollTo(0,0);
-  try {
-    const d = await lireHebdo(f); if (!ici()) return;
-    hebdoMobile.montrer(d, {retour: () => $("#retour").click(), pdf: b => { b.dataset.pdf = f.id; b.dataset.nom = f.nom; ouvrirPdfRecap(b, "PDF"); }});
-  } catch(e) {
-    if (ici()) page(`<section class="card"><div class="statut ko" style="margin:0">⚠️ Ce point hebdo ne peut pas s'afficher au format téléphone. Le PDF reste disponible ci-dessous.</div></section>`);
-  }
-}
-async function ouvrirPdfRecap(b, texte = "Ouvrir"){
+async function ouvrirPdfRecap(b){
   if (restoVu() && !(fichesRecap || []).some(f => f.id === b.dataset.pdf && f.resto === restoVu())) return;   // fiche d'un autre restaurant : refusée
   const fen = window.open("", "_blank");   // ouverte tout de suite (sinon le navigateur bloque la fenêtre)
-  b.disabled = true; b.textContent = "⏳";
+  const texte = "Ouvrir"; b.disabled = true; b.textContent = "⏳";
   try {
     const f = (fichesRecap || []).find(x => x.id === b.dataset.pdf) || {id: b.dataset.pdf};
     const octets = await pdfRecap(f);   // déjà sur l'appareil = ouverture immédiate
@@ -2373,7 +2333,6 @@ $("#retour").addEventListener("click", () => {
   else if (type && CONFIG[type].parent){ const par = CONFIG[type].parent; type = null; ecranPage(par); }   // feuille de caisse → Administratif
   else if (!type && ecran === "page" && pageOuverte === "recettes" && recVue){ const r = recVue.startsWith("edit:") ? recVue.slice(5) : ""; brouRec = null; recVue = r; ecranPage("recettes"); }   // formulaire → fiche → liste
   else if (!type && ecran === "page" && pageOuverte === "postes" && ficheOuverte){ ficheOuverte = ""; ecranPage("postes"); }   // fiche → liste des fiches
-  else if (!type && ecran === "page" && pageOuverte === "recap" && hebdoOuvert){ const y = hauteurRecap; ecranPage("recap"); scrollTo(0, y); }   // point hebdo → liste
   else if (!type && ecran === "page" && (CONFIG.pages[pageOuverte] || {}).parent) ecranPage(CONFIG.pages[pageOuverte].parent);   // dossier → Administratif
   else if (!type && ecran === "histo-hebdo") ecranDossierHisto();   // Fiches hebdo → dossier Historique
   else accueil();
