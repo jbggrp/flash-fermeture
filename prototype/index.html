@@ -1201,7 +1201,7 @@ function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil
     pages: CONFIG.accueil.pages.filter(k => pageOuverteA(k, resto)), siege: !tel && !!CONFIG.urlGroupes};
 }
 function pageOuverteA(k, resto){ const p = CONFIG.pages[k];
-  if (p && p.perso && (!CONFIG.urlEstime || !associe() || (!resto && !mesRestos().some(r => p.restaurants.includes(r.nom))))) return false;   // accès personnel seulement ; le siège la lit dans la vue d'un associé
+  if (p && p.perso && (!CONFIG.urlEstime || !(associe() || siegeReel()) || (siegeReel() && vueComme) || (!resto && !mesRestos().some(r => p.restaurants.includes(r.nom))))) return false;   // accès personnels et siège (Léo 23/12 : « siège doit tout pouvoir faire ») ; absente de la vue d'un restaurant, comme pour l'équipe
   return !!p && (!p.restaurants || !resto || p.restaurants.includes(resto)); }   // page réservée à certains restaurants (ex. Classement)
 function accueilVide(){ const t = tuilesAccueil(restoVu(), !verrouille() && !!restoVu()); return !t.tuiles.length && !t.pages.length && !t.siege; }
 function accueil(){
@@ -1359,13 +1359,13 @@ function droitsQui(){
     fait: [...fait, q.estime && "Saisir le CA TTC estimé de la semaine suivante"], non: ["Les autres restaurants", "Le bureau et les évaluations", "Les visites restaurant"]};
   if (cat === "siege" || q.tout){ const eq = equipeBureau(q.nom);
     return {est: q.tout ? "Associé" : "Compte siège", acces: q.tout ? "Code personnel, accès complet comme le siège" : "Accès siège complet", voit: ["Tous les restaurants", lecture, "Tout l'historique : Flash, points hebdo, visites", eq.length && "Les fiches mensuelles de son équipe : " + et(eq.map(u => u.nom)), !q.tout && "Toutes les fiches du bureau, en lecture"],
-      fait: [...fait, "Faire une visite restaurant", "Voir l'appli comme chaque utilisateur", eq.length && "Avec son code dans l'espace Bureau : compléter et signer les fiches de son équipe"], non: ["Saisir le CA TTC estimé (lecture seule, dans les vues Associé et Direction)", !q.tout && "Modifier une fiche du bureau"]}; }
+      fait: [...fait, "Saisir et modifier le CA TTC estimé", "Faire une visite restaurant", "Voir l'appli comme chaque utilisateur", eq.length && "Avec son code dans l'espace Bureau : compléter et signer les fiches de son équipe"], non: [!q.tout && "Modifier une fiche du bureau"]}; }
   return {est: (cat === "manager" ? "Manager · " : cat === "salarie" ? "Salarié · " : "Équipe · ") + q.resto, acces: cat === "salarie" ? "Aucun accès prévu ; voici ce qu'ouvre le code du restaurant" : "Code du restaurant, partagé par l'équipe",
     voit: ["Son restaurant seulement", lecture], fait, non: ["Les autres restaurants", "L'historique des envois", "Le bureau et les visites"]};
 }
 const visiteBureau = nom => /^l[ée]o\b/i.test(nom);   // même règle que voitVisite() dans bureau/
 function carteQui(){
-  const d = droitsQui(), bloc = (titre, l) => `<h3>${titre}</h3><ul>${l.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  const d = droitsQui(), bloc = (titre, l) => !l.some(Boolean) ? "" : `<h3>${titre}</h3><ul>${l.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
   return `<section class="card carte-qui"><h2>${CATS_VUE[vueQui.cat].emoji} ${esc(vueQui.nom)}</h2>
       <p class="aide">${esc(d.est)}<br>🔑 ${esc(d.acces)}${vueQui.envois ? `<br>⚡ ${vueQui.envois} envoi${vueQui.envois > 1 ? "s" : ""} en 30 jours, le dernier le ${jourMois(vueQui.dernier)}` : ""}</p>
       ${bloc("👁️ Voit", d.voit)}${bloc("✅ Peut faire", d.fait)}${bloc("🚫 N'a pas accès à", d.non)}
@@ -1636,7 +1636,6 @@ async function pageEstime(p){
   if (id && $(`[data-est="${id}"]`)) $(`[data-est="${id}"]`).focus();
 }
 const montantEst = d => { const x = String(estimeSaisie[d] ?? (estimeR.jours[d] ?? "")).trim().replace(/[\s\u00a0\u202f€]/g, "").replace(",", "."); return x === "" || !/^\d+(\.\d+)?$/.test(x) ? null : +x; };
-const estApercu = lundi => siegeReel() && !!vueQui && !!vueQui.estime && estimeR.lundis.includes(lundi);   // le siège regarde comme une personne qui saisit : ses champs s'affichent, sans enregistrement
 const estOuverte = lundi => estimeR.peut && estimeR.lundis.includes(lundi);
 /* Objectif restant d'un mois : objectif du siège − CA déjà réalisé ; puis ce qu'il restera une fois l'estimation retirée */
 function resteDuMois(mois){
@@ -1661,13 +1660,13 @@ function blocsReste(){
 function dessinerEstime(){
   const nom = estimeResto(), prochain = plusJours(lundiDe(dateParDefaut()), 7), cette = plusJours(prochain, -7);
   if (!estimeSem) estimeSem = estOuverte(cette) && semaineDe(cette).some(d => estimeR.jours[d] === undefined) ? cette : prochain;
-  const jours = semaineDe(estimeSem), apercu = estApercu(estimeSem), ouverte = estOuverte(estimeSem) || apercu, o = objectifs && objectifs[nom] ? objectifs[nom].jours : {}, r = (caJours && caJours[nom]) || {};
+  const jours = semaineDe(estimeSem), ouverte = estOuverte(estimeSem), o = objectifs && objectifs[nom] ? objectifs[nom].jours : {}, r = (caJours && caJours[nom]) || {};
   app.innerHTML = `<div id="est-haut"></div>
     <section class="card"><div class="seg" style="margin-bottom:12px">${[[cette, "Cette semaine"], [prochain, "Semaine prochaine"]].map(([l, t]) => `<button type="button" data-sem="${l}" class="${l === estimeSem ? "on" : ""}">${t}</button>`).join("")}</div>
       <h2>Semaine ${esc(periode({debut: jours[0], fin: jours[6]}))}</h2>
-      ${apercu ? `<div class="statut" style="margin:0 0 12px">👁️ Aperçu depuis le siège. Avec son code, ${esc(vueQui.nom)} remplit, modifie et enregistre ces montants ici. Depuis le siège, rien n'est modifiable.</div>` : ""}
+      ${ouverte && siegeReel() ? `<p class="aide" style="margin:-6px 0 10px">Saisie depuis le siège : elle remplace l'estimation de la direction.</p>` : ""}
       <form id="form-estime">${jours.map(d => `<div class="est-jour"><label for="est-${d}"><b>${esc(dateLongue(d))}</b><small>${o[d] !== undefined ? "Siège : " + eur(o[d]) + " TTC" : "Siège : pas d'objectif"}${r[d] !== undefined ? " · Réalisé : " + eur(r[d]) + " TTC" : ""}</small></label>
-        ${ouverte ? `<span class="est-champ"><input type="text" inputmode="decimal" id="est-${d}" data-est="${d}" value="${esc(estimeSaisie[d] ?? estimeR.jours[d] ?? "")}" placeholder="0" autocomplete="off"${apercu ? " readonly" : ""}><i>€ TTC</i></span>` : `<b class="est-lu">${estimeR.jours[d] === undefined ? "—" : eur(estimeR.jours[d])}</b>`}</div>`).join("")}
+        ${ouverte ? `<span class="est-champ"><input type="text" inputmode="decimal" id="est-${d}" data-est="${d}" value="${esc(estimeSaisie[d] ?? estimeR.jours[d] ?? "")}" placeholder="0" autocomplete="off"><i>€ TTC</i></span>` : `<b class="est-lu">${estimeR.jours[d] === undefined ? "—" : eur(estimeR.jours[d])}</b>`}</div>`).join("")}
         <div class="calc" id="est-total"></div>
         ${ouverte ? `<p class="aide" id="est-manque"></p><button type="submit" class="btn" id="est-ok" style="margin-top:10px">Enregistrer l'estimation</button>`
           : `<p class="aide">${estimeR.peut ? "Semaine commencée : l'estimation n'est plus modifiable." : "Lecture seule : la saisie est réservée à la direction du restaurant."}</p>`}
@@ -1687,7 +1686,7 @@ function majEstime(){
   const siege = jours.every(d => o[d] !== undefined) ? jours.reduce((s, d) => s + +o[d], 0) : null;
   $("#est-haut").innerHTML = blocsReste();
   $("#est-total").innerHTML = `<div><b>${manque === 7 ? "—" : eur(m.reduce((s, x) => s + (x || 0), 0))}</b><span>Total estimé TTC</span></div><div><b>${siege === null ? "—" : eur(siege)}</b><span>Total siège TTC</span></div>`;
-  if ($("#est-ok")){ $("#est-ok").disabled = manque > 0 || estApercu(estimeSem); $("#est-manque").textContent = manque && !estApercu(estimeSem) ? `Encore ${manque} jour${manque > 1 ? "s" : ""} à remplir (0 si le restaurant est fermé).` : ""; }
+  if ($("#est-ok")){ $("#est-ok").disabled = manque > 0; $("#est-manque").textContent = manque ? `Encore ${manque} jour${manque > 1 ? "s" : ""} à remplir (0 si le restaurant est fermé).` : ""; }
 }
 async function enregistrerEstime(){
   const lundi = estimeSem, montants = semaineDe(lundi).map(montantEst), b = $("#est-ok"), c = session.c;
