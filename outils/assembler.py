@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Assemble les pages du prototype à partir des fichiers de sources/ (un fichier par partie de l'appli).
+"""Assemble les pages du prototype et du site des équipes à partir des fichiers de sources/ (un fichier par partie de l'appli).
 
-  python3 outils/assembler.py             réécrit prototype/index.html et prototype/bureau/index.html
+  python3 outils/assembler.py             réécrit les 4 pages (prototype, équipes et leurs espaces Bureau)
   python3 outils/assembler.py --verifier  vérifie seulement qu'elles correspondent aux sources (code 1 sinon)
   python3 outils/assembler.py --forcer    réécrit même si une page a été modifiée à la main (la modification est perdue)
 
@@ -14,6 +14,8 @@ DEPOT = pathlib.Path(__file__).resolve().parent.parent
 PAGES = {
     "prototype/index.html": "sources/prototype",
     "prototype/bureau/index.html": "sources/prototype-bureau",
+    "index.html": "sources/equipes",
+    "bureau/index.html": "sources/equipes-bureau",
 }
 
 

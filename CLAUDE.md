@@ -4,11 +4,13 @@
 |---|---|---|
 | Prototype | `prototype/index.html` | `sources/prototype/` |
 | Prototype, espace Bureau | `prototype/bureau/index.html` | `sources/prototype-bureau/` |
-| Équipes | `index.html`, `bureau/index.html`, `evaluations/index.html` | directement dans la page (pas découpées) |
+| Équipes | `index.html` | `sources/equipes/` |
+| Équipes, espace Bureau | `bureau/index.html` | `sources/equipes-bureau/` |
+| Ancienne page Évaluations | `evaluations/index.html` | directement dans la page (pas découpée) |
 
-## Modifier le prototype
+## Modifier l'appli
 
-1. Modifier le ou les fichiers concernés dans `sources/`, jamais la page `prototype/…/index.html`.
+1. Modifier le ou les fichiers concernés dans `sources/`, jamais une page `index.html` assemblée.
 2. Lancer `python3 outils/assembler.py`.
 3. Tester la page, puis enregistrer ensemble les sources et la page assemblée.
 
@@ -21,9 +23,15 @@
   30-39 accueil et accès ; 40-49 pages d'info ; 50-59 et 70 siège ; 60-69 formulaire et envois ; 90 démarrage.
 - Une nouvelle partie = un nouveau fichier numéroté. Tous les `.js` d'un dossier forment un seul script : ils partagent
   leurs variables (le bloc `{` ouvert au début du fichier `20` se ferme dans le `90`), et un `const` / `let` utilisé dès le chargement doit être placé avant.
-- Les fichiers `10` à `15` de `sources/prototype/` forment ensemble l'objet `CONFIG` : pris seuls, ils ne sont pas du
+- Les fichiers `10` à `15` de `sources/prototype/` et de `sources/equipes/` forment ensemble l'objet `CONFIG` : pris seuls, ils ne sont pas du
   JavaScript complet.
 - La page reste volontairement un seul fichier : un téléphone ne peut pas mélanger d'anciens et de nouveaux morceaux.
+
+## Passer une nouveauté du prototype au site des équipes
+
+Seulement après validation. Les fichiers portent le même nom des deux côtés : comparer avec
+`diff sources/prototype/<fichier> sources/equipes/<fichier>` et ne reporter que ce qui est validé. Garder côté équipes
+`prototype: false`, `baseDemandes: "reel"`, les tuiles validées, et les clés de stockage `flash-jbg-…` (sans `proto`).
 
 ## Conflit entre deux branches
 

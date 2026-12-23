@@ -1,0 +1,73 @@
+</style>
+</head>
+<body>
+<header id="hd"><div class="hd-in">
+  <button type="button" id="bascule-site" role="switch" hidden><span class="sw"></span><span>Prototype</span></button>
+  <select id="vue-comme" hidden aria-label="Voir l'accueil de"></select>
+  <button type="button" class="retour" id="retour" hidden>← Autres envois</button>
+  <p class="sur" id="sur">Flash JBG</p>
+  <h1 id="titre">Groupe JBG</h1>
+  <p id="sub"></p>
+</div></header>
+
+<main>
+  <div id="app"></div>
+  <button class="lien-siege" id="ouvrir-siege" type="button">Accès siège</button>
+  <div id="siege">
+    <div class="h-haut">
+    <section class="card">
+      <h2>Filtres</h2>
+      <div class="filtres">
+        <div class="plein"><span class="l">Récaps à afficher</span><div class="puces" id="h-type"></div></div>
+        <div class="plein"><span class="l">Restaurants</span><div class="puces" id="h-resto"></div></div>
+        <div><label class="l" for="h-du">Du</label><input type="date" id="h-du"></div>
+        <div><label class="l" for="h-au">Au</label><input type="date" id="h-au"></div>
+      </div>
+    </section>
+    <section class="card"><h2>Sur la période</h2><div class="kpis" id="h-kpis"></div><p class="aide" id="h-kpis-note"></p></section>
+    <section class="card"><h2>Envois manquants</h2><div class="manque h-manque-max" id="h-manque"></div></section>
+    </div>
+    <section class="card" id="h-tab-carte"><h2>CA et MS par restaurant</h2><div class="tab-wrap" id="h-tab"></div><p class="aide" id="h-tab-note"></p></section>
+    <div id="h-liste"></div>
+    <div class="stack">
+      <button class="btn sec" id="h-maj" type="button">Actualiser</button>
+      <button class="btn sec" id="quitter-siege" type="button">← Revenir à l'historique</button>
+    </div>
+  </div>
+</main>
+
+<div class="bar"><div class="in">
+  <div class="lp"><span id="reste"></span><b id="compte"></b></div>
+  <div class="prog"><i id="pg"></i></div>
+  <button class="btn" id="valider" disabled>Valider le flash</button>
+</div></div>
+
+<div class="modal" id="modal"><div class="sheet">
+  <h3>Prêt à envoyer</h3>
+  <div class="statut" id="statut" hidden></div>
+  <div class="wa-fond"><div class="bulle"><pre id="apercu"></pre></div></div>
+  <div class="stack">
+    <a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">Envoyer le message sur WhatsApp</a>
+    <button class="btn wa" id="tout" type="button" hidden>Envoyer les photos + le message</button>
+    <button class="btn wa" id="envoyer-photo" type="button" hidden>Envoyer la capture Traqfood</button>
+    <button class="btn" id="pdf-partager" type="button" hidden>Partager le PDF</button>
+    <a class="btn sec" id="pdf-telecharger" hidden>Télécharger le PDF</a>
+    <div class="note" id="rappel" hidden></div>
+    <button class="btn sec" id="copier" type="button">Copier le message</button>
+    <button class="btn sec" id="nouveau" type="button">C'est envoyé : nouveau flash</button>
+    <button class="btn sec" id="fermer" type="button">Revenir au formulaire</button>
+  </div>
+</div></div>
+
+<div class="modal" id="modal-code"><div class="sheet">
+  <h3>Accès siège</h3>
+  <form id="form-code" class="stack">
+    <label class="l" for="code">Code d'accès</label>
+    <input type="password" id="code" autocomplete="current-password">
+    <div class="statut ko" id="code-err" hidden></div>
+    <button class="btn" type="submit">Voir l'historique</button>
+    <button class="btn sec" type="button" id="annuler-code">Annuler</button>
+  </form>
+</div></div>
+
+<script>
