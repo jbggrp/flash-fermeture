@@ -62,7 +62,7 @@ function montrerMessageControle(resto, c){   // affiche tout de suite avec la co
 }
 /* Contrôle (Léo 23/12/2026) : liste des 6 contrôles → fiche. Paris pour tous les restaurants, Reims pour L'Apostrophe ; siège sans restaurant choisi = les deux. */
 function pageControle(p){
-  const c = p.controles.find(x => x.id === controleOuvert), resto = restoVu(), zoneDe = r => p.zones[r] || "paris";
+  const c = p.controles.find(x => x.id === controleOuvert), seul = mesRestos().length === 1 ? mesRestos()[0].nom : "", resto = restoVu() || seul /* accès personnel d'un seul restaurant (Léo 23/12) : comme le restaurant, bouton compris */, zoneDe = r => p.zones[r] || "paris";
   const zones = [...new Set(resto ? [zoneDe(resto)] : mesRestos().map(r => zoneDe(r.nom)))];
   if (!c){
     app.innerHTML = `<section class="card"><p class="aide" style="margin:0 0 12px">Ce que chaque organisme peut demander lors d'un contrôle. Chaque restaurant est différent : ce qui ne vous concerne pas ne sera pas demandé.</p><div class="envois">

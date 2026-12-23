@@ -1402,7 +1402,7 @@ function droitsQui(){
   const t = tuilesAccueil(vueComme, !!vueComme), titres = l => l.map(k => CONFIG.pages[k].titre), lecture = et(titres(t.pages.filter(k => k !== "estime"))), envoyer = et(envoisVisibles().map(([, e]) => e.titre)), remplir = et(t.tuiles.map(k => CONFIG[k].titre));
   const fait = ["Envoyer : " + envoyer, remplir && "Remplir : " + remplir];
   if (q.acces) return {est: cat === "associe" ? "Associé" : "Direction · " + mesRestos().map(r => r.nom).join(", "), acces: "Code personnel", voit: [(cat === "associe" ? "Ses restaurants : " : "Son restaurant : ") + et(mesRestos().map(r => r.nom)), lecture, (cat === "associe" ? "L'historique de ses restaurants" : "L'historique de son restaurant") + " (Flash et points hebdo)"],
-    fait: [...fait, q.estime && "Saisir le CA TTC estimé de la semaine suivante"], non: ["Les autres restaurants", "Le bureau et les évaluations", "Les visites restaurant"]};
+    fait: [...fait, q.estime && "Saisir le CA TTC estimé de la semaine suivante", cat !== "associe" && "Prévenir l'associé en cas de contrôle (tuile Contrôle)"], non: ["Les autres restaurants", "Le bureau et les évaluations", "Les visites restaurant"]};
   if (cat === "siege" || q.tout){ const eq = equipeBureau(q.nom);
     return {est: q.tout ? "Associé" : "Compte siège", acces: q.tout ? "Code personnel, accès complet comme le siège" : "Accès siège complet", voit: ["Tous les restaurants", lecture, "Tout l'historique : Flash, points hebdo, visites", eq.length && "Les fiches mensuelles de son équipe : " + et(eq.map(u => u.nom)), !q.tout && "Toutes les fiches du bureau, en lecture"],
       fait: [...fait, "Saisir et modifier le CA TTC estimé", "Faire une visite restaurant", "Voir l'appli comme chaque utilisateur", eq.length && "Avec son code dans l'espace Bureau : compléter et signer les fiches de son équipe"], non: [!q.tout && "Modifier une fiche du bureau"]}; }
@@ -1873,7 +1873,7 @@ function montrerMessageControle(resto, c){   // affiche tout de suite avec la co
 }
 /* Contrôle (Léo 23/12/2026) : liste des 6 contrôles → fiche. Paris pour tous les restaurants, Reims pour L'Apostrophe ; siège sans restaurant choisi = les deux. */
 function pageControle(p){
-  const c = p.controles.find(x => x.id === controleOuvert), resto = restoVu(), zoneDe = r => p.zones[r] || "paris";
+  const c = p.controles.find(x => x.id === controleOuvert), seul = mesRestos().length === 1 ? mesRestos()[0].nom : "", resto = restoVu() || seul /* accès personnel d'un seul restaurant (Léo 23/12) : comme le restaurant, bouton compris */, zoneDe = r => p.zones[r] || "paris";
   const zones = [...new Set(resto ? [zoneDe(resto)] : mesRestos().map(r => zoneDe(r.nom)))];
   if (!c){
     app.innerHTML = `<section class="card"><p class="aide" style="margin:0 0 12px">Ce que chaque organisme peut demander lors d'un contrôle. Chaque restaurant est différent : ce qui ne vous concerne pas ne sera pas demandé.</p><div class="envois">
