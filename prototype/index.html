@@ -110,6 +110,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);backg
 .avis-l span{color:var(--mute);font-size:12px}
 .avis-l p{margin:4px 0 0}
 .cumul-note{font-size:12px;color:var(--mute);margin:6px 2px 0}
+.est-reste small{color:var(--mute);font-size:13px;font-weight:600}.est-reste strong{display:block;font-size:32px;font-weight:800;line-height:1.2;margin:2px 0 10px;font-variant-numeric:tabular-nums}
+.est-lignes div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.est-lignes b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.est-jour{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.est-jour b{display:block;font-size:15px}.est-jour label b::first-letter{text-transform:uppercase}.est-jour small{font-size:12.5px;color:var(--mute)}
+.est-champ{position:relative;flex:0 0 138px}.est-champ input{display:block;text-align:right;padding-right:54px}.est-champ i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12.5px;color:var(--mute);pointer-events:none}.est-lu{white-space:nowrap}
+.est-table{overflow-x:auto}.est-table table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}.est-table th,.est-table td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}.est-table td{white-space:nowrap}.est-table th:first-child{text-align:left;white-space:nowrap}.est-table .tot td,.est-table .tot th{font-weight:800}
 .calc div{background:var(--champ);border-radius:12px;padding:10px 12px}
 .calc b{display:block;font-size:19px;font-weight:800;white-space:nowrap}.calc span{font-size:12.5px;color:var(--mute)}
 
@@ -392,6 +397,8 @@ const CONFIG = {
   urlGroupes: "https://script.google.com/macros/s/AKfycbyd2ngrzhQyTy7QQ1pw1TUdVkBtpBo5AqeUTxJ9fX1MznhpRD5LPY4ArdmtsBxYHHhR/exec",
   /* "" = les demandes vont dans les copies TEST ; "reel" (site des équipes) = dans les vrais fichiers des restaurants */
   baseDemandes: "",
+  /* CA TTC estimé (Léo 23/12) : action « estime » du script des demandes. Déploiement séparé, pour ne pas toucher à celui des équipes. Vide = tuile cachée. */
+  urlEstime: "https://script.google.com/macros/s/AKfycbzrkjh4VVy6Fyins4_rJrTggFrXS3i5azm1nIZ352jC36lyTNhhBjAO65myby9n0N1M/exec",
   /* Script Google « Flash JBG – Récapitulatif » (fiches objectifs, points hebdo, analyses en PDF, dossier Drive Pilotage JBG / 5_Recapitulatif appli).
      Vide = la page Récapitulatif affiche « bientôt disponible ». */
   /* Notifications (projet Firebase « JBG Groupe ») : clés publiques de l'appli web, rien de secret. null = bouton caché. */
@@ -401,11 +408,11 @@ const CONFIG = {
   /* Tuiles de l'accueil en plus de « Flash », dans l'ordre. Sur le site des équipes : seulement ce qui est validé.
      applis = formulaires (hebdo, groupe, achat, caisse) ; pages = pages d'info (etapes, annuaire, technique).
      Les tuiles siège « Fiches hebdo » / « Fiches bureau » et le code Bureau n'existent que si urlGroupes est rempli. */
-  accueil: {applis: ["hebdo", "groupe", "achat"], pages: ["recap", "cuisine", "administratif"]},   /* Léo 18/12 : « recap » (Objectif/Analyse) en premier = grande tuile en haut, sur toute la largeur ; 🍳 Cuisine */   /* Léo 16/12 : 🏆 Classement */   /* Léo 15/12 : feuille de caisse, annuaire, techniques de vente et technique rangés dans Administratif */
+  accueil: {applis: ["hebdo", "groupe", "achat"], pages: ["recap", "cuisine", "administratif", "estime"]},   /* Léo 18/12 : « recap » (Objectif/Analyse) en premier = grande tuile en haut, sur toute la largeur ; 🍳 Cuisine */   /* Léo 16/12 : 🏆 Classement */   /* Léo 15/12 : feuille de caisse, annuaire, techniques de vente et technique rangés dans Administratif */
   /* Restaurants limités à certains envois (et sans aucune autre tuile). Ex. L'Apostrophe : seulement le Flash du soir (Léo 4/12). */
   envoisLimites: {"L'Apostrophe": ["fermeture"]},
   applisLimitees: {"L'Apostrophe": ["hebdo"]},   /* tuiles de l'accueil d'un restaurant limité (en plus du Flash) */
-  pagesLimitees: {"L'Apostrophe": ["recap", "administratif"]},    /* pages d'info autorisées pour un restaurant limité (Léo 15/12 : Récapitulatif ; Léo 21/12 : Administratif) */
+  pagesLimitees: {"L'Apostrophe": ["recap", "administratif", "estime"]},    /* pages d'info autorisées pour un restaurant limité (Léo 15/12 : Récapitulatif ; Léo 21/12 : Administratif) */
   /* Avis Google lus tout seuls (API Google Business Profile, fiches dont le siège est administrateur ; Léo 17/12) : Flash fermeture */
   avisGoogleAuto: ["Les Turbines", "La Java", "Café Ribe", "Les Romantiques", "Le Soleil d'Or"],   /* Romantiques et Soleil d'Or ajoutés le 18/12 (Léo) */
   urlAvis: "https://script.google.com/macros/s/AKfycbykkoy9ddxtOolBvOSR9JckK4GCxTQOnLegr2T1EnrxDKikzl7gz8AAO3di-dtzHqlV/exec",   /* script Google « JBG avis » (compte siège, projet Cloud JBG avis) ; vide = saisie à la main partout */
@@ -758,6 +765,9 @@ const CONFIG = {
     /* Administratif (15/12/2026) : 2 dossiers, Fiches de poste et Hygiène. Contenu envoyé par Léo (6 fiches Word + 2 tableaux Excel), fautes corrigées. */
     recap: {titre:"Objectif/Analyse", emoji:"📚", resume:"Objectifs, hebdo, analyses"},   /* Léo 15/12 : « Récapitulatif » renommé */
     administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["annuaire", "etapes", "postes", "affichages"]},
+    /* CA TTC estimé (Léo 23/12/2026) : la direction estime le CA de la semaine suivante, jour par jour. perso:1 = jamais avec le code du restaurant
+       (accès personnels et siège seulement) ; le script décide qui peut saisir, les autres lisent. */
+    estime: {titre:"CA TTC estimé", emoji:"📈", resume:"Semaine prochaine, jour par jour", restaurants:["L'Apostrophe"], perso:1},
     /* Cuisine (Léo 18/12/2026) : Fiches techniques + Contrôle hygiène, sortis d'Administratif */
     cuisine: {titre:"Cuisine", emoji:"🍳", resume:"Fiches techniques, contrôle hygiène", dossiers:["recettes", "hygiene"]},   /* app:xxx = formulaire (même règle d'ouverture par restaurant qu'à l'accueil) */
     /* Fiches de poste 2026/2027 (Léo 18/12/2026, PDF « Fiches de poste JBG 2026-2027 ») : tous les postes jusqu'à manager de restaurant, sans les directeurs.
@@ -1172,10 +1182,10 @@ function ecranConnexion(msg){
     if (!r || !r.ok) return ecranConnexion("Code incorrect.");
     session = {c: code.trim().toUpperCase(), resto: r.restaurant};
     try { localStorage.setItem("flash-jbg-proto-session", JSON.stringify(session)); } catch(err) {}
-    accueil(); chargerObjectifs(); chargerCumul();
+    accueil(); chargerObjectifs(); chargerCumul(); chargerEstimeHebdo();
   });
 }
-function deconnecter(){ vueComme = ""; session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); localStorage.removeItem("flash-jbg-proto-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} oublierListes(); cacheVider(); historique = []; contactsAnnuaire = null; fichesHebdo = null; fichesRecap = null; type = null; ecranConnexion(); }
+function deconnecter(){ vueComme = ""; session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); localStorage.removeItem("flash-jbg-proto-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} oublierListes(); estimeR = null; cacheVider(); historique = []; contactsAnnuaire = null; fichesHebdo = null; fichesRecap = null; type = null; ecranConnexion(); }
 
 /* ---------- Écran 2 : accueil, 2 grandes tuiles ---------- */
 function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil d'un restaurant (sélecteur « Voir comme »)
@@ -1184,7 +1194,9 @@ function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil
   return {tuiles: CONFIG.accueil.applis.filter(t => tel ? demandeOuverte(t, resto) : !associe() || mesRestos().some(r => demandeOuverte(t, r.nom) && (!limite(r.nom) || ((CONFIG.applisLimitees || {})[r.nom] || []).includes(t)))),
     pages: CONFIG.accueil.pages.filter(k => pageOuverteA(k, resto)), siege: !tel && !!CONFIG.urlGroupes};
 }
-function pageOuverteA(k, resto){ const p = CONFIG.pages[k]; return !!p && (!p.restaurants || !resto || p.restaurants.includes(resto)); }   // page réservée à certains restaurants (ex. Classement)
+function pageOuverteA(k, resto){ const p = CONFIG.pages[k];
+  if (p && p.perso && (!CONFIG.urlEstime || verrouille() || (!resto && !(associe() && mesRestos().some(r => p.restaurants.includes(r.nom)))))) return false;   // siège : dans la vue du restaurant seulement
+  return !!p && (!p.restaurants || !resto || p.restaurants.includes(resto)); }   // page réservée à certains restaurants (ex. Classement)
 function accueilVide(){ const t = tuilesAccueil(restoVu(), !verrouille() && !!restoVu()); return !t.tuiles.length && !t.pages.length && !t.siege; }
 function accueil(){
   if (!session) return ecranConnexion();
@@ -1202,7 +1214,7 @@ function accueil(){
       ${large ? `<button type="button" class="appli large" data-page="recap"><span class="ic">${large.emoji}</span><span><b>${esc(large.titre)}</b>${large.resume ? `<small>${esc(large.resume)}</small>` : ""}</span></button>` : ""}
       <button type="button" class="appli" id="t-recap"><span class="ic">⚡</span><b>Flash</b></button>
       ${tuiles.map(t => `<button type="button" class="appli" id="t-${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>`).join("")}
-      ${pages.filter(k => k !== "recap").map(k => [k, CONFIG.pages[k]]).map(([k, p]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${p.emoji}</span><b>${esc(p.titre)}</b></button>`).join("")}
+      ${pages.filter(k => k !== "recap").map(k => [k, CONFIG.pages[k]]).map(([k, p]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${p.emoji}</span><b>${esc(p.titre)}</b>${k === "estime" ? `<small>${esc(p.resume)}</small>` : ""}</button>`).join("")}
       ${!siege || associe() ? "" : `<button type="button" class="appli" id="t-visite"><span class="ic">🔍</span><b>Visite restaurant</b><small>Checklist état du restaurant</small></button>`}
       ${!siege ? "" : `<button type="button" class="appli" id="t-historique"><span class="ic">🗂️</span><b>Historique</b><small>Flash, fiches, visites</small></button>`}
     </div>
@@ -1419,6 +1431,7 @@ let dernierPrechargement = 0;
 function prechargerListes(){
   if (!session || !CONFIG.urlGroupes || Date.now() - dernierPrechargement < 60000) return;   // au plus 1 fois par minute
   dernierPrechargement = Date.now();
+  chargerEstimeHebdo();
   renvoyerHebdos();
   if (CONFIG.accueil.pages.includes("annuaire")) rafraichirAnnuaire().catch(() => {});
   if (tuilesAccueil(verrouille() ? session.resto : "").siege){ rafraichirHebdo().catch(() => {}); if (!associe()) prechargerBureau(); prechargerHistorique(); }
@@ -1457,8 +1470,134 @@ function ecranPage(k){
   if (k === "recettes") return pageRecettes(p);
   if (k === "annuaire") return pageAnnuaire(p);
   if (k === "recap") return pageRecap(p);
+  if (k === "estime") return pageEstime(p);
   app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 ${esc(p.vide)}</div></section>`;
   scrollTo(0,0);
+}
+
+/* ---------- CA TTC estimé (Léo 23/12/2026) ----------
+   La direction saisit le CA TTC estimé de chaque jour de la semaine suivante. En haut : ce qu'il reste à faire pour l'objectif du mois.
+   L'objectif du siège (onglet « Objectifs ») n'est jamais modifié : le point hebdo montre réalisé / N-1 / estimé siège / estimé directeur.
+   estimeR = réponse du script : {peut, lundis, jours:{date: montant}, n1:{date: montant}} */
+let estimeR = null, estimeSem = "", estimeSaisie = {};
+const estimeResto = () => CONFIG.pages.estime.restaurants[0];
+const plusJours = (s, n) => { const d = new Date(s + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
+const semaineDe = lundi => [0,1,2,3,4,5,6].map(i => plusJours(lundi, i));
+const lundiDe = s => plusJours(s, -((new Date(s + "T12:00").getDay() + 6) % 7));
+const KEY_ESTIME = "flash-jbg-proto-estime-saisie";
+async function appelEstime(corps){
+  const c = session.c, r = await fetch(CONFIG.urlEstime, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body: JSON.stringify({action:"estime", base: CONFIG.baseDemandes || undefined, code: c, restaurant: estimeResto(), ...corps})}).then(x => x.json());
+  if (!r.ok) throw new Error(r.erreur || "refus");
+  if (!session || session.c !== c) throw new Error("code");
+  estimeR = r; garderListe("estime", r); return r;
+}
+async function chargerEstime(){
+  if (!session || !CONFIG.urlEstime || !mesRestos().some(r => r.nom === estimeResto()) || (verrouille() && session.resto !== estimeResto())) return;
+  if (!estimeR) estimeR = lireListe("estime");
+  await appelEstime({op:"lire"});
+}
+async function pageEstime(p){
+  if (!session) return ecranConnexion();
+  const nom = estimeResto(), ici = () => ecran === "page" && pageOuverte === "estime" && session;
+  document.documentElement.style.setProperty("--c", couleur(nom));
+  enTete(`${p.emoji} ${p.titre}`, nom, "", "← Accueil");
+  estimeSem = ""; estimeSaisie = {};
+  try { const x = JSON.parse(localStorage.getItem(KEY_ESTIME)); if (x && x.c === session.c) estimeSaisie = x.s; } catch(e) {}
+  if (!estimeR) estimeR = lireListe("estime");
+  if (estimeR) dessinerEstime(); else app.innerHTML = `<section class="card"><div class="statut">⏳ Chargement…</div></section>`;
+  scrollTo(0,0);
+  const [r] = await Promise.allSettled([chargerEstime(), chargerObjectifs(), chargerCumul()]);
+  if (!ici()) return;
+  if (r.status === "rejected" && !estimeR){
+    app.innerHTML = `<section class="card"><div class="statut ko">⚠️ Page indisponible (${r.reason.message === "code" ? "code refusé" : "connexion ?"}).</div><button type="button" class="btn sec" id="re-estime">Réessayer</button></section>`;
+    $("#re-estime").addEventListener("click", () => ecranPage("estime")); return;
+  }
+  const f = document.activeElement, id = f && f.dataset ? f.dataset.est : "";   // saisie commencée pendant le chargement : on garde la case active
+  dessinerEstime();
+  if (id && $(`[data-est="${id}"]`)) $(`[data-est="${id}"]`).focus();
+}
+const montantEst = d => { const x = String(estimeSaisie[d] ?? (estimeR.jours[d] ?? "")).trim().replace(/[\s\u00a0\u202f€]/g, "").replace(",", "."); return x === "" || !/^\d+(\.\d+)?$/.test(x) ? null : +x; };
+const estOuverte = lundi => estimeR.peut && estimeR.lundis.includes(lundi);
+/* Objectif restant d'un mois : objectif du siège − CA déjà réalisé ; puis ce qu'il restera une fois l'estimation retirée */
+function resteDuMois(mois){
+  const nom = estimeResto(), o = objectifs && objectifs[nom] ? objectifs[nom].jours : {}, r = (caJours && caJours[nom]) || {}, auj = dateParDefaut();
+  const n = new Date(+mois.slice(0, 4), +mois.slice(5), 0).getDate(), jours = Array.from({length: n}, (_, i) => `${mois}-${String(i + 1).padStart(2, "0")}`);
+  const objectif = jours.reduce((s, d) => s + (+o[d] || 0), 0), faits = jours.filter(d => r[d] !== undefined), avenir = jours.filter(d => r[d] === undefined && d >= auj);
+  const estimes = avenir.filter(d => montantEst(d) !== null), realise = faits.reduce((s, d) => s + +r[d], 0), estime = estimes.reduce((s, d) => s + montantEst(d), 0);
+  return {objectif, realise, au: faits[faits.length - 1] || "", manquants: jours.filter(d => r[d] === undefined && d < auj), estime, nbEstimes: estimes.length, autres: avenir.length - estimes.length, reste: objectif - realise, apres: objectif - realise - estime};
+}
+function blocsReste(){
+  const nomMois = m => new Date(m + "-15T12:00").toLocaleDateString("fr-FR", {month:"long"}), jm = s => new Date(s + "T12:00").toLocaleDateString("fr-FR", {day:"numeric", month:"long"});
+  return [...new Set(semaineDe(estimeSem).map(d => d.slice(0, 7)))].map(m => {
+    const x = resteDuMois(m);
+    if (!x.objectif) return `<section class="card"><h2>🎯 Objectif restant TTC, ${esc(nomMois(m))}</h2><div class="statut" style="margin:0">L'objectif de ${esc(nomMois(m))} n'est pas encore chargé par le siège.</div></section>`;
+    const ligne = (l, val) => `<div><span>${l}</span><b>${val}</b></div>`;
+    return `<section class="card est-reste"><small>Objectif restant TTC, ${esc(nomMois(m))}</small><strong>${x.reste > 0 ? eur(x.reste) : "Objectif atteint ✅"}</strong>
+      <div class="est-lignes">${ligne("Objectif du mois TTC", eur(x.objectif))}${ligne(x.au ? `CA TTC réalisé au ${esc(jm(x.au))}` : "CA TTC réalisé", eur(x.realise))}
+      ${x.nbEstimes ? ligne(`Estimé TTC sur ${x.nbEstimes} jour${x.nbEstimes > 1 ? "s" : ""} à venir`, eur(x.estime)) + ligne(x.autres ? `Restera à faire sur les ${x.autres > 1 ? x.autres + " autres jours" : "1 autre jour"}` : "Écart à l'objectif du mois", x.autres ? eur(Math.max(0, x.apres)) : signe(-x.apres) + " €") : ""}</div>
+      ${x.manquants.length ? `<p class="aide">⚠️ CA non reçu : ${esc(x.manquants.map(jm).join(", "))}. Le restant est surestimé d'autant.</p>` : ""}</section>`;
+  }).join("");
+}
+function dessinerEstime(){
+  const nom = estimeResto(), prochain = plusJours(lundiDe(dateParDefaut()), 7), cette = plusJours(prochain, -7);
+  if (!estimeSem) estimeSem = estOuverte(cette) && semaineDe(cette).some(d => estimeR.jours[d] === undefined) ? cette : prochain;
+  const jours = semaineDe(estimeSem), ouverte = estOuverte(estimeSem), o = objectifs && objectifs[nom] ? objectifs[nom].jours : {}, r = (caJours && caJours[nom]) || {};
+  app.innerHTML = `<div id="est-haut"></div>
+    <section class="card"><div class="seg" style="margin-bottom:12px">${[[cette, "Cette semaine"], [prochain, "Semaine prochaine"]].map(([l, t]) => `<button type="button" data-sem="${l}" class="${l === estimeSem ? "on" : ""}">${t}</button>`).join("")}</div>
+      <h2>Semaine ${esc(periode({debut: jours[0], fin: jours[6]}))}</h2>
+      <form id="form-estime">${jours.map(d => `<div class="est-jour"><label for="est-${d}"><b>${esc(dateLongue(d))}</b><small>${o[d] !== undefined ? "Siège : " + eur(o[d]) + " TTC" : "Siège : pas d'objectif"}${r[d] !== undefined ? " · Réalisé : " + eur(r[d]) + " TTC" : ""}</small></label>
+        ${ouverte ? `<span class="est-champ"><input type="text" inputmode="decimal" id="est-${d}" data-est="${d}" value="${esc(estimeSaisie[d] ?? estimeR.jours[d] ?? "")}" placeholder="0" autocomplete="off"><i>€ TTC</i></span>` : `<b class="est-lu">${estimeR.jours[d] === undefined ? "—" : eur(estimeR.jours[d])}</b>`}</div>`).join("")}
+        <div class="calc" id="est-total"></div>
+        ${ouverte ? `<p class="aide" id="est-manque"></p><button type="submit" class="btn" id="est-ok" style="margin-top:10px">Enregistrer l'estimation</button>`
+          : `<p class="aide">${estimeR.peut ? "Semaine commencée : l'estimation n'est plus modifiable." : "Lecture seule : la saisie est réservée à la direction du restaurant."}</p>`}
+        <div class="statut" id="est-statut" hidden style="margin:12px 0 0"></div>
+      </form></section>`;
+  app.querySelectorAll("[data-sem]").forEach(b => b.addEventListener("click", () => { estimeSem = b.dataset.sem; dessinerEstime(); }));
+  app.querySelectorAll("[data-est]").forEach(i => i.addEventListener("input", () => {
+    estimeSaisie[i.dataset.est] = i.value;
+    try { localStorage.setItem(KEY_ESTIME, JSON.stringify({c: session.c, s: estimeSaisie})); } catch(e) {}
+    $("#est-statut").hidden = true; majEstime();
+  }));
+  $("#form-estime").addEventListener("submit", e => { e.preventDefault(); enregistrerEstime(); });
+  majEstime();
+}
+function majEstime(){
+  const jours = semaineDe(estimeSem), o = objectifs && objectifs[estimeResto()] ? objectifs[estimeResto()].jours : {}, m = jours.map(montantEst), manque = m.filter(x => x === null).length;
+  const siege = jours.every(d => o[d] !== undefined) ? jours.reduce((s, d) => s + +o[d], 0) : null;
+  $("#est-haut").innerHTML = blocsReste();
+  $("#est-total").innerHTML = `<div><b>${manque === 7 ? "—" : eur(m.reduce((s, x) => s + (x || 0), 0))}</b><span>Total estimé TTC</span></div><div><b>${siege === null ? "—" : eur(siege)}</b><span>Total siège TTC</span></div>`;
+  if ($("#est-ok")){ $("#est-ok").disabled = manque > 0; $("#est-manque").textContent = manque ? `Encore ${manque} jour${manque > 1 ? "s" : ""} à remplir (0 si le restaurant est fermé).` : ""; }
+}
+async function enregistrerEstime(){
+  const lundi = estimeSem, montants = semaineDe(lundi).map(montantEst), b = $("#est-ok"), c = session.c;
+  if (montants.some(x => x === null) || b.disabled) return;
+  b.disabled = true; b.textContent = "Enregistrement…";
+  let msg = "✅ Estimation enregistrée.", ok = true;
+  try {
+    await appelEstime({op:"enregistrer", lundi, montants});
+    semaineDe(lundi).forEach(d => delete estimeSaisie[d]);
+    try { localStorage.setItem(KEY_ESTIME, JSON.stringify({c, s: estimeSaisie})); } catch(e) {}
+  } catch(e) { ok = false; msg = {code: "⚠️ Code refusé.", "accès refusé": "⚠️ Ce code ne permet pas de saisir l'estimation.", semaine: "⚠️ Cette semaine n'est plus ouverte à la saisie."}[e.message] || "⚠️ Pas enregistré (connexion ?). Les montants sont gardés ici : réessayer."; }
+  if (ecran !== "page" || pageOuverte !== "estime" || !session) return;
+  dessinerEstime();
+  const st = $("#est-statut"); st.hidden = false; st.className = "statut " + (ok ? "ok" : "ko"); st.textContent = msg;
+}
+/* Point hebdo : les 4 CA TTC de la semaine, jour par jour. N-1 = même jour de semaine, 364 jours plus tôt. null si aucune donnée. */
+function referencesHebdo(x){
+  if (!CONFIG.urlEstime || x.restaurant !== estimeResto() || !x.debut || !x.fin) return null;
+  const jours = []; for (let d = x.debut; d <= x.fin && jours.length < 7; d = plusJours(d, 1)) jours.push(d);
+  const o = objectifs && objectifs[x.restaurant] ? objectifs[x.restaurant].jours : {}, r = (caJours && caJours[x.restaurant]) || {}, e = estimeR || {jours: {}, n1: {}};
+  const prendre = (src, dec) => jours.map(d => { const y = src[dec ? plusJours(d, dec) : d]; return y === undefined ? null : +y; });
+  return {jours, lignes: [["Réalisé", prendre(r)], ["N-1", prendre(e.n1, -364)], ["Estimé siège", prendre(o)], ["Estimé directeur", prendre(e.jours)]]};
+}
+const totalRef = l => l.every(x => x === null) ? "—" : eur(l.reduce((s, x) => s + (x || 0), 0)) + (l.includes(null) ? "*" : "");
+function blocReferences(x){
+  const s = referencesHebdo(x); if (!s) return "";
+  const c = y => y === null ? "—" : Math.round(y).toLocaleString("fr-FR");
+  return `<p class="cumul-note" style="margin-top:14px"><b>CA TTC de la semaine, jour par jour (€)</b></p><div class="est-table"><table><thead><tr><th></th>${s.lignes.map(l => `<th>${esc(l[0])}</th>`).join("")}</tr></thead>
+    <tbody>${s.jours.map((d, i) => `<tr><th>${esc(new Date(d + "T12:00").toLocaleDateString("fr-FR", {weekday:"short", day:"numeric"}))}</th>${s.lignes.map(l => `<td>${c(l[1][i])}</td>`).join("")}</tr>`).join("")}
+    <tr class="tot"><th>Total</th>${s.lignes.map(l => `<td>${totalRef(l[1]).replace(" €", "")}</td>`).join("")}</tr></tbody></table></div>${s.lignes.some(l => l[1].includes(null)) ? `<p class="cumul-note">— = pas de donnée ce jour-là ; * = total incomplet.</p>` : ""}`;
 }
 
 /* Annuaire (14/12/2026) : contacts lus dans le Sheet « Annuaire fournisseurs » via le script des demandes (code d'accès requis) */
@@ -2118,7 +2257,7 @@ function rendu(){
     <section class="card"><h2>${esc(s.titre)}<span class="cpt" id="cpt-${i}"></span></h2>
       <div class="grid">${s.champs.map(champ).join("")}</div>
       ${s.calc || s.groupe ? `<div class="calc" id="calc"></div>` : ""}
-      ${s.cumul && apo(v) ? `<div class="calc" id="calc-cumul"></div><p class="cumul-note" id="cumul-note"></p>` : ""}
+      ${s.cumul && apo(v) ? `<div class="calc" id="calc-cumul"></div><p class="cumul-note" id="cumul-note"></p><div id="ref-hebdo"></div>` : ""}
     </section>`).join("");
   lier(); maj(); scrollTo(0, y);
 }
@@ -2310,7 +2449,8 @@ function maj(){
   if (k){ const x = cumulHebdo(v), au = x && new Date(x.au + "T12:00").toLocaleDateString("fr-FR", {day:"numeric", month:"long"});
     const e = x && x.ca !== null && x.obj !== null ? x.ca - x.obj : null;
     k.innerHTML = `<div><b>${x && x.ca !== null ? eur(x.ca) : "—"}</b><span>CA cumulé du mois TTC</span></div><div><b>${x && x.obj !== null ? eur(x.obj) : "—"}</b><span>🎯 CA cumulé TTC</span></div><div><b>${e === null ? "—" : (e >= 0 ? "✅ " : "❌ ") + signe(e) + " €"}</b><span>Écart</span></div>`;
-    $("#cumul-note").textContent = x ? `Automatique : du 1er au ${au} inclus (Flash fermeture, sinon Cashpad).` : "Choisis les dates."; }
+    $("#cumul-note").textContent = x ? `Automatique : du 1er au ${au} inclus (Flash fermeture, sinon Cashpad).` : "Choisis les dates.";
+    $("#ref-hebdo").innerHTML = blocReferences(v); }
   const c = calculs(), el = $("#calc");
   if (el && type === "groupe") el.innerHTML = `<div><b>${+v.pax || "—"}</b><span>Participants</span></div><div><b>${c.montant ? eur(c.montant) : "—"}</b><span>Montant estimé TTC</span></div>`;
   else if (el) el.innerHTML = `<div><b>${eur(c.ca)}</b><span>CA total TTC</span></div>`
@@ -2681,6 +2821,7 @@ async function creerPdfHebdo(){
     if (!window.jspdf.jsPDF.API.autoTable) await chargerScript("lib/jspdf.plugin.autotable.min.js");
     const k = apo(v) && cumulHebdo(v);   // CA cumulé figé dans la fiche (l'historique siège refait le PDF avec ces chiffres)
     if (k) Object.assign(v, {cumul_au: k.au, ca_cumul: k.ca ?? "", obj_cumul: k.obj ?? ""});
+    const ref = referencesHebdo(v); if (ref) v.references = ref; else delete v.references;   // figé aussi
     const blob = dessinerHebdo(v);
     const nom = nomPdf(v);
     pdfHebdo = new File([blob], nom, {type: "application/pdf"});
@@ -2783,6 +2924,7 @@ function dessinerHebdo(v, quand){
   doc.setFont("helvetica", "normal"); doc.text(t(v.produit), M + 103, y, {maxWidth: L - 103});
   y += 2; doc.setDrawColor(200); doc.setLineWidth(0.2); doc.line(M, y, M + L, y); y += 4.5;
 
+  const serre = !!v.references;   // tableau des CA en plus (L'Apostrophe) : lignes un peu plus serrées pour tenir sur 1 page
   const titre = (n, txt, aide) => {
     place(14);
     doc.setFillColor(...OR); doc.rect(M, y - 4, 1.4, 5.5, "F");
@@ -2790,7 +2932,7 @@ function dessinerHebdo(v, quand){
     doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...C);
     const lab = `${n}.  ${txt}`, larg = doc.getTextWidth(lab); doc.text(lab, M + 4, y);
     if (aide){ doc.setFont("helvetica", "italic"); doc.setFontSize(7.5); doc.setTextColor(...GRIS); doc.text(aide, M + 7 + larg, y); }
-    y += 4;
+    y += serre ? 2.4 : 4;
   };
   // lignes à imprimer : celles qui sont remplies, et au moins « min » (pour que la fiche tienne sur 1 page)
   const lignes = (ns, cles, min) => {
@@ -2802,7 +2944,7 @@ function dessinerHebdo(v, quand){
     doc.autoTable(Object.assign({startY: y, margin: {left: M, right: M}, theme: "grid",
       styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, valign: "middle"},
       headStyles: {fillColor: C, textColor: 255, fontStyle: "bold", fontSize: 8, minCellHeight: 0, cellPadding: 1.2}}, opts));
-    y = doc.lastAutoTable.finalY + 5.5;
+    y = doc.lastAutoTable.finalY + (serre ? 4.4 : 5.5);
   };
   // case à cocher dessinée (les polices standard n'ont pas ☐)
   const cases = (cell, opts, sel) => {
@@ -2828,7 +2970,7 @@ function dessinerHebdo(v, quand){
 
   // 1. Faits marquants
   titre(1, "LES 3 FAITS MARQUANTS", "Bonne ou mauvaise nouvelle, événement, visite…");
-  y += 1.5; doc.setFontSize(9); doc.setTextColor(...ENCRE);
+  y += serre ? 2.6 : 1.5; doc.setFontSize(9); doc.setTextColor(...ENCRE);
   [v.fait1, v.fait2, v.fait3].forEach((f, i) => {
     const lignes = doc.splitTextToSize(t(f), L - 8); place(5 * lignes.length + 2);
     doc.setFont("helvetica", "bold"); doc.text(`${i + 1}.`, M, y); doc.setFont("helvetica", "normal"); doc.text(lignes, M + 6, y);
@@ -2846,7 +2988,7 @@ function dessinerHebdo(v, quand){
       [{content: "x\nx", raw2: {lab: "Formation de la semaine", aide: "vente, vins, carte…"}}, "Sujet : " + t(v.form_sujet), "Qui : " + t(v.form_qui)],
       [{content: "x\nx", raw2: {lab: "Serveur(se) de la semaine", aide: "CA, doubles, challenge"}}, "Nom : " + t(v.serv_nom), "Pourquoi : " + t(v.serv_pourquoi)]
     ],
-    columnStyles: {0: {cellWidth: 58, minCellHeight: 7.6, fontSize: 6.5}, 1: {cellWidth: 50}}, didDrawCell: dessinCellule});
+    columnStyles: {0: {cellWidth: 58, minCellHeight: serre ? 6.2 : 7.6, fontSize: 6.5}, 1: {cellWidth: 50}}, didDrawCell: dessinCellule});
 
   // 3. Opérations & hygiène
   titre(3, "LE RESTAURANT : OPÉRATIONS & HYGIÈNE");
@@ -2857,7 +2999,7 @@ function dessinerHebdo(v, quand){
       ligneChoix("Hygiène cuisine (PMS)", "étiquettes, T°, nettoyage", "hygiene", ["OK", "À corriger"]),
       ligneChoix("Propreté salle", "tables, sols, toilettes, terrasse", "proprete", ["OK", "À corriger"])
     ],
-    columnStyles: {0: {cellWidth: 58, minCellHeight: 7.6, fontSize: 6.5}, 1: {cellWidth: 50}}, didDrawCell: dessinCellule});
+    columnStyles: {0: {cellWidth: 58, minCellHeight: serre ? 6.2 : 7.6, fontSize: 6.5}, 1: {cellWidth: 50}}, didDrawCell: dessinCellule});
   y -= 1.5; place(8);
   doc.setFontSize(9); doc.setFont("helvetica", "bold"); doc.setTextColor(...ENCRE); doc.text("Point hygiène à surveiller cette semaine :", M, y);
   doc.setFont("helvetica", "normal"); doc.text(doc.splitTextToSize(t(v.point_hygiene), L - 66), M + 66, y);
@@ -2866,32 +3008,40 @@ function dessinerHebdo(v, quand){
   // 4. Travaux
   titre(4, "TRAVAUX");
   tableau({head: [["Faits", "En cours", "À prévoir"]], body: [[t(v.trav_faits), t(v.trav_cours), t(v.trav_prevoir)]],
-    bodyStyles: {minCellHeight: 11, valign: "top"}});
+    bodyStyles: {minCellHeight: serre ? 6.5 : 11, valign: "top"}});
 
   // 5. Plan d'action
   titre(5, "PLAN D'ACTION — le récap à envoyer", "Une ligne = une action, un responsable, une date.");
   tableau({head: [["Quoi ?", "Qui ?", "Pour quand ?", "Fait ?"]],
     body: lignes([1,2,3,4,5], n => `pa${n}_quoi`, 2).map(n => [t(v[`pa${n}_quoi`]), t(v[`pa${n}_qui`]), dateC(v[`pa${n}_quand`]), {content: "", cases: {opts: [""], sel: ""}}]),
     columnStyles: {0: {cellWidth: 94}, 1: {cellWidth: 36}, 2: {cellWidth: 30}, 3: {cellWidth: 22}},
-    styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: 6.5, valign: "middle"},
+    styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: serre ? 5.6 : 6.5, valign: "middle"},
     didDrawCell: d => { if (d.section === "body" && d.cell.raw && d.cell.raw.cases){ doc.setDrawColor(...ENCRE); doc.setLineWidth(0.25); doc.rect(d.cell.x + d.cell.width/2 - 1.5, d.cell.y + d.cell.height/2 - 1.5, 3, 3); } }});
   y -= 3;
   tableau({head: [["Analyse CA / MS : pourquoi positif ou négatif ? Actions pour améliorer le CA ou la MS"]], body: [[t(v.analyse)]],
-    bodyStyles: {minCellHeight: 12, valign: "top"}});
+    bodyStyles: {minCellHeight: serre ? 6.5 : 12, valign: "top"}});
+  if (v.references){   // L'Apostrophe : réalisé, N-1, estimé siège et estimé directeur, jour par jour (Léo 23/12)
+    y -= 3;
+    const s = v.references, c = x => x === null ? "—" : t(eur(x));
+    tableau({head: [["CA TTC", ...s.jours.map(d => t(new Date(d + "T12:00").toLocaleDateString("fr-FR", {weekday:"short", day:"numeric"}))), "Total"]],
+      body: s.lignes.map(l => [{content: l[0], styles: {fontStyle: "bold"}}, ...l[1].map(c), {content: t(totalRef(l[1])), styles: {fontStyle: "bold"}}]),
+      styles: {font: "helvetica", fontSize: 7.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 0.8, halign: "right", valign: "middle"},
+      headStyles: {fillColor: C, textColor: 255, fontStyle: "bold", fontSize: 7.5, cellPadding: 0.8, halign: "right"}, columnStyles: {0: {cellWidth: 27, halign: "left"}}});
+  }
   // 6. À venir & idées (deux tableaux côte à côte) ; le titre ne reste pas seul en bas de page
-  place(32);
+  place(serre ? 20 : 32);
   titre(6, "À VENIR & IDÉES", "Dates importantes, événements, groupes, contrôles… / questions et suggestions de l'équipe");
-  place(30);
+  place(serre ? 17 : 30);
   const y5 = y, demi = (L - 6) / 2;
   doc.autoTable({startY: y5, margin: {left: M, right: M + demi + 6}, theme: "grid", tableWidth: demi,
     styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: 6.5},
     headStyles: {fillColor: C, textColor: 255, fontStyle: "bold", fontSize: 8}, columnStyles: {0: {cellWidth: 16}},
-    head: [["Date", "Quoi ?"]], body: lignes([1,2,3], n => [`av${n}_date`, `av${n}_quoi`], 2).map(n => [dateC(v[`av${n}_date`]), t(v[`av${n}_quoi`])])});
+    head: [["Date", "Quoi ?"]], body: lignes([1,2,3], n => [`av${n}_date`, `av${n}_quoi`], serre ? 1 : 2).map(n => [dateC(v[`av${n}_date`]), t(v[`av${n}_quoi`])])});
   const fin1 = doc.lastAutoTable.finalY;
   doc.autoTable({startY: y5, margin: {left: M + demi + 6, right: M}, theme: "grid", tableWidth: demi,
     styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: 6.5},
     headStyles: {fillColor: C, textColor: 255, fontStyle: "bold", fontSize: 8},
-    head: [["Idées, questions, suggestions"]], body: lignes([1,2,3], n => `idee${n}`, 2).map(n => ["– " + t(v[`idee${n}`])])});
+    head: [["Idées, questions, suggestions"]], body: lignes([1,2,3], n => `idee${n}`, serre ? 1 : 2).map(n => ["– " + t(v[`idee${n}`])])});
   y = Math.max(fin1, doc.lastAutoTable.finalY) + 6;
 
   y -= 1; place(3);
@@ -3094,7 +3244,8 @@ function afficherHistorique(){
   }).join("");
 }
 
-rendu(); chargerObjectifs(); chargerCumul(); photosReprendre();
+const chargerEstimeHebdo = () => chargerEstime().then(() => { if (type === "hebdo") maj(); }).catch(() => {});
+rendu(); chargerObjectifs(); chargerCumul(); chargerEstimeHebdo(); photosReprendre();
 if (session && new URLSearchParams(location.search).get("ouvrir") === "recap"){ history.replaceState(null, "", location.pathname); ecranPage("recap"); }   // clic sur une notification de fiche
 if (session && !verrouille() && location.hash === "#historique"){ history.replaceState(null, "", location.pathname); ecranDossierHisto(); }   // retour depuis Visites restaurant
 if (session) rafraichirJetonNotif();
