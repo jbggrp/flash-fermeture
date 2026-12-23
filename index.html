@@ -1456,6 +1456,7 @@ let dernierPrechargement = 0;
 function prechargerListes(){
   if (!session || !CONFIG.urlGroupes || Date.now() - dernierPrechargement < 60000) return;   // au plus 1 fois par minute
   dernierPrechargement = Date.now();
+  renvoyerHebdos();
   if (CONFIG.accueil.pages.includes("annuaire")) rafraichirAnnuaire().catch(() => {});
   if (tuilesAccueil(verrouille() ? session.resto : "").siege){ rafraichirHebdo().catch(() => {}); prechargerBureau(); prechargerHistorique(); }
   if (CONFIG.urlRecaps && tuilesAccueil(restoVu()).pages.includes("recap")){
@@ -2177,9 +2178,10 @@ function ouvrir(t){
   else if (!v.restaurant){ const r = autres.find(b => b && b.restaurant); if (r) v.restaurant = r.restaurant; }
   if (estAppli(t) && v.restaurant && !demandeOuverte(t, v.restaurant)) v.restaurant = "";
   if (t === "hebdo"){
+    preparerHebdo();
     if (!v.debut || !v.fin) Object.assign(v, semaineParDefaut());
     delete v.semaine;
-    if (!v.fiche) v.fiche = Date.now().toString(36) + Math.random().toString(36).slice(2,7);   // même fiche = même ligne dans l'historique
+    if (!v.fiche) v.fiche = nouvelIdHebdo();   // même fiche = même ligne dans l'historique
   }
   choixResto = !v.restaurant;
   rendu(); scrollTo(0,0);
@@ -2194,7 +2196,8 @@ function verifierJour(){
   if (j === jourAffiche || document.body.classList.contains("mode-siege")) return;
   jourAffiche = j;
   if (!session) return;
-  if (type){ majDate(); rendu(); } else if (ecran === "recaps") ecranRecaps(); else accueil();
+  if (type === "hebdo" && v.enregistre){ $("#modal").classList.remove("open"); ouvrir("hebdo"); }   // PDF créé un autre jour : fiche vide
+  else if (type){ majDate(); rendu(); } else if (ecran === "recaps") ecranRecaps(); else accueil();
 }
 /* Appli restée ouverte : UNE seule vérification du code au premier retour sur l'appli
    (code changé par le siège → on redemande le code ; bon code → rien ne change) */
@@ -2700,6 +2703,20 @@ function periode(x){
 function chargerScript(src){
   return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
 }
+/* Une fiche par semaine dans l'historique (23/12/2026). Avant, sans appui sur « Nouvelle fiche », la fiche de la semaine
+   d'avant était reprise avec le même identifiant : l'enregistrement écrasait la précédente.
+   v.enregistre = {jour, debut, fin} du dernier PDF créé ; v.suivi = brouillon créé depuis cette règle. */
+const nouvelIdHebdo = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+function preparerHebdo(){
+  if (v.enregistre && v.enregistre.jour !== dateParDefaut())   // PDF déjà créé un autre jour : fiche vide pour la nouvelle semaine
+    v = brouillons.hebdo = {restaurant: v.restaurant, manager: v.manager};
+  else if (v.fiche && !v.suivi){   // brouillon d'avant cette règle : contenu gardé, mais nouvelle ligne et dates à jour
+    v.fiche = nouvelIdHebdo();
+    const s = semaineParDefaut();
+    if (v.fin && v.fin < s.debut) Object.assign(v, s);
+  }
+  v.suivi = 1;
+}
 let pdfHebdo = null;
 async function creerPdfHebdo(){
   const st = $("#statut");
@@ -2727,19 +2744,40 @@ async function creerPdfHebdo(){
 function nomPdf(x){
   return `Point hebdo - ${x.restaurant} - ${periode(x)}.pdf`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "").replace(/[\\/:*?"<>|]/g, "-");
 }
-// Garde une copie de la fiche dans l'historique (fichier TEST du Drive), pour que le siège puisse la revoir
+/* Garde une copie de la fiche dans l'historique dès que le PDF est créé, sans autre bouton.
+   La fiche attend sur l'appareil tant que le script n'a pas répondu : appli fermée ou réseau coupé, elle repart à l'ouverture suivante. */
+const KEY_ATTENTE = KEY + "-hebdo-attente";
+const lireAttente = () => { try { return JSON.parse(localStorage.getItem(KEY_ATTENTE)) || []; } catch(e) { return []; } };
+const garderAttente = l => { try { localStorage.setItem(KEY_ATTENTE, JSON.stringify(l)); } catch(e) {} };
+function envoyerHebdo(f){
+  return fetch(CONFIG.urlGroupes, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify({action:"hebdo", base: CONFIG.baseDemandes || undefined, code: session ? session.c : "", ...f})})
+    .then(r => r.json()).then(r => {
+      if (!r.ok) throw new Error(r.erreur || "refus");
+      garderAttente(lireAttente().filter(x => JSON.stringify(x) !== JSON.stringify(f)));   // une version plus récente reste en attente
+      return r;
+    });
+}
+let renvoiHebdo = false;
+async function renvoyerHebdos(){
+  if (renvoiHebdo || !session || !CONFIG.urlGroupes) return;
+  renvoiHebdo = true;
+  for (const f of lireAttente()) if (!verrouille() || f.restaurant === session.resto) await envoyerHebdo(f).catch(() => {});
+  renvoiHebdo = false;
+}
 function enregistrerHebdo(st){
+  if (v.enregistre && (v.enregistre.debut !== v.debut || v.enregistre.fin !== v.fin)) v.fiche = nouvelIdHebdo();   // autre semaine = autre ligne
+  v.enregistre = {jour: dateParDefaut(), debut: v.debut, fin: v.fin}; sauver();
   const ligne = document.createElement("div"); ligne.className = "histo-etat"; ligne.textContent = "⏳ Enregistrement dans l'historique…";
   st.appendChild(ligne);
   if (!CONFIG.urlGroupes){ ligne.textContent = "🧪 Simulation : la fiche serait gardée dans l'historique."; return; }
-  const donnees = {...v}; delete donnees.date;
-  fetch(CONFIG.urlGroupes, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body: JSON.stringify({action:"hebdo", base: CONFIG.baseDemandes || undefined, code: session ? session.c : "", restaurant: v.restaurant, manager: v.manager, debut: v.debut, fin: v.fin, fiche: v.fiche, donnees})})
-    .then(r => r.json()).then(r => {
-      if (!r.ok) throw new Error(r.erreur || "refus");
+  const donnees = {...v}; ["date", "suivi", "enregistre"].forEach(k => delete donnees[k]);
+  const f = {restaurant: v.restaurant, manager: v.manager, debut: v.debut, fin: v.fin, fiche: v.fiche, donnees};
+  garderAttente([...lireAttente().filter(x => x.fiche !== f.fiche), f]);
+  envoyerHebdo(f).then(r => {
       ligne.textContent = r.maj ? "🗂️ Fiche mise à jour dans l'historique." : "🗂️ Fiche gardée dans l'historique.";
     }).catch(e => {
-      ligne.textContent = e.message === "code" ? "⚠️ Code refusé : fiche pas gardée dans l'historique. " : "⚠️ Fiche pas encore gardée dans l'historique (connexion ?). ";
+      ligne.textContent = e.message === "code" ? "⚠️ Code refusé : fiche pas gardée dans l'historique. " : "⚠️ Fiche pas encore gardée dans l'historique (connexion ?) : nouvel essai automatique à la prochaine ouverture. ";
       const b = document.createElement("button"); b.className = "btn sec"; b.style.marginTop = "8px"; b.textContent = "Réessayer";
       b.onclick = () => { ligne.remove(); enregistrerHebdo(st); }; ligne.appendChild(b);
     });
