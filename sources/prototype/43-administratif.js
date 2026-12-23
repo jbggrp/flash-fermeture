@@ -1,5 +1,5 @@
-/* ---------- Administratif (15/12/2026) : dossiers Fiches de poste + Hygiène. Contenu dans CONFIG.pages, rien à charger : ouverture immédiate ---------- */
-let ficheOuverte = "", ongletHygiene = "hygiene";
+/* ---------- Administratif (15/12/2026) : dossiers Fiches de poste, Affichages, Contrôle… Contenu dans CONFIG.pages, rien à charger : ouverture immédiate ---------- */
+let ficheOuverte = "", controleOuvert = "";
 function pageAdministratif(p){
   const resto = restoVu();   // aperçu siège : mêmes règles que le restaurant
   const appliOk = t => CONFIG[t] && (!resto || demandeOuverte(t, resto));
@@ -8,7 +8,7 @@ function pageAdministratif(p){
       const d = CONFIG.pages[k]; return d ? `<button type="button" class="appli" data-page="${k}"><span class="ic">${d.emoji}</span><b>${esc(d.titre)}</b>${d.resume ? `<small>${esc(d.resume)}</small>` : ""}</button>` : "";
     }).join("")}</div>`;
   brancherApercu();
-  app.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => { ficheOuverte = ""; recVue = ""; ecranPage(b.dataset.page); }));
+  app.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => { ficheOuverte = ""; controleOuvert = ""; recVue = ""; ecranPage(b.dataset.page); }));
   app.querySelectorAll("[data-app]").forEach(b => b.addEventListener("click", () => ouvrir(b.dataset.app)));
   scrollTo(0,0);
 }
@@ -35,20 +35,24 @@ function pagePostes(p){
 `;
   scrollTo(0,0);
 }
-function pageHygiene(p){
-  const seg = `<div class="seg seg-etapes" style="margin-bottom:14px">${p.onglets.map(o => `<button type="button" data-o="${o.id}" class="${o.id === ongletHygiene ? "on" : ""}">${esc(o.titre)}</button>`).join("")}</div>`;
-  let corps = "";
-  if (ongletHygiene === "hygiene"){
-    const liste = (titre, l) => l.length ? `<p class="aide" style="margin:10px 0 4px">${titre}</p><ul class="ad-liste">${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-    corps = `<section class="card"><h2>🧼 Contrôle d'hygiène (DDPP)</h2>
-        <p class="aide" style="margin:-6px 0 0">Ce que le contrôleur peut demander ou regarder. Chaque restaurant est différent : ce qui ne vous concerne pas (pas de cellule, pas de friteuse…) ne sera pas demandé.</p></section>
-      ${p.rubriques.map(r => `<section class="card"><h2>${esc(r.e + " " + r.t)}</h2>${liste("📄 Documents à présenter", r.d)}${liste("👀 Regardé sur place", r.v)}</section>`).join("")}`;
-  } else {
-    corps = `<section class="card"><h2>🏛️ Contrôle URSSAF & inspection du travail</h2><p class="aide" style="margin:-6px 0 12px">Les documents qui peuvent être demandés le jour du contrôle.</p>
-      <ol class="etapes">${p.urssaf.map(u => `<li><b>${esc(u.t)}</b><div><p class="ad-doc">${esc(u.d)}</p></div></li>`).join("")}</ol></section>`;
+/* Contrôle (Léo 23/12/2026) : liste des 6 contrôles → fiche. Paris pour tous les restaurants, Reims pour L'Apostrophe ; siège sans restaurant choisi = les deux. */
+function pageControle(p){
+  const c = p.controles.find(x => x.id === controleOuvert), resto = restoVu(), zoneDe = r => p.zones[r] || "paris";
+  const zones = [...new Set(resto ? [zoneDe(resto)] : mesRestos().map(r => zoneDe(r.nom)))];
+  if (!c){
+    app.innerHTML = `<section class="card"><p class="aide" style="margin:0 0 12px">Ce que chaque organisme peut demander lors d'un contrôle. Chaque restaurant est différent : ce qui ne vous concerne pas ne sera pas demandé.</p><div class="envois">
+      ${p.controles.map(x => `<button type="button" class="envoi" data-controle="${x.id}"><span class="e">${x.e}</span><span><b>${esc(x.t)}</b><small>${esc(x.resume)}</small></span></button>`).join("")}</div></section>`;
+    app.querySelectorAll("[data-controle]").forEach(b => b.addEventListener("click", () => { controleOuvert = b.dataset.controle; ecranPage("controle"); }));
+    return scrollTo(0,0);
   }
-  app.innerHTML = seg + corps;
-  app.querySelectorAll(".seg-etapes button").forEach(bt => bt.addEventListener("click", () => { ongletHygiene = bt.dataset.o; pageHygiene(p); }));
+  enTete("🔎 Contrôle", c.t, resto || "Groupe JBG", "← Contrôle");
+  const liste = (titre, l) => l.length ? `<p class="aide" style="margin:10px 0 4px">${titre}</p><ul class="ad-liste">${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  const lieu = z => zones.length > 1 ? " · " + p.nomsZones[z] : "";
+  app.innerHTML = `<section class="card"><h2>${esc(c.e + " " + c.t)}</h2>
+      ${zones.map(z => `<p class="ad-info"><span>${esc("Qui contrôle" + lieu(z))}</span>${esc(c.qui[z])}</p>`).join("")}
+      <p class="ad-info"><span>Quand</span>${esc(c.quand)}</p>${c.note ? `<p class="aide" style="margin:12px 0 0">ℹ️ ${esc(c.note)}</p>` : ""}</section>
+    ${c.rubriques.map(r => `<section class="card"><h2>${esc(r.e + " " + r.t)}</h2>${liste("📄 Documents à présenter", r.d)}${liste("👀 Regardé sur place", r.v)}</section>`).join("")}
+    ${c.local ? zones.map(z => `<section class="card"><h2>${esc("📍 Propre à " + p.nomsZones[z])}</h2>${liste("📄 Documents à présenter", c.local[z])}</section>`).join("") : ""}`;
   scrollTo(0,0);
 }
 

@@ -128,6 +128,7 @@ $("#retour").addEventListener("click", () => {
   else if (type && CONFIG[type].parent){ const par = CONFIG[type].parent; type = null; ecranPage(par); }   // feuille de caisse → Administratif
   else if (!type && ecran === "page" && pageOuverte === "recettes" && recVue){ const r = recVue.startsWith("edit:") ? recVue.slice(5) : ""; brouRec = null; recVue = r; ecranPage("recettes"); }   // formulaire → fiche → liste
   else if (!type && ecran === "page" && pageOuverte === "postes" && ficheOuverte){ ficheOuverte = ""; ecranPage("postes"); }   // fiche → liste des fiches
+  else if (!type && ecran === "page" && pageOuverte === "controle" && controleOuvert){ controleOuvert = ""; ecranPage("controle"); }   // un contrôle → liste des contrôles
   else if (!type && ecran === "page" && (CONFIG.pages[pageOuverte] || {}).parent) ecranPage(CONFIG.pages[pageOuverte].parent);   // dossier → Administratif
   else if (!type && ecran === "histo-hebdo") ecranDossierHisto();   // Fiches hebdo → dossier Historique
   else accueil();

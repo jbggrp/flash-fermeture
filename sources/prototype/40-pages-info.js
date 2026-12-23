@@ -9,7 +9,7 @@ function ecranPage(k){
   if (p.versions) return pageEtapes(p);
   if (p.dossiers) return pageAdministratif(p);
   if (p.fiches) return pagePostes(p);
-  if (p.onglets) return pageHygiene(p);
+  if (p.controles) return pageControle(p);
   if (k === "affichages") return pageAffichages(p);
   if (k === "recettes") return pageRecettes(p);
   if (k === "annuaire") return pageAnnuaire(p);
