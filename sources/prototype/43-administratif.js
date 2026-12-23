@@ -35,13 +35,31 @@ function pagePostes(p){
 `;
   scrollTo(0,0);
 }
+/* Case « Envoyer un message » (Léo 23/12/2026) : prévient l'associé du restaurant qu'un contrôle est en cours. WhatsApp s'ouvre avec le message écrit,
+   la personne choisit le contact et envoie. Dépôt public : ni nom ni numéro ici. c = contrôle ouvert, rien = liste (type non précisé). */
+function messageControle(resto, c){
+  const h = new Intl.DateTimeFormat("fr-FR", {timeZone:"Europe/Paris", hour:"2-digit", minute:"2-digit"}).format(new Date()).replace(":", "h");
+  return `🚨 *Contrôle en cours*\nRestaurant : ${resto}\n${c ? `Contrôle : ${c.t}\n` : ""}Heure : ${h}\nMerci de rappeler le restaurant dès que possible.`;
+}
+function carteMessageControle(resto){
+  return `<section class="card"><h2>🚨 Contrôle en cours ?</h2>${resto
+    ? `<p class="aide" style="margin:-6px 0 12px">Prévenez l'associé qui s'occupe du restaurant. WhatsApp s'ouvre avec le message déjà écrit : choisissez l'associé, puis envoyez.</p>
+      <button type="button" class="btn wa" id="msg-controle">Envoyer un message</button>`
+    : `<p class="aide" style="margin:-6px 0 0">Choisissez un restaurant dans « Voir comme » pour envoyer un message à son associé.</p>`}</section>`;
+}
+function brancherMessageControle(resto, c){
+  const b = $("#msg-controle"); if (!b) return;
+  b.addEventListener("click", () => { const t = encodeURIComponent(messageControle(resto, c));
+    if (IPHONE || ANDROID) location.href = "whatsapp://send?text=" + t; else window.open("https://wa.me/?text=" + t, "_blank", "noopener"); });
+}
 /* Contrôle (Léo 23/12/2026) : liste des 6 contrôles → fiche. Paris pour tous les restaurants, Reims pour L'Apostrophe ; siège sans restaurant choisi = les deux. */
 function pageControle(p){
   const c = p.controles.find(x => x.id === controleOuvert), resto = restoVu(), zoneDe = r => p.zones[r] || "paris";
   const zones = [...new Set(resto ? [zoneDe(resto)] : mesRestos().map(r => zoneDe(r.nom)))];
   if (!c){
     app.innerHTML = `<section class="card"><p class="aide" style="margin:0 0 12px">Ce que chaque organisme peut demander lors d'un contrôle. Chaque restaurant est différent : ce qui ne vous concerne pas ne sera pas demandé.</p><div class="envois">
-      ${p.controles.map(x => `<button type="button" class="envoi" data-controle="${x.id}"><span class="e">${x.e}</span><span><b>${esc(x.t)}</b><small>${esc(x.resume)}</small></span></button>`).join("")}</div></section>`;
+      ${p.controles.map(x => `<button type="button" class="envoi" data-controle="${x.id}"><span class="e">${x.e}</span><span><b>${esc(x.t)}</b><small>${esc(x.resume)}</small></span></button>`).join("")}</div></section>${carteMessageControle(resto)}`;
+    brancherMessageControle(resto);
     app.querySelectorAll("[data-controle]").forEach(b => b.addEventListener("click", () => { controleOuvert = b.dataset.controle; ecranPage("controle"); }));
     return scrollTo(0,0);
   }
@@ -52,7 +70,9 @@ function pageControle(p){
       ${zones.map(z => `<p class="ad-info"><span>${esc("Qui contrôle" + lieu(z))}</span>${esc(c.qui[z])}</p>`).join("")}
       <p class="ad-info"><span>Quand</span>${esc(c.quand)}</p>${c.note ? `<p class="aide" style="margin:12px 0 0">ℹ️ ${esc(c.note)}</p>` : ""}</section>
     ${c.rubriques.map(r => `<section class="card"><h2>${esc(r.e + " " + r.t)}</h2>${liste("📄 Documents à présenter", r.d)}${liste("👀 Regardé sur place", r.v)}</section>`).join("")}
-    ${c.local ? zones.map(z => `<section class="card"><h2>${esc("📍 Propre à " + p.nomsZones[z])}</h2>${liste("📄 Documents à présenter", c.local[z])}</section>`).join("") : ""}`;
+    ${c.local ? zones.map(z => `<section class="card"><h2>${esc("📍 Propre à " + p.nomsZones[z])}</h2>${liste("📄 Documents à présenter", c.local[z])}</section>`).join("") : ""}
+    ${carteMessageControle(resto)}`;
+  brancherMessageControle(resto, c);
   scrollTo(0,0);
 }
 
