@@ -1246,13 +1246,13 @@ function accueil(){
 let vueComme = "";   // "" ou le nom du restaurant regardé
 let vueQui = null;   // personne regardée par le siège : {cat, nom, resto?, acces?, estime?, bureau?, envois?, dernier?}
 let catVue = "";     // catégorie ouverte dans l'écran de choix
-let utilisateursVus = null;   // {associes, direction, bureau}
+let utilisateursVus = null;   // {associes, direction, bureau, directeurs:[{nom, resto}], retires:{resto:[noms]}}
 const CATS_VUE = {   // Léo 23/12 : plusieurs restaurants = associé, un seul = direction ; Siège sur une ligne entière au-dessus
   siege:      {emoji:"🏛️", titre:"Siège", aide:""},
   restaurant: {emoji:"🍽️", titre:"Restaurant", aide:"L'accès avec le code du restaurant, partagé par l'équipe."},
   bureau:     {emoji:"🏢", titre:"Bureau", aide:"Code personnel. Arrive directement dans l'espace Bureau."},
   associe:    {emoji:"🤝", titre:"Associé", aide:"Code personnel, plusieurs restaurants."},
-  direction:  {emoji:"👔", titre:"Direction", aide:"Code personnel, un seul restaurant."},
+  direction:  {emoji:"👔", titre:"Direction", aide:"Directeurs d'un seul restaurant, avec leur code personnel ou, à défaut, le code du restaurant."},
   manager:    {emoji:"🧑‍💼", titre:"Manager", aide:"Pas de code personnel : il utilise le code de son restaurant. Noms relevés dans les envois des 30 derniers jours."},
   salarie:    {emoji:"👤", titre:"Salarié", aide:"Aucun accès prévu pour les salariés des restaurants. Avec le code du restaurant, un salarié verrait exactement la même chose que le manager. Choisir un restaurant pour voir quoi."}
 };
@@ -1293,10 +1293,12 @@ async function chargerUtilisateurs(){
   utilisateursVus = r; garderListe("utilisateurs", r);
 }
 // Managers : noms saisis dans les envois des 30 derniers jours, par restaurant (une même personne écrite autrement en majuscules ou accents = une ligne)
-function managersVus(flashs){
-  const depuis = plusJours(dateParDefaut(), -30), par = {};
+const cleNom = n => String(n).normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase();
+function managersVus(flashs){   // sans les directeurs (catégorie Direction) ni les noms retirés par le siège : listes tenues dans le script
+  const depuis = plusJours(dateParDefaut(), -30), par = {}, u = utilisateursVus || {};
+  const hors = new Set([...(u.directeurs || []).map(d => d.resto + "|" + cleNom(d.nom)), ...Object.entries(u.retires || {}).flatMap(([resto, l]) => l.map(n => resto + "|" + cleNom(n)))]);
   (flashs || []).forEach(f => { const nom = String(f.manager || "").trim(); if (!nom || String(f.date) < depuis) return;
-    const k = f.restaurant + "|" + nom.normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase(), m = par[k] = par[k] || {nom, resto: f.restaurant, envois: 0, dernier: ""};
+    const k = f.restaurant + "|" + cleNom(nom); if (hors.has(k)) return; const m = par[k] = par[k] || {nom, resto: f.restaurant, envois: 0, dernier: ""};
     m.envois++; if (f.date > m.dernier){ m.dernier = f.date; m.nom = nom; } });
   return Object.values(par).sort((a, b) => b.envois - a.envois);
 }
@@ -1320,13 +1322,14 @@ async function ecranQui(cat){
     let h = "";
     if (cat === "restaurant" || cat === "salarie") h = CONFIG.restaurants.map(r => ligne(cat === "restaurant" ? {cat, nom: r.nom, resto: r.nom} : {cat, nom: "Un salarié", resto: r.nom}, cat === "restaurant" ? "Code du restaurant" : r.nom, r.couleur)).join("");
     else if (cat === "manager"){ const ms = managersVus(flashs);
-      h = !flashs ? attente : CONFIG.restaurants.map(r => { const l = ms.filter(m => m.resto === r.nom);
+      h = !flashs || !u ? attente : CONFIG.restaurants.map(r => { const l = ms.filter(m => m.resto === r.nom);
         return `<h3>${esc(r.nom)}</h3>` + (l.length ? l.map(m => ligne({cat, ...m}, `${m.envois} envoi${m.envois > 1 ? "s" : ""} · dernier le ${jourMois(m.dernier)}`, r.couleur)).join("") : `<p class="aide">Aucun envoi depuis 30 jours.</p>`); }).join(""); }
     else if (!u) h = attente;
     else if (cat === "bureau") h = u.bureau.filter(b => !u.direction.includes(b.nom)).map(b => ligne({cat, nom: b.nom, bureau: b}, roleBureau(b))).join("");
     else { const restos = a => a.acces.slice(a.acces.indexOf(":") + 1).split("|"), multi = cat === "associe";
       h = (multi ? u.direction.map(n => ligne({cat, nom: n, tout: true, bureau: u.bureau.find(b => b.nom === n) || null}, "Tous les restaurants")).join("") : "")
-        + u.associes.filter(a => restos(a).length > 1 === multi).map(a => ligne({cat, ...a}, restos(a).join(", "), multi ? "" : couleur(restos(a)[0]))).join(""); }
+        + u.associes.filter(a => restos(a).length > 1 === multi).map(a => ligne({cat, ...a}, restos(a).join(", "), multi ? "" : couleur(restos(a)[0]))).join("")
+        + (multi ? "" : (u.directeurs || []).map(d => ligne({cat, ...d}, d.resto, couleur(d.resto))).join("")); }
     app.innerHTML = `<section class="card"><div class="cats">${Object.entries(CATS_VUE).map(([k, x]) => `<button type="button" data-cat="${k}" class="${k === cat ? "on" : ""}${k === "siege" ? " large" : ""}">${x.emoji} ${esc(x.titre)}</button>`).join("")}</div></section>
       <section class="card"><h2>${c.emoji} ${esc(c.titre)}</h2><p class="aide" style="margin:-8px 0 12px">${esc(c.aide)}</p><div class="quis">${h}</div></section>`;
     app.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => ecranQui(b.dataset.cat)));
@@ -1337,11 +1340,11 @@ async function ecranQui(cat){
   if (cat === "restaurant" || cat === "salarie") return;
   try {
     if (cat === "manager"){
-      const c = session.c;
+      const c = session.c, liste = chargerUtilisateurs().then(() => true, () => !!utilisateursVus);
       if (!flashs){ const copie = await cacheLire(cleHisto(c)); if (copie && copie.flashs){ flashs = copie.flashs; if (ici()) dessiner(); } }
-      const r = await lireHistoriqueScript(c); if (!r.ok) throw new Error("code"); flashs = r.flashs || [];
+      const r = await lireHistoriqueScript(c), noms = await liste; if (!r.ok || !noms) throw new Error("code"); flashs = r.flashs || [];
     } else await chargerUtilisateurs();
-  } catch(e) { erreur = true; if (cat === "manager" ? flashs : utilisateursVus) return; }   // on garde la copie affichée
+  } catch(e) { erreur = true; if (utilisateursVus && (cat !== "manager" || flashs)) return; }   // on garde la copie affichée
   if (ici()) dessiner();
 }
 function voirComme(q){ vueQui = q; vueComme = q.resto || ""; filtreHebdo = ""; accueil(); }
@@ -1360,7 +1363,7 @@ function droitsQui(){
   if (cat === "siege" || q.tout){ const eq = equipeBureau(q.nom);
     return {est: q.tout ? "Associé" : "Compte siège", acces: q.tout ? "Code personnel, accès complet comme le siège" : "Accès siège complet", voit: ["Tous les restaurants", lecture, "Tout l'historique : Flash, points hebdo, visites", eq.length && "Les fiches mensuelles de son équipe : " + et(eq.map(u => u.nom)), !q.tout && "Toutes les fiches du bureau, en lecture"],
       fait: [...fait, "Saisir et modifier le CA TTC estimé", "Faire une visite restaurant", "Voir l'appli comme chaque utilisateur", eq.length && "Avec son code dans l'espace Bureau : compléter et signer les fiches de son équipe"], non: [!q.tout && "Modifier une fiche du bureau"]}; }
-  return {est: (cat === "manager" ? "Manager · " : cat === "salarie" ? "Salarié · " : "Équipe · ") + q.resto, acces: cat === "salarie" ? "Aucun accès prévu ; voici ce qu'ouvre le code du restaurant" : "Code du restaurant, partagé par l'équipe",
+  return {est: (cat === "direction" ? "Directeur · " : cat === "manager" ? "Manager · " : cat === "salarie" ? "Salarié · " : "Équipe · ") + q.resto, acces: cat === "salarie" ? "Aucun accès prévu ; voici ce qu'ouvre le code du restaurant" : cat === "direction" ? "Pas de code personnel : code du restaurant, partagé par l'équipe" : "Code du restaurant, partagé par l'équipe",
     voit: ["Son restaurant seulement", lecture], fait, non: ["Les autres restaurants", "L'historique des envois", "Le bureau et les visites"]};
 }
 const visiteBureau = nom => /^l[ée]o\b/i.test(nom);   // même règle que voitVisite() dans bureau/
