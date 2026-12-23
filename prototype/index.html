@@ -1270,7 +1270,7 @@ function accueilBureauApercu(){   // les tuiles de bureau/ (code personnel) ; un
 
 /* ---------- Notifications (15/12/2026) : Firebase Cloud Messaging ----------
    Le téléphone s'abonne avec le code du restaurant (script urlRecaps) ; le script envoie une notification
-   à chaque nouvelle fiche (au restaurant concerné + siège) et à chaque mise à jour de l'appli (à tous).
+   à chaque nouvelle fiche (au restaurant concerné + siège). Pas de notification pour les mises à jour de l'appli.
    Le SDK Firebase n'est chargé qu'au clic sur « Activer » : l'accueil reste instantané. */
 const KEY_NOTIF = "flash-jbg-proto-notif";
 const notifEtat = () => { try { const x = JSON.parse(localStorage.getItem(KEY_NOTIF)); return x && session && x.c === session.c ? x : null; } catch(e) { return null; } };
@@ -1280,9 +1280,9 @@ function blocNotif(){
   if (!CONFIG.notif || vueComme) return "";
   if (iosHorsEcran()) return `<div class="notif-bloc"><b>🔔 Notifications</b><small>Sur iPhone : touche Partager <span style="font-size:16px">⬆️</span> puis « Sur l'écran d'accueil », et ouvre l'appli depuis l'écran d'accueil pour pouvoir les activer.</small></div>`;
   if (!notifPossible()) return "";
-  if (notifEtat() && Notification.permission === "granted") return `<div class="notif-bloc ok"><b>🔔 Notifications activées</b><small>Tu es prévenu des nouvelles fiches et des mises à jour.</small><button type="button" id="notif-test">Tester</button></div>`;
+  if (notifEtat() && Notification.permission === "granted") return `<div class="notif-bloc ok"><b>🔔 Notifications activées</b><small>Tu es prévenu des nouvelles fiches.</small><button type="button" id="notif-test">Tester</button></div>`;
   if (Notification.permission === "denied") return `<div class="notif-bloc"><b>🔕 Notifications bloquées</b><small>Autorise-les dans les réglages du navigateur pour ce site, puis reviens ici.</small></div>`;
-  return `<div class="notif-bloc"><b>🔔 Être prévenu</b><small>Nouvelles fiches objectifs, points hebdo, analyses et mises à jour de l'appli.</small><button type="button" id="notif-on">Activer</button></div>`;
+  return `<div class="notif-bloc"><b>🔔 Être prévenu</b><small>Nouvelles fiches objectifs, points hebdo et analyses.</small><button type="button" id="notif-on">Activer</button></div>`;
 }
 function brancherNotif(){
   if ($("#notif-on")) $("#notif-on").addEventListener("click", activerNotif);
