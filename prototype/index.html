@@ -1636,6 +1636,7 @@ async function pageEstime(p){
   if (id && $(`[data-est="${id}"]`)) $(`[data-est="${id}"]`).focus();
 }
 const montantEst = d => { const x = String(estimeSaisie[d] ?? (estimeR.jours[d] ?? "")).trim().replace(/[\s\u00a0\u202f€]/g, "").replace(",", "."); return x === "" || !/^\d+(\.\d+)?$/.test(x) ? null : +x; };
+const estApercu = lundi => siegeReel() && !!vueQui && !!vueQui.estime && estimeR.lundis.includes(lundi);   // le siège regarde comme une personne qui saisit : ses champs s'affichent, sans enregistrement
 const estOuverte = lundi => estimeR.peut && estimeR.lundis.includes(lundi);
 /* Objectif restant d'un mois : objectif du siège − CA déjà réalisé ; puis ce qu'il restera une fois l'estimation retirée */
 function resteDuMois(mois){
@@ -1660,12 +1661,13 @@ function blocsReste(){
 function dessinerEstime(){
   const nom = estimeResto(), prochain = plusJours(lundiDe(dateParDefaut()), 7), cette = plusJours(prochain, -7);
   if (!estimeSem) estimeSem = estOuverte(cette) && semaineDe(cette).some(d => estimeR.jours[d] === undefined) ? cette : prochain;
-  const jours = semaineDe(estimeSem), ouverte = estOuverte(estimeSem), o = objectifs && objectifs[nom] ? objectifs[nom].jours : {}, r = (caJours && caJours[nom]) || {};
+  const jours = semaineDe(estimeSem), apercu = estApercu(estimeSem), ouverte = estOuverte(estimeSem) || apercu, o = objectifs && objectifs[nom] ? objectifs[nom].jours : {}, r = (caJours && caJours[nom]) || {};
   app.innerHTML = `<div id="est-haut"></div>
     <section class="card"><div class="seg" style="margin-bottom:12px">${[[cette, "Cette semaine"], [prochain, "Semaine prochaine"]].map(([l, t]) => `<button type="button" data-sem="${l}" class="${l === estimeSem ? "on" : ""}">${t}</button>`).join("")}</div>
       <h2>Semaine ${esc(periode({debut: jours[0], fin: jours[6]}))}</h2>
+      ${apercu ? `<div class="statut" style="margin:0 0 12px">👁️ Aperçu depuis le siège. Avec son code, ${esc(vueQui.nom)} remplit, modifie et enregistre ces montants ici. Depuis le siège, rien n'est modifiable.</div>` : ""}
       <form id="form-estime">${jours.map(d => `<div class="est-jour"><label for="est-${d}"><b>${esc(dateLongue(d))}</b><small>${o[d] !== undefined ? "Siège : " + eur(o[d]) + " TTC" : "Siège : pas d'objectif"}${r[d] !== undefined ? " · Réalisé : " + eur(r[d]) + " TTC" : ""}</small></label>
-        ${ouverte ? `<span class="est-champ"><input type="text" inputmode="decimal" id="est-${d}" data-est="${d}" value="${esc(estimeSaisie[d] ?? estimeR.jours[d] ?? "")}" placeholder="0" autocomplete="off"><i>€ TTC</i></span>` : `<b class="est-lu">${estimeR.jours[d] === undefined ? "—" : eur(estimeR.jours[d])}</b>`}</div>`).join("")}
+        ${ouverte ? `<span class="est-champ"><input type="text" inputmode="decimal" id="est-${d}" data-est="${d}" value="${esc(estimeSaisie[d] ?? estimeR.jours[d] ?? "")}" placeholder="0" autocomplete="off"${apercu ? " readonly" : ""}><i>€ TTC</i></span>` : `<b class="est-lu">${estimeR.jours[d] === undefined ? "—" : eur(estimeR.jours[d])}</b>`}</div>`).join("")}
         <div class="calc" id="est-total"></div>
         ${ouverte ? `<p class="aide" id="est-manque"></p><button type="submit" class="btn" id="est-ok" style="margin-top:10px">Enregistrer l'estimation</button>`
           : `<p class="aide">${estimeR.peut ? "Semaine commencée : l'estimation n'est plus modifiable." : "Lecture seule : la saisie est réservée à la direction du restaurant."}</p>`}
@@ -1685,7 +1687,7 @@ function majEstime(){
   const siege = jours.every(d => o[d] !== undefined) ? jours.reduce((s, d) => s + +o[d], 0) : null;
   $("#est-haut").innerHTML = blocsReste();
   $("#est-total").innerHTML = `<div><b>${manque === 7 ? "—" : eur(m.reduce((s, x) => s + (x || 0), 0))}</b><span>Total estimé TTC</span></div><div><b>${siege === null ? "—" : eur(siege)}</b><span>Total siège TTC</span></div>`;
-  if ($("#est-ok")){ $("#est-ok").disabled = manque > 0; $("#est-manque").textContent = manque ? `Encore ${manque} jour${manque > 1 ? "s" : ""} à remplir (0 si le restaurant est fermé).` : ""; }
+  if ($("#est-ok")){ $("#est-ok").disabled = manque > 0 || estApercu(estimeSem); $("#est-manque").textContent = manque && !estApercu(estimeSem) ? `Encore ${manque} jour${manque > 1 ? "s" : ""} à remplir (0 si le restaurant est fermé).` : ""; }
 }
 async function enregistrerEstime(){
   const lundi = estimeSem, montants = semaineDe(lundi).map(montantEst), b = $("#est-ok"), c = session.c;
