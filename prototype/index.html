@@ -1118,7 +1118,7 @@ const envoi = () => CONFIG.envois[type] || (estAppli() ? CONFIG[type] : null);
 let ecran = "accueil";   // sans formulaire ouvert : "accueil" (2 tuiles) ou "recaps" (choix du récap)
 const demandeOuverte = (t, r) => CONFIG[t].restaurants.includes(r);
 const limite = r => (CONFIG.envoisLimites || {})[r];   // envois autorisés pour ce restaurant, ou rien = tous
-const envoisVisibles = () => { const l = restoVu() && limite(restoVu()); return Object.entries(CONFIG.envois).filter(([k]) => !l || l.includes(k)); };
+const envoisVisibles = () => { const l = restoVu() ? limite(restoVu()) : associe() && mesRestos().every(r => limite(r.nom)) ? mesRestos().flatMap(r => limite(r.nom)) : null; return Object.entries(CONFIG.envois).filter(([k]) => !l || l.includes(k)); };
 
 function dateParDefaut(){
   // heure de Paris, quel que soit le réglage du téléphone ; avant 6h du matin = service de la veille
@@ -1181,7 +1181,7 @@ function deconnecter(){ vueComme = ""; session = null; objectifs = null; caJours
 function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil d'un restaurant (sélecteur « Voir comme »)
   if (resto && limite(resto)) return {tuiles: (CONFIG.applisLimitees || {})[resto] || [], pages: ((CONFIG.pagesLimitees || {})[resto] || []).filter(k => pageOuverteA(k, resto)), siege: false};   // restaurant limité : le Flash (+ ses tuiles autorisées)
   const tel = verrouille() || apercu;
-  return {tuiles: CONFIG.accueil.applis.filter(t => !tel || demandeOuverte(t, resto)),
+  return {tuiles: CONFIG.accueil.applis.filter(t => tel ? demandeOuverte(t, resto) : !associe() || mesRestos().some(r => demandeOuverte(t, r.nom) && (!limite(r.nom) || ((CONFIG.applisLimitees || {})[r.nom] || []).includes(t)))),
     pages: CONFIG.accueil.pages.filter(k => pageOuverteA(k, resto)), siege: !tel && !!CONFIG.urlGroupes};
 }
 function pageOuverteA(k, resto){ const p = CONFIG.pages[k]; return !!p && (!p.restaurants || !resto || p.restaurants.includes(resto)); }   // page réservée à certains restaurants (ex. Classement)
