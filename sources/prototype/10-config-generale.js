@@ -50,7 +50,7 @@ const CONFIG = {
   applisLimitees: {"L'Apostrophe": ["hebdo"]},   /* tuiles de l'accueil d'un restaurant limité (en plus du Flash) */
   pagesLimitees: {"L'Apostrophe": ["recap", "administratif", "estime"]},    /* pages d'info autorisées pour un restaurant limité (Léo 15/12 : Récapitulatif ; Léo 21/12 : Administratif) */
   /* Avis Google lus tout seuls (API Google Business Profile, fiches dont le siège est administrateur ; Léo 17/12) : Flash fermeture */
-  avisGoogleAuto: ["Les Turbines", "La Java", "Café Ribe", "Les Romantiques", "Le Soleil d'Or"],   /* Romantiques et Soleil d'Or ajoutés le 18/12 (Léo) */
+  avisGoogleAuto: ["Les Turbines", "La Java", "Café Ribe", "Les Romantiques", "Le Soleil d'Or", "Maison Saint-Honoré"],   /* Romantiques et Soleil d'Or ajoutés le 18/12, Maison Saint-Honoré le 23/12 (Léo) */
   urlAvis: "https://script.google.com/macros/s/AKfycbykkoy9ddxtOolBvOSR9JckK4GCxTQOnLegr2T1EnrxDKikzl7gz8AAO3di-dtzHqlV/exec",   /* script Google « JBG avis » (compte siège, projet Cloud JBG avis) ; vide = saisie à la main partout */
   /* Codes d'accès : vérifiés par le script Google (onglet du script « CODES_RESTO »), plus rien ici. */
   restaurants: [
