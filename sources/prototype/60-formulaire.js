@@ -23,7 +23,8 @@ function ouvrir(t){
   majDate();
   const autres = Object.values(brouillons);
   if (!v.manager){ const m = autres.find(b => b && b.manager); if (m) v.manager = m.manager; }
-  if (restoVu()) v.restaurant = restoVu();   // code du restaurant, ou « Voir comme » du siège
+  const seulResto = restoVu() || (mesRestos().length === 1 ? mesRestos()[0].nom : "");   // directeur d'un seul restaurant : déjà choisi
+  if (seulResto) v.restaurant = seulResto;   // code du restaurant, ou « Voir comme » du siège
   else if (!v.restaurant){ const r = autres.find(b => b && b.restaurant); if (r) v.restaurant = r.restaurant; }
   if (estAppli(t) && v.restaurant && !demandeOuverte(t, v.restaurant)) v.restaurant = "";
   if (t === "hebdo"){
@@ -84,7 +85,7 @@ function rendu(){
     <section class="card"><h2>${esc(s.titre)}<span class="cpt" id="cpt-${i}"></span></h2>
       <div class="grid">${s.champs.map(champ).join("")}</div>
       ${s.calc || s.groupe ? `<div class="calc" id="calc"></div>` : ""}
-      ${s.cumul && apo(v) ? `<div class="calc" id="calc-cumul"></div><p class="cumul-note" id="cumul-note"></p><div id="ref-hebdo"></div>` : ""}
+      ${s.cumul && apo(v) ? `<div class="calc" id="calc-cumul"></div><p class="cumul-note" id="cumul-note"></p>` : ""}${s.cumul && accesEstime() ? `<div id="ref-hebdo"></div>` : ""}
     </section>`).join("");
   lier(); maj(); scrollTo(0, y);
 }
@@ -95,7 +96,7 @@ function champ(f){
   if (f.type === "liste"){
     const r = CONFIG.restaurants.find(x => x.nom === val);
     html = r && !choixResto
-      ? `<div class="resto-choisi"><span class="pastille" style="background:${r.couleur}"></span><b>${esc(r.nom)}</b>${restoVu() ? "" : `<button type="button" class="lien" id="changer-resto">Changer</button>`}</div>`
+      ? `<div class="resto-choisi"><span class="pastille" style="background:${r.couleur}"></span><b>${esc(r.nom)}</b>${restoVu() || mesRestos().length === 1 ? "" : `<button type="button" class="lien" id="changer-resto">Changer</button>`}</div>`
       : `<div class="tuiles">${mesRestos().filter(x => !estAppli() || demandeOuverte(type, x.nom)).map(x => `<button type="button" class="tuile${val===x.nom?" on":""}" data-resto="${esc(x.nom)}" style="--t:${x.couleur}">${esc(x.nom)}</button>`).join("")}</div>`;
   } else if (f.type === "boutons"){
     const r = val?.r;

@@ -6,7 +6,7 @@ function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil
     pages: CONFIG.accueil.pages.filter(k => pageOuverteA(k, resto)), siege: !tel && !!CONFIG.urlGroupes};
 }
 function pageOuverteA(k, resto){ const p = CONFIG.pages[k];
-  if (p && p.perso && (!CONFIG.urlEstime || !(associe() || siegeReel()) || (siegeReel() && vueComme) || (!resto && !mesRestos().some(r => p.restaurants.includes(r.nom))))) return false;   // accès personnels et siège (Léo 23/12 : « siège doit tout pouvoir faire ») ; absente de la vue d'un restaurant, comme pour l'équipe
+  if (p && p.perso && !accesEstime()) return false;   // accès personnels et siège (Léo 23/12 : « siège doit tout pouvoir faire ») ; absente de la vue d'un restaurant, comme pour l'équipe
   return !!p && (!p.restaurants || !resto || p.restaurants.includes(resto)); }   // page réservée à certains restaurants (ex. Classement)
 function accueilVide(){ const t = tuilesAccueil(restoVu(), !verrouille() && !!restoVu()); return !t.tuiles.length && !t.pages.length && !t.siege; }
 function accueil(){

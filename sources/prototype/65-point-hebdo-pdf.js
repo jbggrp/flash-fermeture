@@ -40,6 +40,7 @@ async function creerPdfHebdo(){
     if (!window.jspdf.jsPDF.API.autoTable) await chargerScript("lib/jspdf.plugin.autotable.min.js");
     const k = apo(v) && cumulHebdo(v);   // CA cumulé figé dans la fiche (l'historique siège refait le PDF avec ces chiffres)
     if (k) Object.assign(v, {cumul_au: k.au, ca_cumul: k.ca ?? "", obj_cumul: k.obj ?? ""});
+    if (accesEstime() && !repEstime(v.restaurant)) await chargerEstime(v.restaurant).catch(() => {});
     const ref = referencesHebdo(v); if (ref) v.references = ref; else delete v.references;   // figé aussi
     const blob = dessinerHebdo(v);
     const nom = nomPdf(v);
@@ -143,7 +144,7 @@ function dessinerHebdo(v, quand){
   doc.setFont("helvetica", "normal"); doc.text(t(v.produit), M + 103, y, {maxWidth: L - 103});
   y += 2; doc.setDrawColor(200); doc.setLineWidth(0.2); doc.line(M, y, M + L, y); y += 4.5;
 
-  const serre = !!v.references;   // tableau des CA en plus (L'Apostrophe) : lignes un peu plus serrées pour tenir sur 1 page
+  const serre = !!v.references;   // tableau des CA en plus (accès personnels et siège) : lignes un peu plus serrées pour tenir sur 1 page
   const titre = (n, txt, aide) => {
     place(14);
     doc.setFillColor(...OR); doc.rect(M, y - 4, 1.4, 5.5, "F");
