@@ -9,13 +9,20 @@ $("#wa").addEventListener("click", e => {
   if (!$("#wa").classList.contains("verrou")) return;
   e.preventDefault(); e.stopImmediatePropagation();
   $("#rappel").hidden = false;
-  $("#rappel").textContent = "⛔ Envoi des photos obligatoire avant le message : appuyer d'abord sur « 1. Envoyer les photos ».";
+  $("#rappel").textContent = "⛔ Envoi des photos obligatoire avant le message : appuyer d'abord sur le bouton « 1. ».";
 }, true);
 
 // Android : le lien wa.me échoue souvent (message long, appli installée sur l'écran d'accueil).
 // On passe par le menu de partage du téléphone, sinon on ouvre WhatsApp directement.
 const ANDROID = /Android/i.test(navigator.userAgent);
+// iPhone et iPad (un iPad récent se présente comme un Mac, mais tactile)
+const IPHONE = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 $("#wa").addEventListener("click", async e => {
+  if (IPHONE){   // ouvre WhatsApp directement, message déjà écrit (wa.me passait par une page web intermédiaire)
+    e.preventDefault();
+    location.href = "whatsapp://send?text=" + encodeURIComponent($("#apercu").textContent);
+    return;
+  }
   if (!ANDROID) return;
   e.preventDefault();
   const msg = $("#apercu").textContent;
@@ -36,7 +43,7 @@ function montrerSecours(){
   $("#envoyer-photo").hidden = !n;
   if (photosExigees().length) verrouMessage(true);
 }
-/* Android : dans un groupe WhatsApp, plusieurs photos + texte arrivent en photos séparées, chacune avec le message
+/* Android (et iPhone, photos seules) : dans un groupe WhatsApp, plusieurs photos + texte arrivent en photos séparées, chacune avec le message
    en légende. On assemble donc les photos en une seule image (même mise en page qu'un album WhatsApp :
    la 1re en grand, les autres en dessous) : une photo, un message, comme sur iPhone. */
 let montage = null;   // {cle, file} préparé à l'ouverture de la fenêtre d'envoi (le partage doit partir tout de suite au clic)
@@ -65,8 +72,22 @@ async function preparerMontage(files){
   montage = {cle, file: new File([blob], "photos-" + Date.now() + ".jpg", {type: "image/jpeg"})};
   return montage;
 }
+/* iPhone (Let's start, Avant midi) : un seul bouton. Il partage les photos (groupées en une image), puis ouvre WhatsApp
+   avec le message. Si iPhone n'ouvre pas WhatsApp tout seul, le même bouton devient « Envoyer le message ». */
+let photosParties = false;
+const ouvrirMessage = () => { location.href = "whatsapp://send?text=" + encodeURIComponent($("#apercu").textContent); };
+async function envoyerEnchaine(files){
+  if (photosParties) return ouvrirMessage();
+  await navigator.share({files});
+  photosParties = true;
+  $("#tout").textContent = "Envoyer le message";
+  $("#copier").hidden = false;
+  $("#rappel").hidden = false;
+  $("#rappel").textContent = `✅ ${photosJointes().length > 1 ? "Photos envoyées" : "Photo envoyée"}. WhatsApp s'ouvre avec le message : choisis le même groupe. S'il ne s'ouvre pas, appuie sur « Envoyer le message ».`;
+  setTimeout(ouvrirMessage, 400);   // laisse le menu de partage se fermer
+}
 function fichiersAPartager(files){
-  if (!ANDROID || files.length < 2) return files;
+  if (!(ANDROID || IPHONE) || files.length < 2) return files;
   const cle = files.map(f => f.name + f.size + f.lastModified).join("|");
   return montage && montage.cle === cle ? [montage.file] : files;
 }
@@ -74,6 +95,7 @@ $("#tout").addEventListener("click", async () => {
   const files = fichiersAPartager(photosJointes()), text = $("#apercu").textContent;
   try { navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {}); } catch(e) {}
   try {
+    if (IPHONE) return await envoyerEnchaine(files);
     await navigator.share({files, text});
     $("#rappel").hidden = false;
     $("#rappel").textContent = "✅ Envoyé. Si le texte n'apparaît pas sous les photos dans le groupe, colle-le : il est déjà copié.";
@@ -92,7 +114,8 @@ $("#envoyer-photo").addEventListener("click", async () => {
     if (partageFichiers(files)) {
       await navigator.share({files});
       if (photosExigees().length) { verrouMessage(false); $("#wa").textContent = "2. Puis envoyer le message"; }
-      if (envoi().photosAvant) $("#rappel").textContent = "✅ Photos envoyées. Appuie maintenant sur « 2. Puis envoyer le message ».";
+      if (IPHONE) $("#copier").hidden = false;   // secours si WhatsApp ne s'ouvre pas : copier puis coller
+      if (envoi().photosAvant) $("#rappel").textContent = `✅ ${files.length > 1 ? "Photos envoyées" : "Photo envoyée"}. Appuie maintenant sur « 2. Puis envoyer le message » et choisis le même groupe.`;
       return;
     }
   } catch(e) { if (e.name === "AbortError") return; }
