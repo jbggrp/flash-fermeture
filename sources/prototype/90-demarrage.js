@@ -1,4 +1,4 @@
-const chargerEstimeHebdo = () => chargerEstime().then(() => { if (type === "hebdo") maj(); }).catch(() => {});
+const chargerEstimeHebdo = () => chargerEstime(estimeResto()).then(() => { if (type === "hebdo") maj(); }).catch(() => {});
 rendu(); chargerObjectifs(); chargerCumul(); chargerEstimeHebdo(); photosReprendre();
 if (session && new URLSearchParams(location.search).get("ouvrir") === "recap"){ history.replaceState(null, "", location.pathname); ecranPage("recap"); }   // clic sur une notification de fiche
 try { const q = JSON.parse(sessionStorage.getItem("flash-jbg-proto-vue-qui")); sessionStorage.removeItem("flash-jbg-proto-vue-qui");   // retour de l'espace Bureau : on garde la personne regardée

@@ -772,7 +772,7 @@ const CONFIG = {
     administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["annuaire", "etapes", "postes", "affichages", "controle"]},
     /* CA TTC estimé (Léo 23/12/2026) : la direction estime le CA de la semaine suivante, jour par jour. perso:1 = jamais avec le code du restaurant
        (accès personnels et siège seulement) ; le script décide qui peut saisir, les autres lisent. */
-    estime: {titre:"CA TTC estimé", emoji:"📈", resume:"Semaine prochaine, jour par jour", restaurants:["L'Apostrophe"], perso:1},
+    estime: {titre:"CA TTC estimé", emoji:"📈", resume:"Semaine prochaine, jour par jour", perso:1},
     /* Cuisine (Léo 18/12/2026) : Fiches techniques, sorties d'Administratif (Contrôle hygiène reparti dans Administratif le 23/12) */
     cuisine: {titre:"Cuisine", emoji:"🍳", resume:"Fiches techniques", dossiers:["recettes"]},   /* app:xxx = formulaire (même règle d'ouverture par restaurant qu'à l'accueil) */
     /* Fiches de poste 2026/2027 (Léo 18/12/2026, PDF « Fiches de poste JBG 2026-2027 ») : tous les postes jusqu'à manager de restaurant, sans les directeurs.
@@ -1234,7 +1234,7 @@ function ecranConnexion(msg){
     accueil(); chargerObjectifs(); chargerCumul(); chargerEstimeHebdo();
   });
 }
-function deconnecter(){ vueComme = ""; vueQui = null; utilisateursVus = null; contactsControle = null; session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); localStorage.removeItem("flash-jbg-proto-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} oublierListes(); estimeR = null; cacheVider(); historique = []; contactsAnnuaire = null; fichesHebdo = null; fichesRecap = null; type = null; ecranConnexion(); }
+function deconnecter(){ vueComme = ""; vueQui = null; utilisateursVus = null; contactsControle = null; estimes = {}; estimesDemandes = {}; estimeChoix = ""; session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); localStorage.removeItem("flash-jbg-proto-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} oublierListes(); cacheVider(); historique = []; contactsAnnuaire = null; fichesHebdo = null; fichesRecap = null; type = null; ecranConnexion(); }
 
 /* ---------- Écran 2 : accueil, 2 grandes tuiles ---------- */
 function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil d'un restaurant (sélecteur « Voir comme »)
@@ -1244,7 +1244,7 @@ function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil
     pages: CONFIG.accueil.pages.filter(k => pageOuverteA(k, resto)), siege: !tel && !!CONFIG.urlGroupes};
 }
 function pageOuverteA(k, resto){ const p = CONFIG.pages[k];
-  if (p && p.perso && (!CONFIG.urlEstime || !(associe() || siegeReel()) || (siegeReel() && vueComme) || (!resto && !mesRestos().some(r => p.restaurants.includes(r.nom))))) return false;   // accès personnels et siège (Léo 23/12 : « siège doit tout pouvoir faire ») ; absente de la vue d'un restaurant, comme pour l'équipe
+  if (p && p.perso && !accesEstime()) return false;   // accès personnels et siège (Léo 23/12 : « siège doit tout pouvoir faire ») ; absente de la vue d'un restaurant, comme pour l'équipe
   return !!p && (!p.restaurants || !resto || p.restaurants.includes(resto)); }   // page réservée à certains restaurants (ex. Classement)
 function accueilVide(){ const t = tuilesAccueil(restoVu(), !verrouille() && !!restoVu()); return !t.tuiles.length && !t.pages.length && !t.siege; }
 function accueil(){
@@ -1339,7 +1339,8 @@ async function chargerUtilisateurs(){
 const cleNom = n => String(n).normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase();
 function managersVus(flashs){   // sans les directeurs (catégorie Direction) ni les noms retirés par le siège : listes tenues dans le script
   const depuis = plusJours(dateParDefaut(), -30), par = {}, u = utilisateursVus || {};
-  const hors = new Set([...(u.directeurs || []).map(d => d.resto + "|" + cleNom(d.nom)), ...Object.entries(u.retires || {}).flatMap(([resto, l]) => l.map(n => resto + "|" + cleNom(n)))]);
+  const codes = (u.associes || []).map(a => ({nom: a.nom, resto: a.acces.slice(a.acces.indexOf(":") + 1)})).filter(a => !a.resto.includes("|"));   // directeurs avec un code personnel
+  const hors = new Set([...codes, ...(u.directeurs || [])].map(d => d.resto + "|" + cleNom(d.nom)).concat(Object.entries(u.retires || {}).flatMap(([resto, l]) => l.map(n => resto + "|" + cleNom(n)))));
   (flashs || []).forEach(f => { const nom = String(f.manager || "").trim(); if (!nom || String(f.date) < depuis) return;
     const k = f.restaurant + "|" + cleNom(nom); if (hors.has(k)) return; const m = par[k] = par[k] || {nom, resto: f.restaurant, envois: 0, dernier: ""};
     m.envois++; if (f.date > m.dernier){ m.dernier = f.date; m.nom = nom; } });
@@ -1402,7 +1403,7 @@ function droitsQui(){
   const t = tuilesAccueil(vueComme, !!vueComme), titres = l => l.map(k => CONFIG.pages[k].titre), lecture = et(titres(t.pages.filter(k => k !== "estime"))), envoyer = et(envoisVisibles().map(([, e]) => e.titre)), remplir = et(t.tuiles.map(k => CONFIG[k].titre));
   const fait = ["Envoyer : " + envoyer, remplir && "Remplir : " + remplir];
   if (q.acces) return {est: cat === "associe" ? "Associé" : "Direction · " + mesRestos().map(r => r.nom).join(", "), acces: "Code personnel", voit: [(cat === "associe" ? "Ses restaurants : " : "Son restaurant : ") + et(mesRestos().map(r => r.nom)), lecture, (cat === "associe" ? "L'historique de ses restaurants" : "L'historique de son restaurant") + " (Flash et points hebdo)"],
-    fait: [...fait, q.estime && "Saisir le CA TTC estimé de la semaine suivante", cat !== "associe" && "Prévenir l'associé en cas de contrôle (tuile Contrôle)"], non: ["Les autres restaurants", "Le bureau et les évaluations", "Les visites restaurant"]};
+    fait: [...fait, q.estime && "Saisir le CA TTC estimé de la semaine suivante", cat !== "associe" && (contactsControle || lireListe("contacts-controle") || {})[mesRestos()[0].nom] && "Prévenir l'associé en cas de contrôle (tuile Contrôle)"], non: ["Les autres restaurants", "Le bureau et les évaluations", "Les visites restaurant"]};
   if (cat === "siege" || q.tout){ const eq = equipeBureau(q.nom);
     return {est: q.tout ? "Associé" : "Compte siège", acces: q.tout ? "Code personnel, accès complet comme le siège" : "Accès siège complet", voit: ["Tous les restaurants", lecture, "Tout l'historique : Flash, points hebdo, visites", eq.length && "Les fiches mensuelles de son équipe : " + et(eq.map(u => u.nom)), !q.tout && "Toutes les fiches du bureau, en lecture"],
       fait: [...fait, "Saisir et modifier le CA TTC estimé", "Faire une visite restaurant", "Voir l'appli comme chaque utilisateur", eq.length && "Avec son code dans l'espace Bureau : compléter et signer les fiches de son équipe"], non: [!q.tout && "Modifier une fiche du bureau"]}; }
@@ -1598,7 +1599,7 @@ function prechargerListes(){
   renvoyerHebdos();
   if (CONFIG.accueil.pages.includes("annuaire")) rafraichirAnnuaire().catch(() => {});
   if (tuilesAccueil(verrouille() ? session.resto : "").siege){ rafraichirHebdo().catch(() => {}); if (!associe()) prechargerBureau(); prechargerHistorique(); }
-  if (siegeReel()) chargerUtilisateurs().catch(() => {});
+  if (siegeReel()){ chargerUtilisateurs().catch(() => {}); chargerContactsControle().catch(() => {}); }
   if (CONFIG.urlRecaps && tuilesAccueil(restoVu()).pages.includes("recap")){
     if (!fichesRecap) fichesRecap = lireListe("recap");
     rafraichirRecap().catch(() => {}).finally(() => prechargerPdfs(pdfsAPrecharger()));
@@ -1642,47 +1643,55 @@ function ecranPage(k){
 /* ---------- CA TTC estimé (Léo 23/12/2026) ----------
    La direction saisit le CA TTC estimé de chaque jour de la semaine suivante. En haut : ce qu'il reste à faire pour l'objectif du mois.
    L'objectif du siège (onglet « Objectifs ») n'est jamais modifié : le point hebdo montre réalisé / N-1 / estimé siège / estimé directeur.
-   estimeR = réponse du script : {peut, lundis, jours:{date: montant}, n1:{date: montant}} */
-let estimeR = null, estimeSem = "", estimeSaisie = {};
-const estimeResto = () => CONFIG.pages.estime.restaurants[0];
+   Tous les restaurants (Léo 24/12/2026), avec les accès personnels et le siège seulement : jamais avec le code du restaurant.
+   estimes = {restaurant: réponse du script {peut, lundis, jours:{date: montant}, n1:{date: montant}}} */
+let estimes = {}, estimeChoix = "", estimeSem = "", estimeSaisie = {}, estimesDemandes = {};
+const accesEstime = () => !!CONFIG.urlEstime && !vueComme && (associe() || siegeReel());   // vue d'un restaurant (« Voir comme ») : absent, comme pour l'équipe
+const estimeResto = () => { const l = mesRestos().map(r => r.nom); return l.length === 1 ? l[0] : l.includes(estimeChoix) ? estimeChoix : ""; };   // "" = restaurant à choisir
+const repEstime = nom => estimes[nom] || (estimes[nom] = lireListe("estime-" + nom));
 const plusJours = (s, n) => { const d = new Date(s + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
 const semaineDe = lundi => [0,1,2,3,4,5,6].map(i => plusJours(lundi, i));
 const lundiDe = s => plusJours(s, -((new Date(s + "T12:00").getDay() + 6) % 7));
 const KEY_ESTIME = "flash-jbg-proto-estime-saisie";
-async function appelEstime(corps){
+async function appelEstime(nom, corps){
   const c = session.c, r = await fetch(CONFIG.urlEstime, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body: JSON.stringify({action:"estime", base: CONFIG.baseDemandes || undefined, code: c, restaurant: estimeResto(), ...corps})}).then(x => x.json());
+    body: JSON.stringify({action:"estime", base: CONFIG.baseDemandes || undefined, code: c, restaurant: nom, ...corps})}).then(x => x.json());
   if (!r.ok) throw new Error(r.erreur || "refus");
   if (!session || session.c !== c) throw new Error("code");
-  estimeR = r; garderListe("estime", r); return r;
+  estimes[nom] = r; garderListe("estime-" + nom, r); return r;
 }
-async function chargerEstime(){
-  if (!session || !CONFIG.urlEstime || !mesRestos().some(r => r.nom === estimeResto()) || (verrouille() && session.resto !== estimeResto())) return;
-  if (!estimeR) estimeR = lireListe("estime");
-  await appelEstime({op:"lire"});
+async function chargerEstime(nom){
+  if (!session || !accesEstime() || !nom || !mesRestos().some(r => r.nom === nom)) return;
+  await appelEstime(nom, {op:"lire"});
 }
+const choixEstime = nom => mesRestos().length < 2 ? "" : `<section class="card"><label for="est-resto"><b>Restaurant</b></label><select id="est-resto" style="margin-top:8px">${nom ? "" : `<option value="">Choisir le restaurant…</option>`}${mesRestos().map(r => `<option ${r.nom === nom ? "selected" : ""}>${esc(r.nom)}</option>`).join("")}</select></section>`;
+function brancherChoixEstime(){ const s = $("#est-resto"); if (s) s.addEventListener("change", () => { estimeChoix = s.value; pageEstime(CONFIG.pages.estime); }); }
 async function pageEstime(p){
   if (!session) return ecranConnexion();
-  const nom = estimeResto(), ici = () => ecran === "page" && pageOuverte === "estime" && session;
+  const nom = estimeResto(), ici = () => ecran === "page" && pageOuverte === "estime" && session && estimeResto() === nom;
   document.documentElement.style.setProperty("--c", couleur(nom));
-  enTete(`${p.emoji} ${p.titre}`, nom, "", "← Accueil");
+  enTete(`${p.emoji} ${p.titre}`, nom || "Choisir le restaurant", "", "← Accueil");
   estimeSem = ""; estimeSaisie = {};
-  try { const x = JSON.parse(localStorage.getItem(KEY_ESTIME)); if (x && x.c === session.c) estimeSaisie = x.s; } catch(e) {}
-  if (!estimeR) estimeR = lireListe("estime");
-  if (estimeR) dessinerEstime(); else app.innerHTML = `<section class="card"><div class="statut">⏳ Chargement…</div></section>`;
+  try { const x = JSON.parse(localStorage.getItem(KEY_ESTIME)); if (x && x.c === session.c && x.s[nom]) estimeSaisie = x.s[nom]; } catch(e) {}
+  if (!nom){ app.innerHTML = choixEstime(""); brancherChoixEstime(); scrollTo(0,0); return; }
+  if (repEstime(nom)) dessinerEstime(); else app.innerHTML = `<section class="card"><div class="statut">⏳ Chargement…</div></section>`;
   scrollTo(0,0);
-  const [r] = await Promise.allSettled([chargerEstime(), chargerObjectifs(), chargerCumul()]);
+  const [r] = await Promise.allSettled([chargerEstime(nom), chargerObjectifs(), chargerCumul()]);
   if (!ici()) return;
-  if (r.status === "rejected" && !estimeR){
-    app.innerHTML = `<section class="card"><div class="statut ko">⚠️ Page indisponible (${r.reason.message === "code" ? "code refusé" : "connexion ?"}).</div><button type="button" class="btn sec" id="re-estime">Réessayer</button></section>`;
-    $("#re-estime").addEventListener("click", () => ecranPage("estime")); return;
+  if (r.status === "rejected" && !repEstime(nom)){
+    app.innerHTML = `${choixEstime(nom)}<section class="card"><div class="statut ko">⚠️ Page indisponible (${r.reason.message === "code" ? "code refusé" : "connexion ?"}).</div><button type="button" class="btn sec" id="re-estime">Réessayer</button></section>`;
+    brancherChoixEstime(); $("#re-estime").addEventListener("click", () => ecranPage("estime")); return;
   }
   const f = document.activeElement, id = f && f.dataset ? f.dataset.est : "";   // saisie commencée pendant le chargement : on garde la case active
   dessinerEstime();
   if (id && $(`[data-est="${id}"]`)) $(`[data-est="${id}"]`).focus();
 }
-const montantEst = d => { const x = String(estimeSaisie[d] ?? (estimeR.jours[d] ?? "")).trim().replace(/[\s\u00a0\u202f€]/g, "").replace(",", "."); return x === "" || !/^\d+(\.\d+)?$/.test(x) ? null : +x; };
-const estOuverte = lundi => estimeR.peut && estimeR.lundis.includes(lundi);
+const montantEst = d => { const x = String(estimeSaisie[d] ?? (repEstime(estimeResto()).jours[d] ?? "")).trim().replace(/[\s\u00a0\u202f€]/g, "").replace(",", "."); return x === "" || !/^\d+(\.\d+)?$/.test(x) ? null : +x; };
+const estOuverte = lundi => { const e = repEstime(estimeResto()); return e.peut && e.lundis.includes(lundi); };
+function garderSaisie(c, nom, saisie){   // brouillon gardé restaurant par restaurant
+  try { let x = null; try { x = JSON.parse(localStorage.getItem(KEY_ESTIME)); } catch(e) {}
+    localStorage.setItem(KEY_ESTIME, JSON.stringify({c, s: {...(x && x.c === c ? x.s : {}), [nom]: saisie}})); } catch(e) {}
+}
 /* Objectif restant d'un mois : objectif du siège − CA déjà réalisé ; puis ce qu'il restera une fois l'estimation retirée */
 function resteDuMois(mois){
   const nom = estimeResto(), o = objectifs && objectifs[nom] ? objectifs[nom].jours : {}, r = (caJours && caJours[nom]) || {}, auj = dateParDefaut();
@@ -1704,10 +1713,10 @@ function blocsReste(){
   }).join("");
 }
 function dessinerEstime(){
-  const nom = estimeResto(), prochain = plusJours(lundiDe(dateParDefaut()), 7), cette = plusJours(prochain, -7);
+  const nom = estimeResto(), estimeR = repEstime(nom), prochain = plusJours(lundiDe(dateParDefaut()), 7), cette = plusJours(prochain, -7);
   if (!estimeSem) estimeSem = estOuverte(cette) && semaineDe(cette).some(d => estimeR.jours[d] === undefined) ? cette : prochain;
   const jours = semaineDe(estimeSem), ouverte = estOuverte(estimeSem), o = objectifs && objectifs[nom] ? objectifs[nom].jours : {}, r = (caJours && caJours[nom]) || {};
-  app.innerHTML = `<div id="est-haut"></div>
+  app.innerHTML = `${choixEstime(nom)}<div id="est-haut"></div>
     <section class="card"><div class="seg" style="margin-bottom:12px">${[[cette, "Cette semaine"], [prochain, "Semaine prochaine"]].map(([l, t]) => `<button type="button" data-sem="${l}" class="${l === estimeSem ? "on" : ""}">${t}</button>`).join("")}</div>
       <h2>Semaine ${esc(periode({debut: jours[0], fin: jours[6]}))}</h2>
       ${ouverte && siegeReel() ? `<p class="aide" style="margin:-6px 0 10px">Saisie depuis le siège : elle remplace l'estimation de la direction.</p>` : ""}
@@ -1718,10 +1727,11 @@ function dessinerEstime(){
           : `<p class="aide">${estimeR.peut ? "Semaine commencée : l'estimation n'est plus modifiable." : "Lecture seule : la saisie est réservée à la direction du restaurant."}</p>`}
         <div class="statut" id="est-statut" hidden style="margin:12px 0 0"></div>
       </form></section>`;
+  brancherChoixEstime();
   app.querySelectorAll("[data-sem]").forEach(b => b.addEventListener("click", () => { estimeSem = b.dataset.sem; dessinerEstime(); }));
   app.querySelectorAll("[data-est]").forEach(i => i.addEventListener("input", () => {
     estimeSaisie[i.dataset.est] = i.value;
-    try { localStorage.setItem(KEY_ESTIME, JSON.stringify({c: session.c, s: estimeSaisie})); } catch(e) {}
+    garderSaisie(session.c, nom, estimeSaisie);
     $("#est-statut").hidden = true; majEstime();
   }));
   $("#form-estime").addEventListener("submit", e => { e.preventDefault(); enregistrerEstime(); });
@@ -1735,24 +1745,25 @@ function majEstime(){
   if ($("#est-ok")){ $("#est-ok").disabled = manque > 0; $("#est-manque").textContent = manque ? `Encore ${manque} jour${manque > 1 ? "s" : ""} à remplir (0 si le restaurant est fermé).` : ""; }
 }
 async function enregistrerEstime(){
-  const lundi = estimeSem, montants = semaineDe(lundi).map(montantEst), b = $("#est-ok"), c = session.c;
+  const lundi = estimeSem, montants = semaineDe(lundi).map(montantEst), b = $("#est-ok"), c = session.c, nom = estimeResto(), saisie = estimeSaisie;
   if (montants.some(x => x === null) || b.disabled) return;
   b.disabled = true; b.textContent = "Enregistrement…";
   let msg = "✅ Estimation enregistrée.", ok = true;
   try {
-    await appelEstime({op:"enregistrer", lundi, montants});
-    semaineDe(lundi).forEach(d => delete estimeSaisie[d]);
-    try { localStorage.setItem(KEY_ESTIME, JSON.stringify({c, s: estimeSaisie})); } catch(e) {}
+    await appelEstime(nom, {op:"enregistrer", lundi, montants});
+    semaineDe(lundi).forEach(d => delete saisie[d]);
+    garderSaisie(c, nom, saisie);
   } catch(e) { ok = false; msg = {code: "⚠️ Code refusé.", "accès refusé": "⚠️ Ce code ne permet pas de saisir l'estimation.", semaine: "⚠️ Cette semaine n'est plus ouverte à la saisie."}[e.message] || "⚠️ Pas enregistré (connexion ?). Les montants sont gardés ici : réessayer."; }
-  if (ecran !== "page" || pageOuverte !== "estime" || !session) return;
+  if (ecran !== "page" || pageOuverte !== "estime" || !session || estimeResto() !== nom) return;   // autre restaurant choisi entre-temps
   dessinerEstime();
   const st = $("#est-statut"); st.hidden = false; st.className = "statut " + (ok ? "ok" : "ko"); st.textContent = msg;
 }
 /* Point hebdo : les 4 CA TTC de la semaine, jour par jour. N-1 = même jour de semaine, 364 jours plus tôt. null si aucune donnée. */
 function referencesHebdo(x){
-  if (!CONFIG.urlEstime || x.restaurant !== estimeResto() || !x.debut || !x.fin) return null;
+  if (!accesEstime() || !x.restaurant || !x.debut || !x.fin) return null;
+  if (!estimesDemandes[x.restaurant]){ estimesDemandes[x.restaurant] = 1; chargerEstime(x.restaurant).then(() => { if (type === "hebdo") maj(); }).catch(() => {}); }
   const jours = []; for (let d = x.debut; d <= x.fin && jours.length < 7; d = plusJours(d, 1)) jours.push(d);
-  const o = objectifs && objectifs[x.restaurant] ? objectifs[x.restaurant].jours : {}, r = (caJours && caJours[x.restaurant]) || {}, e = estimeR || {jours: {}, n1: {}};
+  const o = objectifs && objectifs[x.restaurant] ? objectifs[x.restaurant].jours : {}, r = (caJours && caJours[x.restaurant]) || {}, e = repEstime(x.restaurant) || {jours: {}, n1: {}};
   const prendre = (src, dec) => jours.map(d => { const y = src[dec ? plusJours(d, dec) : d]; return y === undefined ? null : +y; });
   return {jours, lignes: [["Réalisé", prendre(r)], ["N-1", prendre(e.n1, -364)], ["Estimé siège", prendre(o)], ["Estimé directeur", prendre(e.jours)]]};
 }
@@ -2396,7 +2407,8 @@ function ouvrir(t){
   majDate();
   const autres = Object.values(brouillons);
   if (!v.manager){ const m = autres.find(b => b && b.manager); if (m) v.manager = m.manager; }
-  if (restoVu()) v.restaurant = restoVu();   // code du restaurant, ou « Voir comme » du siège
+  const seulResto = restoVu() || (mesRestos().length === 1 ? mesRestos()[0].nom : "");   // directeur d'un seul restaurant : déjà choisi
+  if (seulResto) v.restaurant = seulResto;   // code du restaurant, ou « Voir comme » du siège
   else if (!v.restaurant){ const r = autres.find(b => b && b.restaurant); if (r) v.restaurant = r.restaurant; }
   if (estAppli(t) && v.restaurant && !demandeOuverte(t, v.restaurant)) v.restaurant = "";
   if (t === "hebdo"){
@@ -2457,7 +2469,7 @@ function rendu(){
     <section class="card"><h2>${esc(s.titre)}<span class="cpt" id="cpt-${i}"></span></h2>
       <div class="grid">${s.champs.map(champ).join("")}</div>
       ${s.calc || s.groupe ? `<div class="calc" id="calc"></div>` : ""}
-      ${s.cumul && apo(v) ? `<div class="calc" id="calc-cumul"></div><p class="cumul-note" id="cumul-note"></p><div id="ref-hebdo"></div>` : ""}
+      ${s.cumul && apo(v) ? `<div class="calc" id="calc-cumul"></div><p class="cumul-note" id="cumul-note"></p>` : ""}${s.cumul && accesEstime() ? `<div id="ref-hebdo"></div>` : ""}
     </section>`).join("");
   lier(); maj(); scrollTo(0, y);
 }
@@ -2468,7 +2480,7 @@ function champ(f){
   if (f.type === "liste"){
     const r = CONFIG.restaurants.find(x => x.nom === val);
     html = r && !choixResto
-      ? `<div class="resto-choisi"><span class="pastille" style="background:${r.couleur}"></span><b>${esc(r.nom)}</b>${restoVu() ? "" : `<button type="button" class="lien" id="changer-resto">Changer</button>`}</div>`
+      ? `<div class="resto-choisi"><span class="pastille" style="background:${r.couleur}"></span><b>${esc(r.nom)}</b>${restoVu() || mesRestos().length === 1 ? "" : `<button type="button" class="lien" id="changer-resto">Changer</button>`}</div>`
       : `<div class="tuiles">${mesRestos().filter(x => !estAppli() || demandeOuverte(type, x.nom)).map(x => `<button type="button" class="tuile${val===x.nom?" on":""}" data-resto="${esc(x.nom)}" style="--t:${x.couleur}">${esc(x.nom)}</button>`).join("")}</div>`;
   } else if (f.type === "boutons"){
     const r = val?.r;
@@ -2650,7 +2662,8 @@ function maj(){
     const e = x && x.ca !== null && x.obj !== null ? x.ca - x.obj : null;
     k.innerHTML = `<div><b>${x && x.ca !== null ? eur(x.ca) : "—"}</b><span>CA cumulé du mois TTC</span></div><div><b>${x && x.obj !== null ? eur(x.obj) : "—"}</b><span>🎯 CA cumulé TTC</span></div><div><b>${e === null ? "—" : (e >= 0 ? "✅ " : "❌ ") + signe(e) + " €"}</b><span>Écart</span></div>`;
     $("#cumul-note").textContent = x ? `Automatique : du 1er au ${au} inclus (Flash fermeture, sinon Cashpad).` : "Choisis les dates.";
-    $("#ref-hebdo").innerHTML = blocReferences(v); }
+  }
+  if ($("#ref-hebdo")) $("#ref-hebdo").innerHTML = blocReferences(v);
   const c = calculs(), el = $("#calc");
   if (el && type === "groupe") el.innerHTML = `<div><b>${+v.pax || "—"}</b><span>Participants</span></div><div><b>${c.montant ? eur(c.montant) : "—"}</b><span>Montant estimé TTC</span></div>`;
   else if (el) el.innerHTML = `<div><b>${eur(c.ca)}</b><span>CA total TTC</span></div>`
@@ -2987,6 +3000,7 @@ async function creerPdfHebdo(){
     if (!window.jspdf.jsPDF.API.autoTable) await chargerScript("lib/jspdf.plugin.autotable.min.js");
     const k = apo(v) && cumulHebdo(v);   // CA cumulé figé dans la fiche (l'historique siège refait le PDF avec ces chiffres)
     if (k) Object.assign(v, {cumul_au: k.au, ca_cumul: k.ca ?? "", obj_cumul: k.obj ?? ""});
+    if (accesEstime() && !repEstime(v.restaurant)) await chargerEstime(v.restaurant).catch(() => {});
     const ref = referencesHebdo(v); if (ref) v.references = ref; else delete v.references;   // figé aussi
     const blob = dessinerHebdo(v);
     const nom = nomPdf(v);
@@ -3090,7 +3104,7 @@ function dessinerHebdo(v, quand){
   doc.setFont("helvetica", "normal"); doc.text(t(v.produit), M + 103, y, {maxWidth: L - 103});
   y += 2; doc.setDrawColor(200); doc.setLineWidth(0.2); doc.line(M, y, M + L, y); y += 4.5;
 
-  const serre = !!v.references;   // tableau des CA en plus (L'Apostrophe) : lignes un peu plus serrées pour tenir sur 1 page
+  const serre = !!v.references;   // tableau des CA en plus (accès personnels et siège) : lignes un peu plus serrées pour tenir sur 1 page
   const titre = (n, txt, aide) => {
     place(14);
     doc.setFillColor(...OR); doc.rect(M, y - 4, 1.4, 5.5, "F");
@@ -3410,7 +3424,7 @@ function afficherHistorique(){
   }).join("");
 }
 
-const chargerEstimeHebdo = () => chargerEstime().then(() => { if (type === "hebdo") maj(); }).catch(() => {});
+const chargerEstimeHebdo = () => chargerEstime(estimeResto()).then(() => { if (type === "hebdo") maj(); }).catch(() => {});
 rendu(); chargerObjectifs(); chargerCumul(); chargerEstimeHebdo(); photosReprendre();
 if (session && new URLSearchParams(location.search).get("ouvrir") === "recap"){ history.replaceState(null, "", location.pathname); ecranPage("recap"); }   // clic sur une notification de fiche
 try { const q = JSON.parse(sessionStorage.getItem("flash-jbg-proto-vue-qui")); sessionStorage.removeItem("flash-jbg-proto-vue-qui");   // retour de l'espace Bureau : on garde la personne regardée

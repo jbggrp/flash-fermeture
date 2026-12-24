@@ -32,7 +32,7 @@
     administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["annuaire", "etapes", "postes", "affichages", "controle"]},
     /* CA TTC estimé (Léo 23/12/2026) : la direction estime le CA de la semaine suivante, jour par jour. perso:1 = jamais avec le code du restaurant
        (accès personnels et siège seulement) ; le script décide qui peut saisir, les autres lisent. */
-    estime: {titre:"CA TTC estimé", emoji:"📈", resume:"Semaine prochaine, jour par jour", restaurants:["L'Apostrophe"], perso:1},
+    estime: {titre:"CA TTC estimé", emoji:"📈", resume:"Semaine prochaine, jour par jour", perso:1},
     /* Cuisine (Léo 18/12/2026) : Fiches techniques, sorties d'Administratif (Contrôle hygiène reparti dans Administratif le 23/12) */
     cuisine: {titre:"Cuisine", emoji:"🍳", resume:"Fiches techniques", dossiers:["recettes"]},   /* app:xxx = formulaire (même règle d'ouverture par restaurant qu'à l'accueil) */
     /* Fiches de poste 2026/2027 (Léo 18/12/2026, PDF « Fiches de poste JBG 2026-2027 ») : tous les postes jusqu'à manager de restaurant, sans les directeurs.

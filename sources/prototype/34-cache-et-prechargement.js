@@ -92,7 +92,7 @@ function prechargerListes(){
   renvoyerHebdos();
   if (CONFIG.accueil.pages.includes("annuaire")) rafraichirAnnuaire().catch(() => {});
   if (tuilesAccueil(verrouille() ? session.resto : "").siege){ rafraichirHebdo().catch(() => {}); if (!associe()) prechargerBureau(); prechargerHistorique(); }
-  if (siegeReel()) chargerUtilisateurs().catch(() => {});
+  if (siegeReel()){ chargerUtilisateurs().catch(() => {}); chargerContactsControle().catch(() => {}); }
   if (CONFIG.urlRecaps && tuilesAccueil(restoVu()).pages.includes("recap")){
     if (!fichesRecap) fichesRecap = lireListe("recap");
     rafraichirRecap().catch(() => {}).finally(() => prechargerPdfs(pdfsAPrecharger()));

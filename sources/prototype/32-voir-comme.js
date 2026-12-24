@@ -55,7 +55,8 @@ async function chargerUtilisateurs(){
 const cleNom = n => String(n).normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase();
 function managersVus(flashs){   // sans les directeurs (catégorie Direction) ni les noms retirés par le siège : listes tenues dans le script
   const depuis = plusJours(dateParDefaut(), -30), par = {}, u = utilisateursVus || {};
-  const hors = new Set([...(u.directeurs || []).map(d => d.resto + "|" + cleNom(d.nom)), ...Object.entries(u.retires || {}).flatMap(([resto, l]) => l.map(n => resto + "|" + cleNom(n)))]);
+  const codes = (u.associes || []).map(a => ({nom: a.nom, resto: a.acces.slice(a.acces.indexOf(":") + 1)})).filter(a => !a.resto.includes("|"));   // directeurs avec un code personnel
+  const hors = new Set([...codes, ...(u.directeurs || [])].map(d => d.resto + "|" + cleNom(d.nom)).concat(Object.entries(u.retires || {}).flatMap(([resto, l]) => l.map(n => resto + "|" + cleNom(n)))));
   (flashs || []).forEach(f => { const nom = String(f.manager || "").trim(); if (!nom || String(f.date) < depuis) return;
     const k = f.restaurant + "|" + cleNom(nom); if (hors.has(k)) return; const m = par[k] = par[k] || {nom, resto: f.restaurant, envois: 0, dernier: ""};
     m.envois++; if (f.date > m.dernier){ m.dernier = f.date; m.nom = nom; } });
@@ -118,7 +119,7 @@ function droitsQui(){
   const t = tuilesAccueil(vueComme, !!vueComme), titres = l => l.map(k => CONFIG.pages[k].titre), lecture = et(titres(t.pages.filter(k => k !== "estime"))), envoyer = et(envoisVisibles().map(([, e]) => e.titre)), remplir = et(t.tuiles.map(k => CONFIG[k].titre));
   const fait = ["Envoyer : " + envoyer, remplir && "Remplir : " + remplir];
   if (q.acces) return {est: cat === "associe" ? "Associé" : "Direction · " + mesRestos().map(r => r.nom).join(", "), acces: "Code personnel", voit: [(cat === "associe" ? "Ses restaurants : " : "Son restaurant : ") + et(mesRestos().map(r => r.nom)), lecture, (cat === "associe" ? "L'historique de ses restaurants" : "L'historique de son restaurant") + " (Flash et points hebdo)"],
-    fait: [...fait, q.estime && "Saisir le CA TTC estimé de la semaine suivante", cat !== "associe" && "Prévenir l'associé en cas de contrôle (tuile Contrôle)"], non: ["Les autres restaurants", "Le bureau et les évaluations", "Les visites restaurant"]};
+    fait: [...fait, q.estime && "Saisir le CA TTC estimé de la semaine suivante", cat !== "associe" && (contactsControle || lireListe("contacts-controle") || {})[mesRestos()[0].nom] && "Prévenir l'associé en cas de contrôle (tuile Contrôle)"], non: ["Les autres restaurants", "Le bureau et les évaluations", "Les visites restaurant"]};
   if (cat === "siege" || q.tout){ const eq = equipeBureau(q.nom);
     return {est: q.tout ? "Associé" : "Compte siège", acces: q.tout ? "Code personnel, accès complet comme le siège" : "Accès siège complet", voit: ["Tous les restaurants", lecture, "Tout l'historique : Flash, points hebdo, visites", eq.length && "Les fiches mensuelles de son équipe : " + et(eq.map(u => u.nom)), !q.tout && "Toutes les fiches du bureau, en lecture"],
       fait: [...fait, "Saisir et modifier le CA TTC estimé", "Faire une visite restaurant", "Voir l'appli comme chaque utilisateur", eq.length && "Avec son code dans l'espace Bureau : compléter et signer les fiches de son équipe"], non: [!q.tout && "Modifier une fiche du bureau"]}; }
