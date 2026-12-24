@@ -160,7 +160,12 @@ $("#valider").addEventListener("click", () => {
   $("#envoyer-photo").textContent = (avant ? "1. " : "") + (n > 1 ? `Envoyer les ${n} photos` : "Envoyer la photo");
   $("#wa").textContent = avant ? "2. Puis envoyer le message" : "Envoyer le message sur WhatsApp";
   // WhatsApp coupe la légende d'une photo à 1 024 caractères : un message plus long (Flash fermeture) part à part, en entier
-  const unClic = n > 0 && msg.length <= LEGENDE_MAX && partageTout(ph, msg);
+  // iPhone : WhatsApp ne garde que la photo et jette le texte (constaté le 22/12) → un seul bouton qui enchaîne : les photos,
+  // puis WhatsApp rouvert tout seul avec le vrai texte (image unique avec le texte dedans refusée par Léo le 24/12).
+  // Sauf le Flash fermeture (Léo 22/12), qui garde ses 2 boutons.
+  const enchaine = avant && IPHONE && partageFichiers(ph);
+  photosParties = false;
+  const unClic = enchaine || (n > 0 && !IPHONE && msg.length <= LEGENDE_MAX && partageTout(ph, msg));
   // Un seul bouton quand le téléphone sait partager photos + message d'un coup ; sinon envoi en 2 fois
   $("#tout").hidden = !unClic;
   $("#tout").textContent = n > 1 ? `Envoyer les ${n} photos + le message` : "Envoyer la photo + le message";
@@ -172,10 +177,19 @@ $("#valider").addEventListener("click", () => {
   $("#rappel").hidden = !n;
   $("#rappel").textContent = unClic ? "📸 Un seul clic : choisis le groupe WhatsApp, le message part avec les photos."
     : long ? `📸 Message trop long pour partir avec ${n > 1 ? "les photos" : "la photo"} (WhatsApp le couperait) : envoie d'abord le message, puis ${n > 1 ? "les photos" : "la photo"} dans le même groupe.`
-    : avant ? "📸 Envoie d'abord les photos dans le groupe, puis le message : il arrivera juste sous la dernière photo."
+    : avant ? `📸 Envoie d'abord ${n > 1 ? "les photos" : "la photo"} dans le groupe, puis reviens ici envoyer le message dans le même groupe.`
     : `📸 Envoie d'abord le message, puis ${n > 1 ? "les photos" : "la photo"} dans le même groupe.`;
   verrouMessage(photosExigees().length > 0);
   if (unClic && ANDROID && n > 1) preparerMontage(ph).catch(() => {});
+  $("#tout").disabled = false;
+  if (enchaine){
+    $("#rappel").textContent = `📸 Un seul bouton : choisis le groupe pour ${n > 1 ? "les photos" : "la photo"}, puis WhatsApp s'ouvre avec le message. Choisis le même groupe.`;
+    if (n > 1){   // le partage doit partir tout de suite au clic : les photos sont groupées avant
+      const pret = () => { if ($("#apercu").textContent === msg) $("#tout").disabled = false; };
+      $("#tout").disabled = true;
+      preparerMontage(ph).then(pret, pret);   // en cas d'échec : photos envoyées séparément
+    }
+  }
   $("#modal").classList.add("open");
   enregistrer(msg);
 });
