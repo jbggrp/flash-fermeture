@@ -86,7 +86,7 @@ async function ecranQui(cat){
         return `<h3>${esc(r.nom)}</h3>` + (l.length ? l.map(m => ligne({cat, ...m}, `${m.envois} envoi${m.envois > 1 ? "s" : ""} · dernier le ${jourMois(m.dernier)}`, r.couleur)).join("") : `<p class="aide">Aucun envoi depuis 30 jours.</p>`); }).join(""); }
     else if (!u) h = attente;
     else if (cat === "bureau") h = u.bureau.filter(b => !u.direction.includes(b.nom)).map(b => ligne({cat, nom: b.nom, bureau: b}, roleBureau(b))).join("");
-    else { const restos = a => a.acces.slice(a.acces.indexOf(":") + 1).split("|"), multi = cat === "associe";
+    else { const restos = a => a.acces.slice(a.acces.indexOf(":") + 1).split("|").filter(r => !estRetire(r)), multi = cat === "associe";
       h = (multi ? u.direction.map(n => ligne({cat, nom: n, tout: true, bureau: u.bureau.find(b => b.nom === n) || null}, "Tous les restaurants")).join("") : "")
         + u.associes.filter(a => restos(a).length > 1 === multi).map(a => ligne({cat, ...a}, restos(a).join(", "), multi ? "" : couleur(restos(a)[0]))).join("")
         + (multi ? "" : (u.directeurs || []).map(d => ligne({cat, ...d}, d.resto, couleur(d.resto))).join("")); }
