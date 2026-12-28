@@ -84,7 +84,7 @@ function rendu(){
     <section class="card"><h2>${esc(s.titre)}<span class="cpt" id="cpt-${i}"></span></h2>
       <div class="grid">${s.champs.map(champ).join("")}</div>
       ${s.calc || s.groupe ? `<div class="calc" id="calc"></div>` : ""}
-      ${s.cumul && apo(v) ? `<div class="calc" id="calc-cumul"></div><p class="cumul-note" id="cumul-note"></p>` : ""}
+      ${s.cumul && apo(v) ? `<div class="calc" id="calc-cumul"></div><p class="cumul-note" id="cumul-note"></p>` : ""}${s.cumul && accesEstime() ? `<div id="ref-hebdo"></div>` : ""}
     </section>`).join("");
   lier(); maj(); scrollTo(0, y);
 }

@@ -88,6 +88,7 @@ let dernierPrechargement = 0;
 function prechargerListes(){
   if (!session || !CONFIG.urlGroupes || Date.now() - dernierPrechargement < 60000) return;   // au plus 1 fois par minute
   dernierPrechargement = Date.now();
+  chargerEstimeHebdo();
   renvoyerHebdos();
   if (CONFIG.accueil.pages.includes("annuaire")) rafraichirAnnuaire().catch(() => {});
   if (tuilesAccueil(verrouille() ? session.resto : "").siege){ rafraichirHebdo().catch(() => {}); if (!associe()) prechargerBureau(); prechargerHistorique(); }

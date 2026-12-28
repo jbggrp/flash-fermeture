@@ -1,4 +1,5 @@
-rendu(); chargerObjectifs(); chargerCumul(); photosReprendre();
+const chargerEstimeHebdo = () => chargerEstime(estimeResto()).then(() => { if (type === "hebdo") maj(); }).catch(() => {});
+rendu(); chargerObjectifs(); chargerCumul(); chargerEstimeHebdo(); photosReprendre();
 if (session && new URLSearchParams(location.search).get("ouvrir") === "recap"){ history.replaceState(null, "", location.pathname); ecranPage("recap"); }   // clic sur une notification de fiche
 if (session && !verrouille() && location.hash === "#historique"){ history.replaceState(null, "", location.pathname); ecranDossierHisto(); }   // retour depuis Visites restaurant
 if (session) rafraichirJetonNotif();

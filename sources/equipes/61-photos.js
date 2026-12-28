@@ -96,7 +96,9 @@ function maj(){
   if (k){ const x = cumulHebdo(v), au = x && new Date(x.au + "T12:00").toLocaleDateString("fr-FR", {day:"numeric", month:"long"});
     const e = x && x.ca !== null && x.obj !== null ? x.ca - x.obj : null;
     k.innerHTML = `<div><b>${x && x.ca !== null ? eur(x.ca) : "—"}</b><span>CA cumulé du mois TTC</span></div><div><b>${x && x.obj !== null ? eur(x.obj) : "—"}</b><span>🎯 CA cumulé TTC</span></div><div><b>${e === null ? "—" : (e >= 0 ? "✅ " : "❌ ") + signe(e) + " €"}</b><span>Écart</span></div>`;
-    $("#cumul-note").textContent = x ? `Automatique : du 1er au ${au} inclus (Flash fermeture, sinon Cashpad).` : "Choisis les dates."; }
+    $("#cumul-note").textContent = x ? `Automatique : du 1er au ${au} inclus (Flash fermeture, sinon Cashpad).` : "Choisis les dates.";
+  }
+  if ($("#ref-hebdo")) $("#ref-hebdo").innerHTML = blocReferences(v);
   const c = calculs(), el = $("#calc");
   if (el && type === "groupe") el.innerHTML = `<div><b>${+v.pax || "—"}</b><span>Participants</span></div><div><b>${c.montant ? eur(c.montant) : "—"}</b><span>Montant estimé TTC</span></div>`;
   else if (el) el.innerHTML = `<div><b>${eur(c.ca)}</b><span>CA total TTC</span></div>`

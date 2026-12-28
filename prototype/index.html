@@ -1038,7 +1038,7 @@ const restoVu = () => !session ? "" : verrouille() ? session.resto : vueComme ||
 function versEquipes(){
   if (!session || siegeReel() || prototypeOuvert()) return false;
   try { localStorage.setItem("flash-jbg-session", JSON.stringify(session)); localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {}
-  session = null; location.replace("../"); return true;
+  session = null; location.replace("../" + location.search); return true;
 }
 versEquipes();
 
