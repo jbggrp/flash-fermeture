@@ -350,6 +350,7 @@ function ecranTodo(){
 
 /* ---------- Visite restaurant : checklist état du restaurant (Léo seulement, demande 18/12) ---------- */
 const VIS = {
+  retires: ["Les Parisiennes", "Le Grand Bleu", "Chez Lulu"],   // retirés pour l'instant (28/12), comme CONFIG.restaurantsRetires de l'accueil
   restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","L'Apostrophe","Le Grand Bleu","Chez Lulu"],
   points: ["Rangement général", "État des toilettes", "État du bar", "État de la cuisine et de la salle", "Éclairage", "Dressage des tables", "Lancement des horaires de service"],
   notes: [["✅", "Bien", "v1"], ["〰️", "Moyen", "v2"], ["❌", "Non", "v3"]]
@@ -377,7 +378,7 @@ function ecranVisite(){
   const histo = visites().filter(x => x.id !== v.id).slice(0, 20);
   app.innerHTML = `<section class="card"><h2>📍 Visite</h2>
       <div class="f"><label class="l" for="v-resto">Restaurant <span class="req">*</span></label>
-        <select id="v-resto"><option value="">Choisir le restaurant…</option>${VIS.restaurants.map(r => `<option ${v.restaurant === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select></div>
+        <select id="v-resto"><option value="">Choisir le restaurant…</option>${VIS.restaurants.filter(r => !VIS.retires.includes(r)).map(r => `<option ${v.restaurant === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select></div>
       <div class="f"><label class="l">Date</label><div class="intro" id="v-date" style="margin:0;font-weight:600;color:var(--ink)">📅 ${esc(dateLongue(v.date))}</div></div></section>
     <section class="card"><h2>✅ État du restaurant <span class="etat" id="v-cpt"></span></h2>
       ${VIS.points.map((p, i) => `<div class="f obj"><label class="l">${esc(p)} <span class="req">*</span></label>
