@@ -42,7 +42,7 @@ function afficherRecap(p){
 }
 /* Récapitulatif, vue siège (Léo 15/12) : on choisit le mois, et on voit toutes les fiches de tous les restaurants de ce mois */
 function afficherRecapSiege(p){
-  const toutes = fichesRecap || [], mois = [...new Set(toutes.map(f => f.mois))].sort().reverse();
+  const toutes = (fichesRecap || []).filter(f => !estRetire(f.resto)), mois = [...new Set(toutes.map(f => f.mois))].sort().reverse();
   if (!mois.includes(moisRecap)) moisRecap = mois[0] || "";
   const duMois = toutes.filter(f => f.mois === moisRecap);
   const ordre = f => f.type === "objectif" ? 0 : f.type === "hebdo" ? f.semaine : 9;
