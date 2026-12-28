@@ -28,8 +28,8 @@ function ecranConnexion(msg){
     if (accesRetire(r.restaurant)) return ecranConnexion("Ce restaurant n'est pas disponible dans l'application pour le moment.");
     session = {c: code.trim().toUpperCase(), resto: r.restaurant};
     try { localStorage.setItem("flash-jbg-session", JSON.stringify(session)); } catch(err) {}
-    accueil(); chargerObjectifs(); chargerCumul();
+    accueil(); chargerObjectifs(); chargerCumul(); chargerEstimeHebdo();
   });
 }
-function deconnecter(){ vueComme = ""; contactsControle = null; session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-objectifs"); localStorage.removeItem("flash-jbg-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-session"); } catch(e) {} oublierListes(); cacheVider(); historique = []; contactsAnnuaire = null; fichesHebdo = null; fichesRecap = null; type = null; ecranConnexion(); }
+function deconnecter(){ vueComme = ""; contactsControle = null; estimes = {}; estimesDemandes = {}; estimeChoix = ""; session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-objectifs"); localStorage.removeItem("flash-jbg-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-session"); } catch(e) {} oublierListes(); cacheVider(); historique = []; contactsAnnuaire = null; fichesHebdo = null; fichesRecap = null; type = null; ecranConnexion(); }
 

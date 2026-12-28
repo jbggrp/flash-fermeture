@@ -19,6 +19,7 @@ try { session = JSON.parse(localStorage.getItem("flash-jbg-session")); } catch(e
 if (!session || !session.c || !session.resto || accesRetire(session.resto)) session = null;   // {c: code, resto}
 /* Accès associé (Léo 21/12) : un code personnel qui fait « comme le siège », mais seulement pour ses restaurants.
    Le script principal renvoie alors restaurant = "@Nom:Resto 1|Resto 2|…" (les autres scripts filtrent de la même façon). */
+const siegeReel = () => !!session && session.resto === "*";
 const associe = () => !!session && String(session.resto).charAt(0) === "@";
 const nomAssocie = () => associe() ? String(session.resto).slice(1).split(":")[0] : "";
 const mesRestos = () => !associe() ? CONFIG.restaurants : CONFIG.restaurants.filter(r => String(session.resto).slice(String(session.resto).indexOf(":") + 1).split("|").includes(r.nom));

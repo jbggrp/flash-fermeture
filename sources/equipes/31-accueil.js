@@ -5,7 +5,9 @@ function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil
   return {tuiles: CONFIG.accueil.applis.filter(t => tel ? demandeOuverte(t, resto) : !associe() || mesRestos().some(r => demandeOuverte(t, r.nom) && (!limite(r.nom) || ((CONFIG.applisLimitees || {})[r.nom] || []).includes(t)))),
     pages: CONFIG.accueil.pages.filter(k => pageOuverteA(k, resto)), siege: !tel && !!CONFIG.urlGroupes};
 }
-function pageOuverteA(k, resto){ const p = CONFIG.pages[k]; return !!p && (!p.restaurants || !resto || p.restaurants.includes(resto)); }   // page réservée à certains restaurants (ex. Classement)
+function pageOuverteA(k, resto){ const p = CONFIG.pages[k];
+  if (p && p.perso && !accesEstime()) return false;   // accès personnels et siège (Léo 23/12 : « siège doit tout pouvoir faire ») ; absente de la vue d'un restaurant, comme pour l'équipe
+  return !!p && (!p.restaurants || !resto || p.restaurants.includes(resto)); }   // page réservée à certains restaurants (ex. Classement)
 function accueilVide(){ const t = tuilesAccueil(verrouille() ? session.resto : vueComme, !verrouille() && !!vueComme); return !t.tuiles.length && !t.pages.length && !t.siege; }
 function accueil(){
   if (!session) return ecranConnexion();
@@ -23,7 +25,7 @@ function accueil(){
       ${large ? `<button type="button" class="appli large" data-page="recap"><span class="ic">${large.emoji}</span><span><b>${esc(large.titre)}</b>${large.resume ? `<small>${esc(large.resume)}</small>` : ""}</span></button>` : ""}
       <button type="button" class="appli" id="t-recap"><span class="ic">⚡</span><b>Flash</b></button>
       ${tuiles.map(t => `<button type="button" class="appli" id="t-${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>`).join("")}
-      ${pages.filter(k => k !== "recap").map(k => [k, CONFIG.pages[k]]).map(([k, p]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${p.emoji}</span><b>${esc(p.titre)}</b></button>`).join("")}
+      ${pages.filter(k => k !== "recap").map(k => [k, CONFIG.pages[k]]).map(([k, p]) => `<button type="button" class="appli" data-page="${k}"><span class="ic">${p.emoji}</span><b>${esc(p.titre)}</b>${k === "estime" ? `<small>${esc(p.resume)}</small>` : ""}</button>`).join("")}
       ${!siege || associe() ? "" : `<button type="button" class="appli" id="t-visite"><span class="ic">🔍</span><b>Visite restaurant</b><small>Checklist état du restaurant</small></button>`}
       ${!siege ? "" : `<button type="button" class="appli" id="t-historique"><span class="ic">🗂️</span><b>Historique</b><small>Flash, fiches hebdo, fiches bureau</small></button>`}
     </div>

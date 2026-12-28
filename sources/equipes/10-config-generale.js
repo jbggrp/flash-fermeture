@@ -36,6 +36,8 @@ const CONFIG = {
   urlContacts: "https://script.google.com/macros/s/AKfycbzrkjh4VVy6Fyins4_rJrTggFrXS3i5azm1nIZ352jC36lyTNhhBjAO65myby9n0N1M/exec",   /* Contrôle : contacts à prévenir, selon le code (action contactsControle) */
   /* "" = les demandes vont dans les copies TEST ; "reel" (site des équipes) = dans les vrais fichiers des restaurants */
   baseDemandes: "reel",
+  /* CA TTC estimé (Léo 23/12) : action « estime » du script des demandes. Déploiement séparé, pour ne pas toucher à celui des équipes. Vide = tuile cachée. */
+  urlEstime: "https://script.google.com/macros/s/AKfycbzrkjh4VVy6Fyins4_rJrTggFrXS3i5azm1nIZ352jC36lyTNhhBjAO65myby9n0N1M/exec",
   /* Script Google « Flash JBG – Récapitulatif » (fiches objectifs, points hebdo, analyses en PDF, dossier Drive Pilotage JBG / 5_Recapitulatif appli).
      Vide = la page Récapitulatif affiche « bientôt disponible ». */
   /* Notifications (projet Firebase « JBG Groupe ») : clés publiques de l'appli web, rien de secret. null = bouton caché. */
@@ -45,11 +47,11 @@ const CONFIG = {
   /* Tuiles de l'accueil en plus de « Flash », dans l'ordre. Sur le site des équipes : seulement ce qui est validé.
      applis = formulaires (hebdo, groupe, achat, caisse) ; pages = pages d'info (etapes, annuaire, technique).
      Les tuiles siège « Fiches hebdo » / « Fiches bureau » et le code Bureau n'existent que si urlGroupes est rempli. */
-  accueil: {applis: ["hebdo", "groupe", "achat"], pages: ["recap", "administratif"]},   /* Léo 18/12 : « recap » (Objectif/Analyse) en premier = grande tuile en haut, sur toute la largeur ; 🍳 Cuisine */   /* Léo 16/12 : 🏆 Classement */   /* Léo 15/12 : feuille de caisse, annuaire, techniques de vente et technique rangés dans Administratif */
+  accueil: {applis: ["hebdo", "groupe", "achat"], pages: ["recap", "administratif", "estime"]},   /* Léo 18/12 : « recap » (Objectif/Analyse) en premier = grande tuile en haut, sur toute la largeur ; 🍳 Cuisine */   /* Léo 16/12 : 🏆 Classement */   /* Léo 15/12 : feuille de caisse, annuaire, techniques de vente et technique rangés dans Administratif */
   /* Restaurants limités à certains envois (et sans aucune autre tuile). Ex. L'Apostrophe : seulement le Flash du soir (Léo 4/12). */
   envoisLimites: {"L'Apostrophe": ["fermeture"]},
   applisLimitees: {"L'Apostrophe": ["hebdo"]},   /* tuiles de l'accueil d'un restaurant limité (en plus du Flash) */
-  pagesLimitees: {"L'Apostrophe": ["recap", "administratif"]},    /* pages d'info autorisées pour un restaurant limité (Léo 15/12 : Récapitulatif ; Léo 21/12 : Administratif) */
+  pagesLimitees: {"L'Apostrophe": ["recap", "administratif", "estime"]},    /* pages d'info autorisées pour un restaurant limité (Léo 15/12 : Récapitulatif ; Léo 21/12 : Administratif) */
   /* Avis Google lus tout seuls (API Google Business Profile, fiches dont le siège est administrateur ; Léo 17/12) : Flash fermeture + 📊 Statistiques */
   avisGoogleAuto: ["Les Turbines", "La Java", "Café Ribe", "Les Romantiques", "Le Soleil d'Or", "Maison Saint-Honoré"],   /* Romantiques et Soleil d'Or ajoutés le 18/12, Maison Saint-Honoré le 23/12 (Léo) */
   urlAvis: "https://script.google.com/macros/s/AKfycbykkoy9ddxtOolBvOSR9JckK4GCxTQOnLegr2T1EnrxDKikzl7gz8AAO3di-dtzHqlV/exec",   /* script Google « JBG avis » (compte siège, projet Cloud JBG avis) ; vide = saisie à la main partout */

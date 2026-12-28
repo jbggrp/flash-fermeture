@@ -40,6 +40,8 @@ async function creerPdfHebdo(){
     if (!window.jspdf.jsPDF.API.autoTable) await chargerScript("lib/jspdf.plugin.autotable.min.js");
     const k = apo(v) && cumulHebdo(v);   // CA cumulé figé dans la fiche (l'historique siège refait le PDF avec ces chiffres)
     if (k) Object.assign(v, {cumul_au: k.au, ca_cumul: k.ca ?? "", obj_cumul: k.obj ?? ""});
+    if (accesEstime() && !repEstime(v.restaurant)) await chargerEstime(v.restaurant).catch(() => {});
+    const ref = referencesHebdo(v); if (ref) v.references = ref; else delete v.references;   // figé aussi
     const blob = dessinerHebdo(v);
     const nom = nomPdf(v);
     pdfHebdo = new File([blob], nom, {type: "application/pdf"});
@@ -142,6 +144,7 @@ function dessinerHebdo(v, quand){
   doc.setFont("helvetica", "normal"); doc.text(t(v.produit), M + 103, y, {maxWidth: L - 103});
   y += 2; doc.setDrawColor(200); doc.setLineWidth(0.2); doc.line(M, y, M + L, y); y += 4.5;
 
+  const serre = !!v.references;   // tableau des CA en plus (accès personnels et siège) : lignes un peu plus serrées pour tenir sur 1 page
   const titre = (n, txt, aide) => {
     place(14);
     doc.setFillColor(...OR); doc.rect(M, y - 4, 1.4, 5.5, "F");
@@ -149,7 +152,7 @@ function dessinerHebdo(v, quand){
     doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...C);
     const lab = `${n}.  ${txt}`, larg = doc.getTextWidth(lab); doc.text(lab, M + 4, y);
     if (aide){ doc.setFont("helvetica", "italic"); doc.setFontSize(7.5); doc.setTextColor(...GRIS); doc.text(aide, M + 7 + larg, y); }
-    y += 4;
+    y += serre ? 2.4 : 4;
   };
   // lignes à imprimer : celles qui sont remplies, et au moins « min » (pour que la fiche tienne sur 1 page)
   const lignes = (ns, cles, min) => {
@@ -161,7 +164,7 @@ function dessinerHebdo(v, quand){
     doc.autoTable(Object.assign({startY: y, margin: {left: M, right: M}, theme: "grid",
       styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, valign: "middle"},
       headStyles: {fillColor: C, textColor: 255, fontStyle: "bold", fontSize: 8, minCellHeight: 0, cellPadding: 1.2}}, opts));
-    y = doc.lastAutoTable.finalY + 5.5;
+    y = doc.lastAutoTable.finalY + (serre ? 4.4 : 5.5);
   };
   // case à cocher dessinée (les polices standard n'ont pas ☐)
   const cases = (cell, opts, sel) => {
@@ -187,7 +190,7 @@ function dessinerHebdo(v, quand){
 
   // 1. Faits marquants
   titre(1, "LES 3 FAITS MARQUANTS", "Bonne ou mauvaise nouvelle, événement, visite…");
-  y += 1.5; doc.setFontSize(9); doc.setTextColor(...ENCRE);
+  y += serre ? 2.6 : 1.5; doc.setFontSize(9); doc.setTextColor(...ENCRE);
   [v.fait1, v.fait2, v.fait3].forEach((f, i) => {
     const lignes = doc.splitTextToSize(t(f), L - 8); place(5 * lignes.length + 2);
     doc.setFont("helvetica", "bold"); doc.text(`${i + 1}.`, M, y); doc.setFont("helvetica", "normal"); doc.text(lignes, M + 6, y);
@@ -205,7 +208,7 @@ function dessinerHebdo(v, quand){
       [{content: "x\nx", raw2: {lab: "Formation de la semaine", aide: "vente, vins, carte…"}}, "Sujet : " + t(v.form_sujet), "Qui : " + t(v.form_qui)],
       [{content: "x\nx", raw2: {lab: "Serveur(se) de la semaine", aide: "CA, doubles, challenge"}}, "Nom : " + t(v.serv_nom), "Pourquoi : " + t(v.serv_pourquoi)]
     ],
-    columnStyles: {0: {cellWidth: 58, minCellHeight: 7.6, fontSize: 6.5}, 1: {cellWidth: 50}}, didDrawCell: dessinCellule});
+    columnStyles: {0: {cellWidth: 58, minCellHeight: serre ? 6.2 : 7.6, fontSize: 6.5}, 1: {cellWidth: 50}}, didDrawCell: dessinCellule});
 
   // 3. Opérations & hygiène
   titre(3, "LE RESTAURANT : OPÉRATIONS & HYGIÈNE");
@@ -216,7 +219,7 @@ function dessinerHebdo(v, quand){
       ligneChoix("Hygiène cuisine (PMS)", "étiquettes, T°, nettoyage", "hygiene", ["OK", "À corriger"]),
       ligneChoix("Propreté salle", "tables, sols, toilettes, terrasse", "proprete", ["OK", "À corriger"])
     ],
-    columnStyles: {0: {cellWidth: 58, minCellHeight: 7.6, fontSize: 6.5}, 1: {cellWidth: 50}}, didDrawCell: dessinCellule});
+    columnStyles: {0: {cellWidth: 58, minCellHeight: serre ? 6.2 : 7.6, fontSize: 6.5}, 1: {cellWidth: 50}}, didDrawCell: dessinCellule});
   y -= 1.5; place(8);
   doc.setFontSize(9); doc.setFont("helvetica", "bold"); doc.setTextColor(...ENCRE); doc.text("Point hygiène à surveiller cette semaine :", M, y);
   doc.setFont("helvetica", "normal"); doc.text(doc.splitTextToSize(t(v.point_hygiene), L - 66), M + 66, y);
@@ -225,32 +228,40 @@ function dessinerHebdo(v, quand){
   // 4. Travaux
   titre(4, "TRAVAUX");
   tableau({head: [["Faits", "En cours", "À prévoir"]], body: [[t(v.trav_faits), t(v.trav_cours), t(v.trav_prevoir)]],
-    bodyStyles: {minCellHeight: 11, valign: "top"}});
+    bodyStyles: {minCellHeight: serre ? 6.5 : 11, valign: "top"}});
 
   // 5. Plan d'action
   titre(5, "PLAN D'ACTION — le récap à envoyer", "Une ligne = une action, un responsable, une date.");
   tableau({head: [["Quoi ?", "Qui ?", "Pour quand ?", "Fait ?"]],
     body: lignes([1,2,3,4,5], n => `pa${n}_quoi`, 2).map(n => [t(v[`pa${n}_quoi`]), t(v[`pa${n}_qui`]), dateC(v[`pa${n}_quand`]), {content: "", cases: {opts: [""], sel: ""}}]),
     columnStyles: {0: {cellWidth: 94}, 1: {cellWidth: 36}, 2: {cellWidth: 30}, 3: {cellWidth: 22}},
-    styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: 6.5, valign: "middle"},
+    styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: serre ? 5.6 : 6.5, valign: "middle"},
     didDrawCell: d => { if (d.section === "body" && d.cell.raw && d.cell.raw.cases){ doc.setDrawColor(...ENCRE); doc.setLineWidth(0.25); doc.rect(d.cell.x + d.cell.width/2 - 1.5, d.cell.y + d.cell.height/2 - 1.5, 3, 3); } }});
   y -= 3;
   tableau({head: [["Analyse CA / MS : pourquoi positif ou négatif ? Actions pour améliorer le CA ou la MS"]], body: [[t(v.analyse)]],
-    bodyStyles: {minCellHeight: 12, valign: "top"}});
+    bodyStyles: {minCellHeight: serre ? 6.5 : 12, valign: "top"}});
+  if (v.references){   // L'Apostrophe : réalisé, N-1, estimé siège et estimé directeur, jour par jour (Léo 23/12)
+    y -= 3;
+    const s = v.references, c = x => x === null ? "—" : t(eur(x));
+    tableau({head: [["CA TTC", ...s.jours.map(d => t(new Date(d + "T12:00").toLocaleDateString("fr-FR", {weekday:"short", day:"numeric"}))), "Total"]],
+      body: s.lignes.map(l => [{content: l[0], styles: {fontStyle: "bold"}}, ...l[1].map(c), {content: t(totalRef(l[1])), styles: {fontStyle: "bold"}}]),
+      styles: {font: "helvetica", fontSize: 7.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 0.8, halign: "right", valign: "middle"},
+      headStyles: {fillColor: C, textColor: 255, fontStyle: "bold", fontSize: 7.5, cellPadding: 0.8, halign: "right"}, columnStyles: {0: {cellWidth: 27, halign: "left"}}});
+  }
   // 6. À venir & idées (deux tableaux côte à côte) ; le titre ne reste pas seul en bas de page
-  place(32);
+  place(serre ? 20 : 32);
   titre(6, "À VENIR & IDÉES", "Dates importantes, événements, groupes, contrôles… / questions et suggestions de l'équipe");
-  place(30);
+  place(serre ? 17 : 30);
   const y5 = y, demi = (L - 6) / 2;
   doc.autoTable({startY: y5, margin: {left: M, right: M + demi + 6}, theme: "grid", tableWidth: demi,
     styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: 6.5},
     headStyles: {fillColor: C, textColor: 255, fontStyle: "bold", fontSize: 8}, columnStyles: {0: {cellWidth: 16}},
-    head: [["Date", "Quoi ?"]], body: lignes([1,2,3], n => [`av${n}_date`, `av${n}_quoi`], 2).map(n => [dateC(v[`av${n}_date`]), t(v[`av${n}_quoi`])])});
+    head: [["Date", "Quoi ?"]], body: lignes([1,2,3], n => [`av${n}_date`, `av${n}_quoi`], serre ? 1 : 2).map(n => [dateC(v[`av${n}_date`]), t(v[`av${n}_quoi`])])});
   const fin1 = doc.lastAutoTable.finalY;
   doc.autoTable({startY: y5, margin: {left: M + demi + 6, right: M}, theme: "grid", tableWidth: demi,
     styles: {font: "helvetica", fontSize: 8.5, textColor: ENCRE, lineColor: [200,200,200], lineWidth: 0.2, cellPadding: 1.2, minCellHeight: 6.5},
     headStyles: {fillColor: C, textColor: 255, fontStyle: "bold", fontSize: 8},
-    head: [["Idées, questions, suggestions"]], body: lignes([1,2,3], n => `idee${n}`, 2).map(n => ["– " + t(v[`idee${n}`])])});
+    head: [["Idées, questions, suggestions"]], body: lignes([1,2,3], n => `idee${n}`, serre ? 1 : 2).map(n => ["– " + t(v[`idee${n}`])])});
   y = Math.max(fin1, doc.lastAutoTable.finalY) + 6;
 
   y -= 1; place(3);

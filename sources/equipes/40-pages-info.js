@@ -14,6 +14,7 @@ function ecranPage(k){
   if (k === "recettes") return pageRecettes(p);
   if (k === "annuaire") return pageAnnuaire(p);
   if (k === "recap") return pageRecap(p);
+  if (k === "estime") return pageEstime(p);
   if (k === "classement") return pageClassement(p);
   app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 ${esc(p.vide)}</div></section>`;
   scrollTo(0,0);
