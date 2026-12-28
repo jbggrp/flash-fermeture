@@ -105,10 +105,10 @@ function pageAffichages(p){
   const choix = fixe ? "" : `<section class="card"><h2>🏪 Restaurant</h2><select id="af-resto" class="af-select"><option value="">Choisir un restaurant…</option>${restos.map(r => `<option${r === resto ? " selected" : ""}>${esc(r)}</option>`).join("")}</select></section>`;
   if (!resto){ app.innerHTML = choix + `<div class="statut">Choisissez le restaurant à contrôler.</div>`; brancherAff(p); return; }
   document.documentElement.style.setProperty("--c", couleur(resto));
-  const concerne = a => a.seul ? a.seul.includes(resto) : !a.min || (a.min >= 50 ? (p.plus50 || []).includes(resto) : !(p.moins11 || []).includes(resto));   // seuils d'effectif (11 / 50 salariés)
+  const concerne = a => !(a.sauf || []).includes(resto) && (a.seul ? a.seul.includes(resto) : !a.min || (a.min >= 50 ? (p.plus50 || []).includes(resto) : !(p.moins11 || []).includes(resto)));   // seuils d'effectif (11 / 50 salariés)
   const zones = p.zones.map(z => ({...z, l: z.l.filter(concerne)})).filter(z => z.l.length);
   const coches = cochesAff()[resto] || {}, tous = zones.flatMap(z => z.l);
-  const etat = a => (coches[a.id] || {}).s || "";
+  const etat = a => { const s = (coches[a.id] || {}).s || ""; return s === "nc" && !a.si ? "" : s; };   // « Non concerné » ignoré si la ligne est devenue obligatoire
   const n = s => tous.filter(a => etat(a) === s).length, aFaire = tous.length - n("oui") - n("nc");
   const visible = a => (lieuAff === "tout" || (a.m || "mur") === lieuAff) && (filtreAff === "tout" || (filtreAff === "afaire" ? !etat(a) : !!etat(a)));
   const nLieu = m => tous.filter(a => (a.m || "mur") === m).length;
