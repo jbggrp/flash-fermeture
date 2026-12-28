@@ -106,7 +106,7 @@ function pageAffichages(p){
   if (!resto){ app.innerHTML = choix + `<div class="statut">Choisissez le restaurant à contrôler.</div>`; brancherAff(p); return; }
   document.documentElement.style.setProperty("--c", couleur(resto));
   const concerne = a => !(a.sauf || []).includes(resto) && (a.seul ? a.seul.includes(resto) : !a.min || (a.min >= 50 ? (p.plus50 || []).includes(resto) : !(p.moins11 || []).includes(resto)));   // seuils d'effectif (11 / 50 salariés)
-  const zones = p.zones.map(z => ({...z, l: z.l.filter(concerne)})).filter(z => z.l.length);
+  const zones = p.zones.map(z => ({...z, l: z.l.filter(concerne).map(a => a.par && a.par[resto] ? {...a, ...a.par[resto]} : a)})).filter(z => z.l.length);
   const coches = cochesAff()[resto] || {}, tous = zones.flatMap(z => z.l);
   const etat = a => { const s = (coches[a.id] || {}).s || ""; return s === "nc" && !a.si ? "" : s; };   // « Non concerné » ignoré si la ligne est devenue obligatoire
   const n = s => tous.filter(a => etat(a) === s).length, aFaire = tous.length - n("oui") - n("nc");
