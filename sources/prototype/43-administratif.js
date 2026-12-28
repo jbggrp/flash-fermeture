@@ -43,13 +43,13 @@ function messageControle(resto, c){
   return `🚨 *Contrôle en cours*\nRestaurant : ${resto}\n${c ? `Contrôle : ${c.t}\n` : ""}Heure : ${h}\nMerci de rappeler le restaurant dès que possible.`;
 }
 async function chargerContactsControle(){
-  const c = session.c, r = await fetch(CONFIG.urlEstime, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"contactsControle", code: c})}).then(x => x.json());
+  const c = session.c, r = await fetch(CONFIG.urlContacts, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"contactsControle", code: c})}).then(x => x.json());
   if (!r.ok || !r.contacts) throw new Error(r.erreur || "refus");
   if (!session || session.c !== c) throw new Error("code");
   contactsControle = r.contacts; garderListe("contacts-controle", contactsControle);
 }
 function montrerMessageControle(resto, c){   // affiche tout de suite avec la copie de l'appareil, puis relit le script
-  const place = $("#place-msg-controle"); if (!place || !resto || !CONFIG.urlEstime) return;
+  const place = $("#place-msg-controle"); if (!place || !resto || !CONFIG.urlContacts) return;
   const dessiner = () => {
     const tel = ((contactsControle || lireListe("contacts-controle") || {})[resto] || "").replace(/\D/g, "");
     place.innerHTML = !tel ? "" : `<section class="card"><h2>🚨 Contrôle en cours ?</h2><p class="aide" style="margin:-6px 0 12px">Prévenez l'associé qui s'occupe du restaurant. WhatsApp s'ouvre sur sa conversation, message déjà écrit : il reste à appuyer sur envoyer.</p>

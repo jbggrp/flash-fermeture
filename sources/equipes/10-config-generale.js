@@ -31,6 +31,7 @@ const CONFIG = {
   /* Script Google des demandes (groupe + achat) (version TEST : écrit dans les copies « TEST » des fichiers).
      Vide = simulation, rien n'est écrit nulle part. */
   urlGroupes: "https://script.google.com/macros/s/AKfycbyd2ngrzhQyTy7QQ1pw1TUdVkBtpBo5AqeUTxJ9fX1MznhpRD5LPY4ArdmtsBxYHHhR/exec",
+  urlContacts: "https://script.google.com/macros/s/AKfycbzrkjh4VVy6Fyins4_rJrTggFrXS3i5azm1nIZ352jC36lyTNhhBjAO65myby9n0N1M/exec",   /* Contrôle : contacts à prévenir, selon le code (action contactsControle) */
   /* "" = les demandes vont dans les copies TEST ; "reel" (site des équipes) = dans les vrais fichiers des restaurants */
   baseDemandes: "reel",
   /* Script Google « Flash JBG – Récapitulatif » (fiches objectifs, points hebdo, analyses en PDF, dossier Drive Pilotage JBG / 5_Recapitulatif appli).
