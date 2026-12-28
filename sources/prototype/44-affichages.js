@@ -2,7 +2,8 @@
    (statuts Obligatoire + Conditionnel ; les « Recommandé » et « Document » sont laissés de côté). Pour chaque affichage : nom, où le mettre,
    contenu exigé, image d'exemple dessinée (SVG) et une case « affiché dans le restaurant ». Prototype : coches gardées sur l'appareil. ---------- */
 const KEY_AFF = "flash-jbg-proto-affichages";
-let filtreAff = "tout", restoAff = "";
+let filtreAff = "tout", restoAff = "", lieuAff = "tout";
+const LIEUX_AFF = {mur:["🧱","Au mur","À afficher au mur : obligatoire"], classeur:["📁","Classeur","Peut être rangé dans le classeur « Affichages », en libre accès pour le personnel (la loi dit « par tout moyen »)"], carte:["📋","Sur la carte","Sur la carte, le menu ou un chevalet : pas besoin d'affiche au mur"]};
 const ZONES_AFF = {"Extérieur / entrée":"🚪", "Salle - clientèle":"🍽️", "Alcool & débit de boissons":"🍷", "Personnel - droit du travail":"👔", "Sécurité incendie / ERP":"🧯", "Gaz, électricité, équipements":"⚡", "Hygiène - cuisine":"🧼"};
 function cochesAff(){ try { return JSON.parse(localStorage.getItem(KEY_AFF)) || {}; } catch(e) { return {}; } }
 function cocherAff(resto, id, s){
@@ -109,29 +110,32 @@ function pageAffichages(p){
   const coches = cochesAff()[resto] || {}, tous = zones.flatMap(z => z.l);
   const etat = a => (coches[a.id] || {}).s || "";
   const n = s => tous.filter(a => etat(a) === s).length, aFaire = tous.length - n("oui") - n("nc");
-  const visible = a => filtreAff === "tout" || (filtreAff === "afaire" ? !etat(a) : !!etat(a));
+  const visible = a => (lieuAff === "tout" || (a.m || "mur") === lieuAff) && (filtreAff === "tout" || (filtreAff === "afaire" ? !etat(a) : !!etat(a)));
+  const nLieu = m => tous.filter(a => (a.m || "mur") === m).length;
   const dateFr = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "";
   const rs = (p.raisonSociale || {})[resto];   /* DUERP : couverture au nom de la raison sociale du restaurant */
   const visuel = a => a.rs ? svgDuerp(rs || "RAISON SOCIALE") : a.img ? `<img src="${esc(a.img)}" alt="Modèle : ${esc(a.t)}" loading="lazy">` : svgAff(a);   /* modèle officiel (image) sinon dessin d'exemple */
   const carte = a => { const e = etat(a), c = coches[a.id] || {};
     return `<div class="af-item ${e === "oui" ? "ok" : e === "nc" ? "nc" : ""}" data-id="${a.id}">
-      <details><summary><span class="af-mini">${visuel(a)}</span><span class="af-tx"><b>${esc(a.t)}</b><small>📍 ${esc(a.ou)}</small>${a.img && a.kind !== "ex" ? (a.kind === "jbg" ? `<em class="jbg">Affiche JBG</em>` : `<em class="off">Modèle officiel</em>`) : ""}${a.si ? `<em>Si concerné</em>` : ""}</span></summary>
+      <details><summary><span class="af-mini">${visuel(a)}</span><span class="af-tx"><b>${esc(a.t)}</b><small>📍 ${esc(a.ou)}</small>${(L => `<em class="${a.m === "classeur" ? "cl" : a.m === "carte" ? "ct" : "mur"}">${L[0]} ${L[1]}</em>`)(LIEUX_AFF[a.m || "mur"])}${a.img && a.kind !== "ex" ? (a.kind === "jbg" ? `<em class="jbg">Affiche JBG</em>` : `<em class="off">Modèle officiel</em>`) : ""}${a.si ? `<em>Si concerné</em>` : ""}</span></summary>
         <div class="af-detail"><figure class="af-grand${a.img && a.kind !== "ex" ? " officiel" : ""}">${visuel(a)}<figcaption>${a.kind === "ex" ? `Exemple : à quoi l'affichage doit ressembler${a.rs ? `<br><small>${rs ? `Votre DUERP est au nom de la société « ${esc(rs)} »` : "Votre DUERP est au nom de la société (raison sociale) du restaurant"}</small>` : ""}${a.achat ? `<br><a class="af-dl" href="${esc(a.achat)}" target="_blank" rel="noopener">🛒 Où l'acheter</a>` : ""}${a.doc ? `<br><a class="af-dl" href="${esc(a.doc)}" download="${esc(a.docNom || "")}">⬇️ Télécharger l'affiche (${esc(a.docType || "fichier")})</a>` : ""}` : a.img ? `${a.kind === "jbg" ? "📄 Affiche JBG prête à imprimer" : "✅ Modèle officiel à reproduire tel quel"}${a.kind === "jbg" ? "" : `<br><small>${esc(a.src || "")}</small>`}<br>${a.doc ? `<a class="af-dl" href="${esc(a.doc)}" download="${esc(a.docNom || "")}">⬇️ Télécharger ${a.kind === "jbg" ? "l'affiche" : "le modèle"} (${esc(a.docType || "fichier")})</a>` : ""}` : "Exemple : à quoi l'affichage doit ressembler"}</figcaption></figure>
+          <p class="note af-lieu" style="margin:0 0 10px">${LIEUX_AFF[a.m || "mur"][0]} ${LIEUX_AFF[a.m || "mur"][2]}.${a.mq ? `<br><small>${esc(a.mq)}</small>` : ""}</p>
           <p class="aide">📍 Où l'afficher</p><p class="af-p">${esc(a.ou)}</p>
           <p class="aide">📝 Ce qu'il doit y avoir</p><p class="af-p">${esc(a.d)}</p>
           <p class="aide">📏 Comment l'afficher</p><p class="af-p">${esc(a.f)}</p>
           ${a.si ? `<p class="note" style="margin:10px 0 0">⚠️ Seulement si : ${esc(a.si)}</p>` : ""}<p class="af-ref">Réf. ${esc(a.id)}</p></div></details>
-      <div class="af-actions"><label class="af-coche"><input type="checkbox" data-c="oui"${e === "oui" ? " checked" : ""}><span>${e === "oui" ? `Affiché${c.d ? " · coché le " + dateFr(c.d) : ""}` : "Affiché dans le restaurant"}</span></label>
+      <div class="af-actions"><label class="af-coche"><input type="checkbox" data-c="oui"${e === "oui" ? " checked" : ""}><span>${e === "oui" ? `${a.m === "classeur" ? "Dans le classeur" : a.m === "carte" ? "Sur la carte" : "Affiché"}${c.d ? " · coché le " + dateFr(c.d) : ""}` : (a.m === "classeur" ? "Dans le classeur" : a.m === "carte" ? "Sur la carte" : "Affiché dans le restaurant")}</span></label>
         ${a.si ? `<button type="button" class="af-nc${e === "nc" ? " on" : ""}" data-c="nc">${e === "nc" ? "✓ Non concerné" : "Non concerné"}</button>` : ""}</div></div>`; };
   const pct = Math.round((tous.length - aFaire) / tous.length * 100);
   app.innerHTML = `${bandeauVue()}${choix}
     <section class="card"><h2>✅ Contrôle des affichages</h2><p class="aide" style="margin:-6px 0 12px">${esc(resto)} · ${tous.length} affichages à vérifier. Ouvrez chaque ligne pour voir l'exemple, puis cochez quand l'affichage est en place.</p>
-      <div class="ad-compte"><div class="ok"><b>${n("oui")}</b><small>✅ Affichés</small></div><div class="ko"><b>${aFaire}</b><small>❌ Pas encore</small></div><div class="bl"><b>${n("nc")}</b><small>➖ Non concernés</small></div></div>
+      <div class="ad-compte"><div class="ok"><b>${n("oui")}</b><small>✅ En place</small></div><div class="ko"><b>${aFaire}</b><small>❌ Pas encore</small></div><div class="bl"><b>${n("nc")}</b><small>➖ Non concernés</small></div></div>
       <div class="af-barre"><i style="width:${pct}%"></i></div><p class="aide" style="margin:6px 0 0;text-align:right">${pct} % fait</p></section>
     <div class="seg seg-etapes" style="margin-bottom:14px">${[["tout", "Tout"], ["afaire", "Pas encore"], ["fait", "Faits"]].map(([k, l]) => `<button type="button" data-f="${k}" class="${k === filtreAff ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="seg seg-etapes" style="margin:-6px 0 14px">${[["tout", "Tout"], ...Object.entries(LIEUX_AFF).map(([k, L]) => [k, `${L[0]} ${L[1]} (${nLieu(k)})`])].map(([k, l]) => `<button type="button" data-l="${k}" class="${k === lieuAff ? "on" : ""}">${l}</button>`).join("")}</div>
     ${zones.map(z => { const l = z.l.filter(visible); return l.length ? `<section class="card"><h2>${ZONES_AFF[z.z] || "📌"} ${esc(z.z)}</h2><div class="fiches">${l.map(carte).join("")}</div></section>` : ""; }).join("")
       || `<div class="statut">${filtreAff === "afaire" ? "🎉 Tout est en place." : "Rien de coché pour l'instant."}</div>`}
-    <p class="aide" style="text-align:center;margin:4px 0 20px">Liste établie à partir de l'audit « Affichage obligatoire brasserie Paris » du siège. Les dessins sont indicatifs ; les modèles « officiel » sont à reproduire tels quels, les « affiches JBG » sont prêtes à imprimer.</p>`;
+    <p class="aide" style="text-align:center;margin:4px 0 20px">Liste établie à partir de l'audit « Affichage obligatoire brasserie Paris » du siège. 🧱 = à afficher au mur, 📁 = peut aller dans le classeur « Affichages » (en libre accès pour le personnel), 📋 = sur la carte. Les exemples sont indicatifs ; les modèles « officiel » sont à reproduire tels quels, les « affiches JBG » sont prêtes à imprimer.</p>`;
   brancherAff(p);
   app.querySelectorAll(".af-item [data-c]").forEach(el => el.addEventListener(el.tagName === "INPUT" ? "change" : "click", () => {
     const id = el.closest(".af-item").dataset.id, actuel = (cochesAff()[resto] || {})[id];
@@ -144,6 +148,7 @@ function brancherAff(p){
   brancherApercu();
   const s = $("#af-resto"); if (s) s.addEventListener("change", () => { restoAff = s.value; pageAffichages(p); });
   app.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { filtreAff = b.dataset.f; pageAffichages(p); }));
+  app.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", () => { lieuAff = b.dataset.l; pageAffichages(p); }));
   scrollTo(0, 0);
 }
 
