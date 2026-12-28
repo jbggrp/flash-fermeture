@@ -405,6 +405,8 @@ const CONFIG = {
   /* PROTOTYPE : le code d'accès et les objectifs sont lus sur le vrai script (lecture seule),
      mais les récaps ne sont PAS enregistrés dans l'historique. */
   prototype: false,
+  /* 28/12 : un directeur (code personnel, un seul restaurant) n'a pas accès au prototype, sauf dans ces restaurants. */
+  directeursPrototype: ["L'Apostrophe"],
   /* Script Google des demandes (groupe + achat) (version TEST : écrit dans les copies « TEST » des fichiers).
      Vide = simulation, rien n'est écrit nulle part. */
   urlGroupes: "https://script.google.com/macros/s/AKfycbyd2ngrzhQyTy7QQ1pw1TUdVkBtpBo5AqeUTxJ9fX1MznhpRD5LPY4ArdmtsBxYHHhR/exec",
@@ -1053,9 +1055,12 @@ if (!session || !session.c || !session.resto || accesRetire(session.resto)) sess
 const associe = () => !!session && String(session.resto).charAt(0) === "@";
 const nomAssocie = () => associe() ? String(session.resto).slice(1).split(":")[0] : "";
 const mesRestos = () => !associe() ? CONFIG.restaurants : CONFIG.restaurants.filter(r => String(session.resto).slice(String(session.resto).indexOf(":") + 1).split("|").includes(r.nom));
+/* Directeur (28/12) : code personnel d'un seul restaurant. Son restaurant est choisi d'office partout. "" = pas un directeur. */
+const directeur = () => associe() && mesRestos().length === 1 ? mesRestos()[0].nom : "";
+const prototypeOuvert = () => !directeur() || CONFIG.directeursPrototype.includes(directeur());
 const verrouille = () => session && session.resto !== "*" && !associe();
 /* Restaurant « vu » : celui du code, ou celui choisi par le siège dans « Voir comme » (Léo 18/12 : tout s'ouvre alors comme avec le code du restaurant). "" = vue siège. */
-const restoVu = () => !session ? "" : verrouille() ? session.resto : (vueComme && vueComme !== "bureau" ? vueComme : "");
+const restoVu = () => !session ? "" : verrouille() ? session.resto : (vueComme && vueComme !== "bureau" ? vueComme : directeur());
 
 /* ---------- Objectifs du jour (onglet « Objectifs » du Google Sheet, via le script) ---------- */
 let objectifs = null;   // {restaurant: {ms, jours:{"2026-12-01": 4021, …}}}
@@ -1283,15 +1288,15 @@ function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil
     pages: CONFIG.accueil.pages.filter(k => pageOuverteA(k, resto)), siege: !tel && !!CONFIG.urlGroupes};
 }
 function pageOuverteA(k, resto){ const p = CONFIG.pages[k]; return !!p && (!p.restaurants || !resto || p.restaurants.includes(resto)); }   // page réservée à certains restaurants (ex. Classement)
-function accueilVide(){ const t = tuilesAccueil(restoVu(), !verrouille() && !!restoVu()); return !t.tuiles.length && !t.pages.length && !t.siege; }
+function accueilVide(){ const t = tuilesAccueil(verrouille() ? session.resto : vueComme, !verrouille() && !!vueComme); return !t.tuiles.length && !t.pages.length && !t.siege; }
 function accueil(){
   if (!session) return ecranConnexion();
   type = null; ecran = "accueil"; document.body.className = "accueil";
   const estSiege = !verrouille(), vue = estSiege ? vueComme : "";
   if (vue === "bureau") return accueilBureauApercu();
   const resto = verrouille() ? session.resto : vue;
-  document.documentElement.style.setProperty("--c", couleur(resto));
-  enTete("Flash JBG", resto || (associe() ? nomAssocie() : "Groupe JBG"), dateLongue(dateParDefaut()), false, true);
+  document.documentElement.style.setProperty("--c", couleur(resto || directeur()));   // directeur : logo et couleur de son restaurant
+  enTete("Flash JBG", resto || directeur() || (associe() ? nomAssocie() : "Groupe JBG"), dateLongue(dateParDefaut()), false, true);
   if (estSiege) selecteurVue();
   const {tuiles, pages, siege} = tuilesAccueil(resto, !!vue);
   if (!vue && accueilVide()) return ecranRecaps(true);   // seulement « Flash » : on ouvre directement le choix du récap
@@ -1325,8 +1330,10 @@ let vueComme = "";   // "" = siège, "bureau", ou le nom d'un restaurant
 function selecteurVue(){
   const s = $("#vue-comme"), o = (val, txt) => `<option value="${esc(val)}" ${val === vueComme ? "selected" : ""}>${esc(txt)}</option>`;
   s.innerHTML = (associe() ? o("", "🏛️ Mes restaurants") : o("", "🏛️ Vue siège") + o("bureau", "🏢 Vue bureau")) + `<optgroup label="Vue restaurant">${mesRestos().map(r => o(r.nom, "🍽️ " + r.nom)).join("")}</optgroup>`;
-  s.hidden = false; document.querySelector("header").classList.add("avec-vue");
-  const b = $("#bascule-site"); b.hidden = false;   // associé aussi (Léo 23/12) : il garde ses restaurants des deux côtés etatBascule(CONFIG.prototype);
+  const b = $("#bascule-site"), reel = !associe();   // directeur (28/12) : pas de choix de restaurant, et prototype seulement si autorisé ; les associés gardent les deux (Léo 23/12)
+  s.hidden = !reel && !!directeur(); b.hidden = !reel && !prototypeOuvert();
+  document.querySelector("header").classList.toggle("avec-vue", !s.hidden || !b.hidden);
+  etatBascule(CONFIG.prototype);
   b.title = CONFIG.prototype ? "Voir le site des équipes" : "Voir le prototype";
 }
 /* Interrupteur siège : passer du prototype au site des équipes (et retour) sans retaper le code, en gardant la vue choisie. */
@@ -2219,7 +2226,7 @@ async function ecranHistoHebdo(recharger = true){
   const liste = fichesHebdo.filter(f => !estRetire(f.restaurant) && (!filtreHebdo || f.restaurant === filtreHebdo));
   const quand = x => { const d = new Date(x); return isNaN(d) ? "" : `créée le ${d.toLocaleDateString("fr-FR", {day:"2-digit", month:"2-digit", year:"numeric"})} à ${d.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}).replace(":", "h")}`; };
   app.innerHTML = `<section class="card"><h2>Fiches créées <small style="color:var(--mute);font-weight:500">(${liste.length})</small></h2>
-    <div class="filtres">${["", ...CONFIG.hebdo.restaurants.filter(r => mesRestos().some(x => x.nom === r))].map(r => `<button type="button" data-filtre="${esc(r)}" class="${r === filtreHebdo ? "on" : ""}">${esc(r || "Tous")}</button>`).join("")}</div>
+    ${directeur() ? "" : `<div class="filtres">${["", ...CONFIG.hebdo.restaurants.filter(r => mesRestos().some(x => x.nom === r))].map(r => `<button type="button" data-filtre="${esc(r)}" class="${r === filtreHebdo ? "on" : ""}">${esc(r || "Tous")}</button>`).join("")}</div>`}
     <div class="fiches">${liste.length ? liste.map((f, i) => `<div class="fiche" style="--t:${couleur(f.restaurant)}"><div>
         <b>${esc(f.restaurant)}</b><small>${esc(periode(f.donnees || {}))}</small><small>${esc(f.manager)} · ${esc(quand(f.cree))}</small></div>
         <button type="button" data-pdf="${i}">📄 PDF</button></div>`).join("") : `<div class="statut">Aucune fiche pour l'instant.</div>`}</div>
@@ -3110,6 +3117,7 @@ const puce = (nom, val, coche, extra) => `<label class="puce"><input type="check
 $("#h-type").innerHTML = Object.values(CONFIG.envois).map(e => puce("h-type", e.titre, e.titre === "Flash fermeture", e.emoji + " ")).join("")
   + `<button type="button" class="puce tout" data-cible="h-type">Tous</button>`;
 function pucesRestos(){   // associé : seulement ses restaurants
+  $("#h-resto").parentNode.hidden = !!directeur();   // un seul restaurant : rien à choisir
   const n = mesRestos().length; if ($("#h-resto").dataset.n === String(n)) return;
   $("#h-resto").dataset.n = n;
   $("#h-resto").innerHTML = mesRestos().map(r => puce("h-resto", r.nom, true, `<span class="pastille" style="background:${r.couleur}"></span>`)).join("")
@@ -3274,7 +3282,7 @@ if (session && new URLSearchParams(location.search).get("ouvrir") === "recap"){ 
 if (session && !verrouille() && location.hash === "#historique"){ history.replaceState(null, "", location.pathname); ecranDossierHisto(); }   // retour depuis Visites restaurant
 if (session) rafraichirJetonNotif();
 { const vu = new URLSearchParams(location.search).get("vue");   // arrivée par l'interrupteur Prototype / Équipes
-  if (vu !== null){ history.replaceState(null, "", location.pathname); if (session && !verrouille() && ((vu === "bureau" && !associe()) || mesRestos().some(r => r.nom === vu))){ vueComme = vu; accueil(); } } }
+  if (vu !== null){ history.replaceState(null, "", location.pathname); if (session && !verrouille() && !directeur() && ((vu === "bureau" && !associe()) || mesRestos().some(r => r.nom === vu))){ vueComme = vu; accueil(); } } }
 }
 
 function iso(d){ const p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }

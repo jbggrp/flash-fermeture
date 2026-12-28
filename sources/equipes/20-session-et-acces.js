@@ -22,7 +22,10 @@ if (!session || !session.c || !session.resto || accesRetire(session.resto)) sess
 const associe = () => !!session && String(session.resto).charAt(0) === "@";
 const nomAssocie = () => associe() ? String(session.resto).slice(1).split(":")[0] : "";
 const mesRestos = () => !associe() ? CONFIG.restaurants : CONFIG.restaurants.filter(r => String(session.resto).slice(String(session.resto).indexOf(":") + 1).split("|").includes(r.nom));
+/* Directeur (28/12) : code personnel d'un seul restaurant. Son restaurant est choisi d'office partout. "" = pas un directeur. */
+const directeur = () => associe() && mesRestos().length === 1 ? mesRestos()[0].nom : "";
+const prototypeOuvert = () => !directeur() || CONFIG.directeursPrototype.includes(directeur());
 const verrouille = () => session && session.resto !== "*" && !associe();
 /* Restaurant « vu » : celui du code, ou celui choisi par le siège dans « Voir comme » (Léo 18/12 : tout s'ouvre alors comme avec le code du restaurant). "" = vue siège. */
-const restoVu = () => !session ? "" : verrouille() ? session.resto : (vueComme && vueComme !== "bureau" ? vueComme : "");
+const restoVu = () => !session ? "" : verrouille() ? session.resto : (vueComme && vueComme !== "bureau" ? vueComme : directeur());
 

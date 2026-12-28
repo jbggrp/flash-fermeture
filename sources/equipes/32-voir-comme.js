@@ -4,8 +4,10 @@ let vueComme = "";   // "" = siège, "bureau", ou le nom d'un restaurant
 function selecteurVue(){
   const s = $("#vue-comme"), o = (val, txt) => `<option value="${esc(val)}" ${val === vueComme ? "selected" : ""}>${esc(txt)}</option>`;
   s.innerHTML = (associe() ? o("", "🏛️ Mes restaurants") : o("", "🏛️ Vue siège") + o("bureau", "🏢 Vue bureau")) + `<optgroup label="Vue restaurant">${mesRestos().map(r => o(r.nom, "🍽️ " + r.nom)).join("")}</optgroup>`;
-  s.hidden = false; document.querySelector("header").classList.add("avec-vue");
-  const b = $("#bascule-site"); b.hidden = false;   // associé aussi (Léo 23/12) : il garde ses restaurants des deux côtés etatBascule(CONFIG.prototype);
+  const b = $("#bascule-site"), reel = !associe();   // directeur (28/12) : pas de choix de restaurant, et prototype seulement si autorisé ; les associés gardent les deux (Léo 23/12)
+  s.hidden = !reel && !!directeur(); b.hidden = !reel && !prototypeOuvert();
+  document.querySelector("header").classList.toggle("avec-vue", !s.hidden || !b.hidden);
+  etatBascule(CONFIG.prototype);
   b.title = CONFIG.prototype ? "Voir le site des équipes" : "Voir le prototype";
 }
 /* Interrupteur siège : passer du prototype au site des équipes (et retour) sans retaper le code, en gardant la vue choisie. */

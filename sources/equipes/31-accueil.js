@@ -6,15 +6,15 @@ function tuilesAccueil(resto, apercu){   // apercu : le siège regarde l'accueil
     pages: CONFIG.accueil.pages.filter(k => pageOuverteA(k, resto)), siege: !tel && !!CONFIG.urlGroupes};
 }
 function pageOuverteA(k, resto){ const p = CONFIG.pages[k]; return !!p && (!p.restaurants || !resto || p.restaurants.includes(resto)); }   // page réservée à certains restaurants (ex. Classement)
-function accueilVide(){ const t = tuilesAccueil(restoVu(), !verrouille() && !!restoVu()); return !t.tuiles.length && !t.pages.length && !t.siege; }
+function accueilVide(){ const t = tuilesAccueil(verrouille() ? session.resto : vueComme, !verrouille() && !!vueComme); return !t.tuiles.length && !t.pages.length && !t.siege; }
 function accueil(){
   if (!session) return ecranConnexion();
   type = null; ecran = "accueil"; document.body.className = "accueil";
   const estSiege = !verrouille(), vue = estSiege ? vueComme : "";
   if (vue === "bureau") return accueilBureauApercu();
   const resto = verrouille() ? session.resto : vue;
-  document.documentElement.style.setProperty("--c", couleur(resto));
-  enTete("Flash JBG", resto || (associe() ? nomAssocie() : "Groupe JBG"), dateLongue(dateParDefaut()), false, true);
+  document.documentElement.style.setProperty("--c", couleur(resto || directeur()));   // directeur : logo et couleur de son restaurant
+  enTete("Flash JBG", resto || directeur() || (associe() ? nomAssocie() : "Groupe JBG"), dateLongue(dateParDefaut()), false, true);
   if (estSiege) selecteurVue();
   const {tuiles, pages, siege} = tuilesAccueil(resto, !!vue);
   if (!vue && accueilVide()) return ecranRecaps(true);   // seulement « Flash » : on ouvre directement le choix du récap
