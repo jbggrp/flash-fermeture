@@ -25,6 +25,7 @@ function ecranConnexion(msg){
       } catch(err) {}
     }
     if (!r || !r.ok) return ecranConnexion("Code incorrect.");
+    if (accesRetire(r.restaurant)) return ecranConnexion("Ce restaurant n'est pas disponible dans l'application pour le moment.");
     session = {c: code.trim().toUpperCase(), resto: r.restaurant};
     try { localStorage.setItem("flash-jbg-proto-session", JSON.stringify(session)); } catch(err) {}
     accueil(); chargerObjectifs(); chargerCumul(); chargerEstimeHebdo();

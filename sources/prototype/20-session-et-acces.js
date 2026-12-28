@@ -10,12 +10,13 @@ try {
   brouillons = JSON.parse(localStorage.getItem(KEY)) || {};
   if (!brouillons.fermeture){ const o = JSON.parse(localStorage.getItem("flash-jbg-proto-brouillon-v3")); if (o) brouillons.fermeture = o; }
 } catch(e) { brouillons = {}; }
+Object.values(brouillons).forEach(b => { if (b && estRetire(b.restaurant)) b.restaurant = ""; });   // brouillon d'un restaurant retiré : à choisir de nouveau
 
 /* Code personnel « Bureau » déjà tapé sur cet appareil : on va directement dans l'espace Bureau */
 try { const bs = JSON.parse(localStorage.getItem("flash-jbg-proto-bureau")); if (CONFIG.urlGroupes && bs && !bs.depuisSiege) location.replace("bureau/"); } catch(e) {}
 let session = null;   // {h, resto} : restaurant ouvert par le code
 try { session = JSON.parse(localStorage.getItem("flash-jbg-proto-session")); } catch(e) {}
-if (!session || !session.c || !session.resto) session = null;   // {c: code, resto}
+if (!session || !session.c || !session.resto || accesRetire(session.resto)) session = null;   // {c: code, resto}
 /* Accès associé (Léo 21/12) : un code personnel qui fait « comme le siège », mais seulement pour ses restaurants.
    Le script principal renvoie alors restaurant = "@Nom:Resto 1|Resto 2|…" (les autres scripts filtrent de la même façon). */
 const siegeReel = () => !!session && session.resto === "*";
