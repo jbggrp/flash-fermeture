@@ -28,6 +28,8 @@ const CONFIG = {
   /* PROTOTYPE : le code d'accès et les objectifs sont lus sur le vrai script (lecture seule),
      mais les récaps ne sont PAS enregistrés dans l'historique. */
   prototype: true,
+  /* 28/12 : un directeur (code personnel, un seul restaurant) n'a pas accès au prototype, sauf dans ces restaurants. */
+  directeursPrototype: ["L'Apostrophe"],
   /* Script Google des demandes (groupe + achat) (version TEST : écrit dans les copies « TEST » des fichiers).
      Vide = simulation, rien n'est écrit nulle part. */
   urlGroupes: "https://script.google.com/macros/s/AKfycbyd2ngrzhQyTy7QQ1pw1TUdVkBtpBo5AqeUTxJ9fX1MznhpRD5LPY4ArdmtsBxYHHhR/exec",

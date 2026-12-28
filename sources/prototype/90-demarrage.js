@@ -8,7 +8,7 @@ if (session) rafraichirJetonNotif();
 { const vu = new URLSearchParams(location.search).get("vue");   // arrivée par l'interrupteur Prototype / Équipes
   if (vu !== null){ history.replaceState(null, "", location.pathname);
     if (siegeReel() && vu === "bureau") ecranQui("bureau");
-    else if (session && !verrouille() && mesRestos().some(r => r.nom === vu)){ if (siegeReel()) voirComme({cat: "restaurant", nom: vu, resto: vu}); else { vueComme = vu; accueil(); } } } }
+    else if (session && !verrouille() && !directeur() && mesRestos().some(r => r.nom === vu)){ if (siegeReel()) voirComme({cat: "restaurant", nom: vu, resto: vu}); else { vueComme = vu; accueil(); } } } }
 }
 
 function iso(d){ const p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }

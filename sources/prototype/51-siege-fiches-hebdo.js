@@ -31,7 +31,7 @@ async function ecranHistoHebdo(recharger = true){
   const liste = fichesHebdo.filter(f => mesRestos().some(r => r.nom === f.restaurant) && (!filtreHebdo || f.restaurant === filtreHebdo));
   const quand = x => { const d = new Date(x); return isNaN(d) ? "" : `créée le ${d.toLocaleDateString("fr-FR", {day:"2-digit", month:"2-digit", year:"numeric"})} à ${d.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}).replace(":", "h")}`; };
   app.innerHTML = `<section class="card"><h2>Fiches créées <small style="color:var(--mute);font-weight:500">(${liste.length})</small></h2>
-    <div class="filtres">${["", ...CONFIG.hebdo.restaurants.filter(r => mesRestos().some(x => x.nom === r))].map(r => `<button type="button" data-filtre="${esc(r)}" class="${r === filtreHebdo ? "on" : ""}">${esc(r || "Tous")}</button>`).join("")}</div>
+    ${directeur() ? "" : `<div class="filtres">${["", ...CONFIG.hebdo.restaurants.filter(r => mesRestos().some(x => x.nom === r))].map(r => `<button type="button" data-filtre="${esc(r)}" class="${r === filtreHebdo ? "on" : ""}">${esc(r || "Tous")}</button>`).join("")}</div>`}
     <div class="fiches">${liste.length ? liste.map((f, i) => `<div class="fiche" style="--t:${couleur(f.restaurant)}"><div>
         <b>${esc(f.restaurant)}</b><small>${esc(periode(f.donnees || {}))}</small><small>${esc(f.manager)} · ${esc(quand(f.cree))}</small></div>
         <button type="button" data-pdf="${i}">📄 PDF</button></div>`).join("") : `<div class="statut">Aucune fiche pour l'instant.</div>`}</div>

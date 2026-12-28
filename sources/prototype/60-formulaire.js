@@ -23,8 +23,7 @@ function ouvrir(t){
   majDate();
   const autres = Object.values(brouillons);
   if (!v.manager){ const m = autres.find(b => b && b.manager); if (m) v.manager = m.manager; }
-  const seulResto = restoVu() || (mesRestos().length === 1 ? mesRestos()[0].nom : "");   // directeur d'un seul restaurant : déjà choisi
-  if (seulResto) v.restaurant = seulResto;   // code du restaurant, ou « Voir comme » du siège
+  if (restoVu()) v.restaurant = restoVu();   // code du restaurant, directeur, ou « Voir comme » du siège
   else if (!v.restaurant){ const r = autres.find(b => b && b.restaurant); if (r) v.restaurant = r.restaurant; }
   if (estAppli(t) && v.restaurant && !demandeOuverte(t, v.restaurant)) v.restaurant = "";
   if (t === "hebdo"){
@@ -96,7 +95,7 @@ function champ(f){
   if (f.type === "liste"){
     const r = CONFIG.restaurants.find(x => x.nom === val);
     html = r && !choixResto
-      ? `<div class="resto-choisi"><span class="pastille" style="background:${r.couleur}"></span><b>${esc(r.nom)}</b>${restoVu() || mesRestos().length === 1 ? "" : `<button type="button" class="lien" id="changer-resto">Changer</button>`}</div>`
+      ? `<div class="resto-choisi"><span class="pastille" style="background:${r.couleur}"></span><b>${esc(r.nom)}</b>${restoVu() ? "" : `<button type="button" class="lien" id="changer-resto">Changer</button>`}</div>`
       : `<div class="tuiles">${mesRestos().filter(x => !estAppli() || demandeOuverte(type, x.nom)).map(x => `<button type="button" class="tuile${val===x.nom?" on":""}" data-resto="${esc(x.nom)}" style="--t:${x.couleur}">${esc(x.nom)}</button>`).join("")}</div>`;
   } else if (f.type === "boutons"){
     const r = val?.r;

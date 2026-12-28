@@ -24,7 +24,17 @@ const acces = () => siegeReel() && vueQui && vueQui.acces ? vueQui.acces : Strin
 const associe = () => !!session && acces().charAt(0) === "@";
 const nomAssocie = () => associe() ? acces().slice(1).split(":")[0] : "";
 const mesRestos = () => !associe() ? CONFIG.restaurants : CONFIG.restaurants.filter(r => acces().slice(acces().indexOf(":") + 1).split("|").includes(r.nom));
+/* Directeur (28/12) : code personnel d'un seul restaurant. Son restaurant est choisi d'office partout. "" = pas un directeur. */
+const directeur = () => associe() && mesRestos().length === 1 ? mesRestos()[0].nom : "";
+const prototypeOuvert = () => !directeur() || CONFIG.directeursPrototype.includes(directeur());
 const verrouille = () => session && session.resto !== "*" && !associe();
 /* Restaurant « vu » : celui du code, ou celui choisi par le siège dans « Voir comme » (Léo 18/12 : tout s'ouvre alors comme avec le code du restaurant). "" = vue siège. */
-const restoVu = () => !session ? "" : verrouille() ? session.resto : vueComme;
+const restoVu = () => !session ? "" : verrouille() ? session.resto : vueComme || directeur();
+/* Directeur sans accès au prototype : envoyé sur le site des équipes, déjà connecté. */
+function versEquipes(){
+  if (!session || siegeReel() || prototypeOuvert()) return false;
+  try { localStorage.setItem("flash-jbg-session", JSON.stringify(session)); localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {}
+  session = null; location.replace("../"); return true;
+}
+versEquipes();
 

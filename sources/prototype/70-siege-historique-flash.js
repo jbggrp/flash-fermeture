@@ -6,6 +6,7 @@ const puce = (nom, val, coche, extra) => `<label class="puce"><input type="check
 $("#h-type").innerHTML = Object.values(CONFIG.envois).map(e => puce("h-type", e.titre, e.titre === "Flash fermeture", e.emoji + " ")).join("")
   + `<button type="button" class="puce tout" data-cible="h-type">Tous</button>`;
 function pucesRestos(){   // associé : seulement ses restaurants
+  $("#h-resto").parentNode.hidden = !!directeur();   // un seul restaurant : rien à choisir
   const n = mesRestos().map(r => r.nom).join("|"); if ($("#h-resto").dataset.n === n) return;
   $("#h-resto").dataset.n = n;
   $("#h-resto").innerHTML = mesRestos().map(r => puce("h-resto", r.nom, true, `<span class="pastille" style="background:${r.couleur}"></span>`)).join("")
