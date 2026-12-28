@@ -3,7 +3,7 @@ if (session && new URLSearchParams(location.search).get("ouvrir") === "recap"){ 
 if (session && !verrouille() && location.hash === "#historique"){ history.replaceState(null, "", location.pathname); ecranDossierHisto(); }   // retour depuis Visites restaurant
 if (session) rafraichirJetonNotif();
 { const vu = new URLSearchParams(location.search).get("vue");   // arrivée par l'interrupteur Prototype / Équipes
-  if (vu !== null){ history.replaceState(null, "", location.pathname); if (session && !verrouille() && ((vu === "bureau" && !associe()) || mesRestos().some(r => r.nom === vu))){ vueComme = vu; accueil(); } } }
+  if (vu !== null){ history.replaceState(null, "", location.pathname); if (session && !verrouille() && !directeur() && ((vu === "bureau" && !associe()) || mesRestos().some(r => r.nom === vu))){ vueComme = vu; accueil(); } } }
 }
 
 function iso(d){ const p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
