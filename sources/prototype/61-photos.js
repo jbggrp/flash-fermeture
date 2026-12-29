@@ -163,13 +163,9 @@ $("#valider").addEventListener("click", () => {
   $("#envoyer-photo").textContent = (avant ? "1. " : "") + (n > 1 ? `Envoyer les ${n} photos` : "Envoyer la photo");
   $("#wa").textContent = avant ? "2. Puis envoyer le message" : "Envoyer le message sur WhatsApp";
   // WhatsApp coupe la légende d'une photo à 1 024 caractères : un message plus long (Flash fermeture) part à part, en entier
-  // iPhone : WhatsApp ne garde que la photo et jette le texte (constaté le 22/12) → un seul bouton qui enchaîne : les photos,
-  // puis WhatsApp rouvert tout seul avec le vrai texte (image unique avec le texte dedans refusée par Léo le 24/12).
-  // Sauf le Flash fermeture (Léo 22/12), qui garde ses 2 boutons.
-  const enchaine = avant && IPHONE && partageFichiers(ph);
-  photosParties = false; arreterEnchaine();
-  $("#envoyer-photo").classList.replace("sec", "wa");
-  const unClic = enchaine || (n > 0 && !IPHONE && msg.length <= LEGENDE_MAX && partageTout(ph, msg));
+  // iPhone : WhatsApp garde le texte quand il n'y a qu'UNE image (essais de Léo sur iPhone le 29/12) et le perd avec plusieurs
+  // photos → les photos sont toujours regroupées en une image avant le partage.
+  const unClic = n > 0 && msg.length <= LEGENDE_MAX && partageTout(ph, msg);
   // Un seul bouton quand le téléphone sait partager photos + message d'un coup ; sinon envoi en 2 fois
   $("#tout").hidden = !unClic;
   $("#tout").textContent = n > 1 ? `Envoyer les ${n} photos + le message` : "Envoyer la photo + le message";
@@ -186,13 +182,10 @@ $("#valider").addEventListener("click", () => {
   verrouMessage(photosExigees().length > 0);
   if (unClic && ANDROID && n > 1) preparerMontage(ph).catch(() => {});
   $("#tout").disabled = false;
-  if (enchaine){
-    $("#rappel").textContent = `📸 Un seul bouton : choisis le groupe pour ${n > 1 ? "les photos" : "la photo"}, puis WhatsApp s'ouvre avec le message. Choisis le même groupe.`;
-    if (n > 1){   // le partage doit partir tout de suite au clic : les photos sont groupées avant
-      const pret = () => { if ($("#apercu").textContent === msg) $("#tout").disabled = false; };
-      $("#tout").disabled = true;
-      preparerMontage(ph).then(pret, pret);   // en cas d'échec : photos envoyées séparément
-    }
+  if (unClic && IPHONE){   // le bouton attend l'image groupée ; sans elle, envoi en 2 fois
+    const siOuvert = suite => () => { if ($("#apercu").textContent === msg){ $("#tout").disabled = false; suite(); } };
+    $("#tout").disabled = true;
+    preparerMontage(ph).then(siOuvert(() => {}), siOuvert(() => { montrerSecours(); $("#rappel").textContent = "L'envoi en un clic n'est pas possible sur ce téléphone : utilise les 2 boutons ci-dessus."; }));
   }
   $("#modal").classList.add("open");
   enregistrer(msg);

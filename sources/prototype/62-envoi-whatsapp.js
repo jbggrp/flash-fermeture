@@ -43,9 +43,10 @@ function montrerSecours(){
   $("#envoyer-photo").hidden = !n;
   if (photosExigees().length) verrouMessage(true);
 }
-/* Android (et iPhone, photos seules) : dans un groupe WhatsApp, plusieurs photos + texte arrivent en photos séparées, chacune avec le message
+/* Android et iPhone : dans un groupe WhatsApp, plusieurs photos + texte arrivent en photos séparées, chacune avec le message
    en légende. On assemble donc les photos en une seule image (même mise en page qu'un album WhatsApp :
-   la 1re en grand, les autres en dessous) : une photo, un message, comme sur iPhone. */
+   la 1re en grand, les autres en dessous) : une photo, un message.
+   Sur iPhone, c'est aussi ce qui permet au texte d'arriver : avec plusieurs photos, WhatsApp le jette. */
 let montage = null;   // {cle, file} préparé à l'ouverture de la fenêtre d'envoi (le partage doit partir tout de suite au clic)
 async function imagePhoto(file){
   try { return await createImageBitmap(file, {imageOrientation: "from-image"}); }
@@ -74,52 +75,23 @@ async function preparerMontage(files){
   montage = {cle, file: new File([blob], "photos-" + Date.now() + ".jpg", {type: "image/jpeg"})};
   return montage;
 }
-/* iPhone (Let's start, Avant midi) : un seul bouton. Il partage les photos (groupées en une image), laisse à WhatsApp
-   le temps de les envoyer, puis ouvre WhatsApp avec le message. Ouvrir WhatsApp aussitôt peut couper l'envoi des photos
-   encore en cours : le texte arrivait seul (Les Romantiques, 29/12). Si iPhone n'ouvre pas WhatsApp tout seul, le même
-   bouton devient « Envoyer le message ». Un 2e bouton permet de renvoyer les photos si elles manquent dans le groupe. */
-const ATTENTE_PHOTOS = 2;   // secondes entre la fin du partage des photos et l'ouverture du message (6 s : trop long pour Léo, 29/12)
-let photosParties = false, minuteurMessage = null;
-const ouvrirMessage = () => { location.href = "whatsapp://send?text=" + encodeURIComponent($("#apercu").textContent); };
-const nomPhotos = () => photosJointes().length > 1 ? "les photos" : "la photo";
-async function envoyerEnchaine(files){
-  if (photosParties) return ouvrirMessage();
-  await navigator.share({files});
-  photosParties = true;
-  $("#tout").disabled = true;
-  $("#rappel").hidden = false;
-  $("#rappel").textContent = `⏳ Ne quitte pas cet écran : WhatsApp envoie ${nomPhotos()}, puis s'ouvre avec le message. Choisis le même groupe.`;
-  let reste = ATTENTE_PHOTOS;
-  const compter = () => {
-    if (reste > 0){ $("#tout").textContent = `Envoi ${photosJointes().length > 1 ? "des photos" : "de la photo"}… ${reste--} s`; return; }
-    arreterEnchaine();
-    $("#tout").textContent = "Envoyer le message";
-    $("#copier").hidden = false;
-    const re = $("#envoyer-photo");
-    re.textContent = photosJointes().length > 1 ? "Photos absentes du groupe : les renvoyer" : "Photo absente du groupe : la renvoyer";
-    re.classList.replace("wa", "sec"); re.style.order = 0; re.hidden = false;
-    $("#rappel").textContent = `Vérifie dans le groupe que ${nomPhotos()} ET le message sont bien arrivés. Si WhatsApp ne s'ouvre pas, appuie sur « Envoyer le message ».`;
-    ouvrirMessage();
-  };
-  compter(); minuteurMessage = setInterval(compter, 1000);
-}
-function arreterEnchaine(){   // aussi quand on quitte la fenêtre d'envoi : WhatsApp ne doit plus s'ouvrir tout seul
-  clearInterval(minuteurMessage); minuteurMessage = null;
-  $("#tout").disabled = false;
-}
-["#fermer", "#nouveau"].forEach(s => $(s).addEventListener("click", arreterEnchaine));
 function fichiersAPartager(files){
-  if (!(ANDROID || IPHONE) || files.length < 2) return files;
+  if (!IPHONE && (!ANDROID || files.length < 2)) return files;   // iPhone : même une photo seule, pour être sûr d'envoyer un JPEG
   const cle = files.map(f => f.name + f.size + f.lastModified).join("|");
   return montage && montage.cle === cle ? [montage.file] : files;
 }
 $("#tout").addEventListener("click", async () => {
   const files = fichiersAPartager(photosJointes()), text = $("#apercu").textContent;
-  try { navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {}); } catch(e) {}
+  // iPhone : rien avant le partage, exactement comme l'essai qui a marché ; « Copier le message » sert de secours après
+  if (!IPHONE) try { navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {}); } catch(e) {}
   try {
-    if (IPHONE) return await envoyerEnchaine(files);
     await navigator.share({files, text});
     $("#rappel").hidden = false;
+    if (IPHONE){
+      $("#copier").hidden = false;
+      $("#rappel").textContent = "✅ Envoyé. Si le texte n'apparaît pas sous la photo dans le groupe, appuie sur « Copier le message » et colle-le.";
+      return;
+    }
     $("#rappel").textContent = "✅ Envoyé. Si le texte n'apparaît pas sous les photos dans le groupe, colle-le : il est déjà copié.";
   } catch(e) {
     if (e.name === "AbortError") return;
@@ -131,10 +103,6 @@ $("#tout").addEventListener("click", async () => {
 
 function partageFichiers(files){ try { return !!(navigator.canShare && navigator.canShare({files})); } catch(e) { return false; } }
 $("#envoyer-photo").addEventListener("click", async () => {
-  if (photosParties){   // iPhone : photos renvoyées seules, le message n'est pas renvoyé
-    try { await navigator.share({files: fichiersAPartager(photosJointes())}); $("#rappel").textContent = `✅ ${photosJointes().length > 1 ? "Photos renvoyées" : "Photo renvoyée"}. Vérifie dans le groupe.`; } catch(e) {}
-    return;
-  }
   const files = photosJointes();
   try {
     if (partageFichiers(files)) {
