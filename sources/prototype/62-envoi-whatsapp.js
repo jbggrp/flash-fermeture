@@ -59,15 +59,17 @@ async function preparerMontage(files){
   const h1 = Math.round(L * Math.min(haut.height / haut.width, 1.8));   // feuille de match : quasi jamais recadrée
   const lb = Math.floor((L - G * (bas.length - 1)) / bas.length);
   const h2 = bas.length ? Math.round(Math.max(...bas.map(i => lb * Math.min(i.height / i.width, 1.4)))) : 0;
-  const c = document.createElement("canvas"); c.width = L; c.height = h1 + (bas.length ? G + h2 : 0);
-  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+  const c = document.createElement("canvas"); const H = h1 + (bas.length ? G + h2 : 0);
+  // iPhone : image plus légère, pour que WhatsApp l'envoie vite (il la réduit de toute façon à environ 1 600 px)
+  const k = IPHONE ? Math.min(1, 2400 / H) : 1; c.width = Math.round(L * k); c.height = Math.round(H * k);
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.scale(k, k);
   const poser = (img, dx, dy, w, h) => {   // recadrage centré, sans déformer
     const r = Math.max(w / img.width, h / img.height), sw = w / r, sh = h / r;
     x.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, dx, dy, w, h);
   };
   poser(haut, 0, 0, L, h1);
   bas.forEach((img, k) => poser(img, k * (lb + G), h1 + G, k === bas.length - 1 ? L - k * (lb + G) : lb, h2));
-  const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.88));
+  const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", IPHONE ? 0.8 : 0.88));
   if (!blob) throw new Error("montage");
   montage = {cle, file: new File([blob], "photos-" + Date.now() + ".jpg", {type: "image/jpeg"})};
   return montage;
@@ -76,7 +78,7 @@ async function preparerMontage(files){
    le temps de les envoyer, puis ouvre WhatsApp avec le message. Ouvrir WhatsApp aussitôt peut couper l'envoi des photos
    encore en cours : le texte arrivait seul (Les Romantiques, 29/12). Si iPhone n'ouvre pas WhatsApp tout seul, le même
    bouton devient « Envoyer le message ». Un 2e bouton permet de renvoyer les photos si elles manquent dans le groupe. */
-const ATTENTE_PHOTOS = 6;   // secondes entre la fin du partage des photos et l'ouverture du message
+const ATTENTE_PHOTOS = 2;   // secondes entre la fin du partage des photos et l'ouverture du message (6 s : trop long pour Léo, 29/12)
 let photosParties = false, minuteurMessage = null;
 const ouvrirMessage = () => { location.href = "whatsapp://send?text=" + encodeURIComponent($("#apercu").textContent); };
 const nomPhotos = () => photosJointes().length > 1 ? "les photos" : "la photo";
