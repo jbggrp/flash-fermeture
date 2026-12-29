@@ -8,7 +8,7 @@ function pageAdministratif(p){
       const d = CONFIG.pages[k]; return d ? `<button type="button" class="appli" data-page="${k}"><span class="ic">${d.emoji}</span><b>${esc(d.titre)}</b>${d.resume ? `<small>${esc(d.resume)}</small>` : ""}</button>` : "";
     }).join("")}</div>`;
   brancherApercu();
-  app.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => { ficheOuverte = ""; controleOuvert = ""; recVue = ""; ecranPage(b.dataset.page); }));
+  app.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => { ficheOuverte = ""; controleOuvert = ""; ecranPage(b.dataset.page); }));
   app.querySelectorAll("[data-app]").forEach(b => b.addEventListener("click", () => ouvrir(b.dataset.app)));
   scrollTo(0,0);
 }

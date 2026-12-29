@@ -47,7 +47,7 @@ const CONFIG = {
   /* Tuiles de l'accueil en plus de « Flash », dans l'ordre. Sur le site des équipes : seulement ce qui est validé.
      applis = formulaires (hebdo, groupe, achat, caisse) ; pages = pages d'info (etapes, annuaire, technique).
      Les tuiles siège « Fiches hebdo » / « Fiches bureau » et le code Bureau n'existent que si urlGroupes est rempli. */
-  accueil: {applis: ["hebdo", "groupe", "achat"], pages: ["recap", "cuisine", "administratif", "estime"]},   /* Léo 18/12 : « recap » (Objectif/Analyse) en premier = grande tuile en haut, sur toute la largeur ; 🍳 Cuisine */   /* Léo 16/12 : 🏆 Classement */   /* Léo 15/12 : feuille de caisse, annuaire, techniques de vente et technique rangés dans Administratif */
+  accueil: {applis: ["hebdo", "groupe", "achat"], pages: ["recap", "administratif", "estime"]},   /* Léo 18/12 : « recap » (Objectif/Analyse) en premier = grande tuile en haut, sur toute la largeur */   /* Léo 16/12 : 🏆 Classement */   /* Léo 15/12 : feuille de caisse, annuaire, techniques de vente et technique rangés dans Administratif */
   /* Restaurants limités à certains envois (et sans aucune autre tuile). Ex. L'Apostrophe : seulement le Flash du soir (Léo 4/12). */
   envoisLimites: {"L'Apostrophe": ["fermeture"]},
   applisLimitees: {"L'Apostrophe": ["hebdo"]},   /* tuiles de l'accueil d'un restaurant limité (en plus du Flash) */

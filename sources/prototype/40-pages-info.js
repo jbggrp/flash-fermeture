@@ -11,7 +11,6 @@ function ecranPage(k){
   if (p.fiches) return pagePostes(p);
   if (p.controles) return pageControle(p);
   if (k === "affichages") return pageAffichages(p);
-  if (k === "recettes") return pageRecettes(p);
   if (k === "annuaire") return pageAnnuaire(p);
   if (k === "recap") return pageRecap(p);
   if (k === "estime") return pageEstime(p);
