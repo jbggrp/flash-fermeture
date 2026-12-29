@@ -12,7 +12,7 @@ function appelListe(nom, url){
     .finally(() => { delete appelsEnCours[nom]; });
   return appelsEnCours[nom];
 }
-const urlAnnuaire = () => `${CONFIG.urlGroupes}?annuaire=1&code=${encodeURIComponent(session.c)}`;
+const urlAnnuaire = () => `${CONFIG.urlContacts}?annuaire=1&code=${encodeURIComponent(session.c)}`;
 const urlHebdo = () => `${CONFIG.urlGroupes}?hebdo=1&code=${encodeURIComponent(session.c)}${CONFIG.baseDemandes ? "&base=" + CONFIG.baseDemandes : ""}`;
 const nomHebdo = () => "hebdo-" + (CONFIG.baseDemandes || "test");
 async function rafraichirAnnuaire(){

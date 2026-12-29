@@ -1,4 +1,7 @@
 /* Annuaire (14/12/2026) : contacts lus dans le Sheet « Annuaire fournisseurs » via le script des demandes (code d'accès requis) */
+/* Contacts liés à des restaurants (29/12/2026) : le script ne les envoie qu'aux codes de ces restaurants (c.restos). Le siège reçoit tout :
+   en « Voir comme », on ne montre que ce que verrait la personne regardée. */
+const contactsVus = () => (contactsAnnuaire || []).filter(c => !c.restos || (restoVu() ? c.restos.includes(restoVu()) : !associe() || mesRestos().some(r => c.restos.includes(r.nom))));
 let contactsAnnuaire = null, filtreAnnuaire = "";
 async function pageAnnuaire(p){
   if (!session) return ecranConnexion();
@@ -6,7 +9,7 @@ async function pageAnnuaire(p){
   const ici = () => pageOuverte === "annuaire" && ecran === "page";
   afficherAnnuaire(p);   // le cadre (titre + recherche) s'ouvre tout de suite, avec la copie gardée si on en a une
   try {
-    if (!CONFIG.urlGroupes) throw new Error("script");
+    if (!CONFIG.urlContacts) throw new Error("script");
     const avant = !!contactsAnnuaire;
     const change = await rafraichirAnnuaire();
     if (ici() && (change || !avant)) afficherAnnuaire(p);
@@ -33,7 +36,7 @@ function listeAnnuaire(){
   const liste = $("#annuaire-liste"); if (!liste) return;
   const telHref = t => { const n = String(t).replace(/[^0-9+]/g, ""); return n.length >= 3 && n.length === String(t).replace(/[\s.\-]/g, "").length ? "tel:" + n : ""; };
   if (!contactsAnnuaire){ liste.innerHTML = `<div class="statut">⏳ Chargement des contacts…</div>`; return; }
-  const f = filtreAnnuaire.trim().toLowerCase(), tous = contactsAnnuaire;
+  const f = filtreAnnuaire.trim().toLowerCase(), tous = contactsVus();
   const items = tous.filter(c => !f || [c.metier, c.societe, c.contact].join(" ").toLowerCase().includes(f));
   liste.innerHTML = items.length ? items.map(c => { const h = telHref(c.tel); return `<div class="fiche" style="--t:var(--c)"><div>
       <b>${esc(c.metier)}</b>${c.societe || c.contact ? `<small>${esc([c.societe, c.contact].filter(Boolean).join(" · "))}</small>` : ""}
