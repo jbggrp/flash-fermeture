@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Test envoi iPhone – prototype</title>
+<style>
+  body{margin:0;padding:20px 16px calc(32px + env(safe-area-inset-bottom));font:17px/1.45 -apple-system,"Helvetica Neue",Arial,sans-serif;background:#f6f4f1;color:#16181a}
+  main{max-width:520px;margin:0 auto}
+  h1{font-size:24px;margin:0 0 8px}
+  p{margin:0 0 14px}
+  img{display:block;width:130px;border-radius:10px;margin:0 0 16px}
+  button{display:block;width:100%;min-height:56px;margin:0 0 10px;padding:12px 16px;border:0;border-radius:14px;background:#1fa855;color:#fff;font:600 17px/1.3 inherit;font-family:inherit}
+  button:disabled{background:#9bb8a5}
+  button.coller{background:#16181a}
+  #etat{min-height:1.5em;padding:12px 14px;border-radius:12px;background:#fff3dc}
+</style>
+</head>
+<body>
+<main>
+  <h1>🧪 Test envoi iPhone</h1>
+  <p>Appuyer sur chaque bouton, choisir un <b>groupe d'essai</b> et envoyer. Regarder ensuite quels numéros arrivent avec l'image <b>et</b> le texte.</p>
+  <img id="vue" alt="Image d'exemple : deux photos regroupées">
+  <button data-n="1" disabled>Test 1</button>
+  <button data-n="2" disabled>Test 2</button>
+  <button data-n="3" disabled>Test 3</button>
+  <button data-n="4" disabled>Test 4</button>
+  <button data-n="5" disabled>Test 5</button>
+  <button data-n="6" class="coller" disabled>Test 6 : coller le texte sous l'image</button>
+  <p>Pour le test 6 : dans WhatsApp, avant d'envoyer, rester appuyé sur « Ajouter une légende », puis « Coller ».</p>
+  <p id="etat" role="status">Préparation des images…</p>
+</main>
+<script>
+/* Page de test, sans données réelles : WhatsApp sur iPhone jette le texte partagé avec une photo.
+   Chaque bouton essaie une autre façon de partager une seule image et un vrai texte. */
+const $ = s => document.querySelector(s);
+const texte = n => `🚀 *LET'S START – TEST ${n}*\n📆 Date : exemple\n👤 Manager : exemple\n━━━━━━━━━━━━━━\n🎯 CA TTC du jour : 1 000 €\n🎯 MS du jour : 30 %`;
+const images = {};
+async function image(n, mime){
+  const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = 900; c.height = 1200;
+  x.fillStyle = "#fff"; x.fillRect(0, 0, 900, 1200);
+  [["#1b3022", "Feuille de match", 0], ["#7a2d37", "Extérieur", 604]].forEach(([couleur, nom, y]) => {
+    x.fillStyle = couleur; x.fillRect(0, y, 900, 596);
+    x.fillStyle = "#fff"; x.font = "bold 64px -apple-system, Arial, sans-serif"; x.fillText(nom, 60, y + 130);
+    x.font = "48px -apple-system, Arial, sans-serif"; x.fillText("Image du test " + n, 60, y + 210);
+  });
+  const blob = await new Promise(ok => c.toBlob(ok, mime, 0.85));
+  return new File([blob], "photos-test-" + n + (mime === "image/png" ? ".png" : ".jpg"), {type: mime});
+}
+const partage = {
+  1: () => ({files: [images[1]], text: texte(1)}),
+  2: () => ({files: [images[2]], title: "Let's start", text: texte(2)}),
+  3: () => ({files: [images[3]], text: texte(3), url: "https://jbggrp.github.io/flash-fermeture/"}),
+  4: () => ({files: [images[4]], text: texte(4)}),   // image PNG au lieu de JPEG
+  5: () => ({files: [images[5]], title: texte(5)}),
+  6: () => ({files: [images[6]]})
+};
+document.querySelectorAll("button").forEach(b => b.addEventListener("click", async () => {
+  const n = b.dataset.n;
+  if (n === "6") try { navigator.clipboard.writeText(texte(6)).catch(() => {}); } catch(e) {}
+  try {
+    await navigator.share(partage[n]());
+    $("#etat").textContent = `Test ${n} partagé. Regarder dans le groupe : image et texte ?`;
+  } catch(e) {
+    $("#etat").textContent = e.name === "AbortError" ? `Test ${n} annulé.` : `Test ${n} refusé par ce téléphone (${e.name || "partage indisponible"}).`;
+  }
+}));
+(async () => {
+  for (const n of [1, 2, 3, 4, 5, 6]) images[n] = await image(n, n === 4 ? "image/png" : "image/jpeg");
+  $("#vue").src = URL.createObjectURL(images[1]);
+  document.querySelectorAll("button").forEach(b => b.disabled = false);
+  $("#etat").textContent = navigator.share ? "Prêt." : "Ce navigateur ne sait pas partager : ouvrir cette page sur l'iPhone.";
+})();
+</script>
+</body>
+</html>
