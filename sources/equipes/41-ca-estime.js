@@ -1,5 +1,6 @@
 /* ---------- CA TTC estimé (Léo 23/12/2026) ----------
-   La direction saisit le CA TTC estimé de chaque jour de la semaine suivante. En haut : ce qu'il reste à faire pour l'objectif du mois.
+   La direction saisit le CA TTC estimé de chaque jour de la semaine suivante, et peut corriger la semaine en cours de demain à dimanche
+   (Léo 29/12/2026 : jamais aujourd'hui ni les jours passés ; le script refuse aussi). En haut : ce qu'il reste à faire pour l'objectif du mois.
    L'objectif du siège (onglet « Objectifs ») n'est jamais modifié : le point hebdo montre réalisé / N-1 / estimé siège / estimé directeur.
    Tous les restaurants (Léo 24/12/2026), avec les accès personnels et le siège seulement : jamais avec le code du restaurant.
    estimes = {restaurant: réponse du script {peut, lundis, jours:{date: montant}, n1:{date: montant}}} */
@@ -44,8 +45,9 @@ async function pageEstime(p){
   dessinerEstime();
   if (id && $(`[data-est="${id}"]`)) $(`[data-est="${id}"]`).focus();
 }
-const montantEst = d => { const x = String(estimeSaisie[d] ?? (repEstime(estimeResto()).jours[d] ?? "")).trim().replace(/[\s\u00a0\u202f€]/g, "").replace(",", "."); return x === "" || !/^\d+(\.\d+)?$/.test(x) ? null : +x; };
-const estOuverte = lundi => { const e = repEstime(estimeResto()); return e.peut && e.lundis.includes(lundi); };
+const montantEst = d => { const x = String((jourOuvert(d) ? estimeSaisie[d] : null) ?? (repEstime(estimeResto()).jours[d] ?? "")).trim().replace(/[\s\u00a0\u202f€]/g, "").replace(",", "."); return x === "" || !/^\d+(\.\d+)?$/.test(x) ? null : +x; };
+const jourOuvert = d => !!repEstime(estimeResto()).peut && d > dateParDefaut() && d <= plusJours(lundiDe(dateParDefaut()), 13);   // de demain au dimanche de la semaine prochaine
+const joursOuverts = lundi => semaineDe(lundi).filter(jourOuvert);
 function garderSaisie(c, nom, saisie){   // brouillon gardé restaurant par restaurant
   try { let x = null; try { x = JSON.parse(localStorage.getItem(KEY_ESTIME)); } catch(e) {}
     localStorage.setItem(KEY_ESTIME, JSON.stringify({c, s: {...(x && x.c === c ? x.s : {}), [nom]: saisie}})); } catch(e) {}
@@ -72,17 +74,18 @@ function blocsReste(){
 }
 function dessinerEstime(){
   const nom = estimeResto(), estimeR = repEstime(nom), prochain = plusJours(lundiDe(dateParDefaut()), 7), cette = plusJours(prochain, -7);
-  if (!estimeSem) estimeSem = estOuverte(cette) && semaineDe(cette).some(d => estimeR.jours[d] === undefined) ? cette : prochain;
-  const jours = semaineDe(estimeSem), ouverte = estOuverte(estimeSem), o = objectifs && objectifs[nom] ? objectifs[nom].jours : {}, r = (caJours && caJours[nom]) || {};
+  if (!estimeSem) estimeSem = joursOuverts(cette).some(d => estimeR.jours[d] === undefined) ? cette : prochain;
+  const jours = semaineDe(estimeSem), ouverts = joursOuverts(estimeSem), ouverte = ouverts.length > 0, o = objectifs && objectifs[nom] ? objectifs[nom].jours : {}, r = (caJours && caJours[nom]) || {};
   app.innerHTML = `${choixEstime(nom)}<div id="est-haut"></div>
     <section class="card"><div class="seg" style="margin-bottom:12px">${[[cette, "Cette semaine"], [prochain, "Semaine prochaine"]].map(([l, t]) => `<button type="button" data-sem="${l}" class="${l === estimeSem ? "on" : ""}">${t}</button>`).join("")}</div>
       <h2>Semaine ${esc(periode({debut: jours[0], fin: jours[6]}))}</h2>
       ${ouverte && siegeReel() ? `<p class="aide" style="margin:-6px 0 10px">Saisie depuis le siège : elle remplace l'estimation de la direction.</p>` : ""}
+      ${ouverte && ouverts.length < 7 ? `<p class="aide" style="margin:-6px 0 10px">🔒 Aujourd'hui et les jours passés ne sont plus modifiables.</p>` : ""}
       <form id="form-estime">${jours.map(d => `<div class="est-jour"><label for="est-${d}"><b>${esc(dateLongue(d))}</b><small>${o[d] !== undefined ? "Siège : " + eur(o[d]) + " TTC" : "Siège : pas d'objectif"}${r[d] !== undefined ? " · Réalisé : " + eur(r[d]) + " TTC" : ""}</small></label>
-        ${ouverte ? `<span class="est-champ"><input type="text" inputmode="decimal" id="est-${d}" data-est="${d}" value="${esc(estimeSaisie[d] ?? estimeR.jours[d] ?? "")}" placeholder="0" autocomplete="off"><i>€ TTC</i></span>` : `<b class="est-lu">${estimeR.jours[d] === undefined ? "—" : eur(estimeR.jours[d])}</b>`}</div>`).join("")}
+        ${jourOuvert(d) ? `<span class="est-champ"><input type="text" inputmode="decimal" id="est-${d}" data-est="${d}" value="${esc(estimeSaisie[d] ?? estimeR.jours[d] ?? "")}" placeholder="0" autocomplete="off"><i>€ TTC</i></span>` : `<b class="est-lu">${estimeR.jours[d] === undefined ? "—" : eur(estimeR.jours[d])}</b>`}</div>`).join("")}
         <div class="calc" id="est-total"></div>
         ${ouverte ? `<p class="aide" id="est-manque"></p><button type="submit" class="btn" id="est-ok" style="margin-top:10px">Enregistrer l'estimation</button>`
-          : `<p class="aide">${estimeR.peut ? "Semaine commencée : l'estimation n'est plus modifiable." : "Lecture seule : la saisie est réservée à la direction du restaurant."}</p>`}
+          : `<p class="aide">${estimeR.peut ? "Semaine terminée : l'estimation n'est plus modifiable." : "Lecture seule : la saisie est réservée à la direction du restaurant."}</p>`}
         <div class="statut" id="est-statut" hidden style="margin:12px 0 0"></div>
       </form></section>`;
   brancherChoixEstime();
@@ -96,22 +99,22 @@ function dessinerEstime(){
   majEstime();
 }
 function majEstime(){
-  const jours = semaineDe(estimeSem), o = objectifs && objectifs[estimeResto()] ? objectifs[estimeResto()].jours : {}, m = jours.map(montantEst), manque = m.filter(x => x === null).length;
+  const jours = semaineDe(estimeSem), o = objectifs && objectifs[estimeResto()] ? objectifs[estimeResto()].jours : {}, m = jours.map(montantEst), manque = joursOuverts(estimeSem).filter(d => montantEst(d) === null).length;
   const siege = jours.every(d => o[d] !== undefined) ? jours.reduce((s, d) => s + +o[d], 0) : null;
   $("#est-haut").innerHTML = blocsReste();
-  $("#est-total").innerHTML = `<div><b>${manque === 7 ? "—" : eur(m.reduce((s, x) => s + (x || 0), 0))}</b><span>Total estimé TTC</span></div><div><b>${siege === null ? "—" : eur(siege)}</b><span>Total siège TTC</span></div>`;
+  $("#est-total").innerHTML = `<div><b>${m.every(x => x === null) ? "—" : eur(m.reduce((s, x) => s + (x || 0), 0))}</b><span>Total estimé TTC</span></div><div><b>${siege === null ? "—" : eur(siege)}</b><span>Total siège TTC</span></div>`;
   if ($("#est-ok")){ $("#est-ok").disabled = manque > 0; $("#est-manque").textContent = manque ? `Encore ${manque} jour${manque > 1 ? "s" : ""} à remplir (0 si le restaurant est fermé).` : ""; }
 }
 async function enregistrerEstime(){
-  const lundi = estimeSem, montants = semaineDe(lundi).map(montantEst), b = $("#est-ok"), c = session.c, nom = estimeResto(), saisie = estimeSaisie;
-  if (montants.some(x => x === null) || b.disabled) return;
+  const lundi = estimeSem, montants = Object.fromEntries(joursOuverts(lundi).map(d => [d, montantEst(d)])), b = $("#est-ok"), c = session.c, nom = estimeResto(), saisie = estimeSaisie;
+  if (Object.values(montants).includes(null) || b.disabled) return;
   b.disabled = true; b.textContent = "Enregistrement…";
   let msg = "✅ Estimation enregistrée.", ok = true;
   try {
-    await appelEstime(nom, {op:"enregistrer", lundi, montants});
+    await appelEstime(nom, {op:"enregistrer", jours: montants});
     semaineDe(lundi).forEach(d => delete saisie[d]);
     garderSaisie(c, nom, saisie);
-  } catch(e) { ok = false; msg = {code: "⚠️ Code refusé.", "accès refusé": "⚠️ Ce code ne permet pas de saisir l'estimation.", semaine: "⚠️ Cette semaine n'est plus ouverte à la saisie."}[e.message] || "⚠️ Pas enregistré (connexion ?). Les montants sont gardés ici : réessayer."; }
+  } catch(e) { ok = false; msg = {code: "⚠️ Code refusé.", "accès refusé": "⚠️ Ce code ne permet pas de saisir l'estimation.", semaine: "⚠️ Un des jours n'est plus modifiable : rouvrir la page."}[e.message] || "⚠️ Pas enregistré (connexion ?). Les montants sont gardés ici : réessayer."; }
   if (ecran !== "page" || pageOuverte !== "estime" || !session || estimeResto() !== nom) return;   // autre restaurant choisi entre-temps
   dessinerEstime();
   const st = $("#est-statut"); st.hidden = false; st.className = "statut " + (ok ? "ok" : "ko"); st.textContent = msg;
