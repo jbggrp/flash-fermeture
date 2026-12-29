@@ -167,7 +167,8 @@ $("#valider").addEventListener("click", () => {
   // puis WhatsApp rouvert tout seul avec le vrai texte (image unique avec le texte dedans refusée par Léo le 24/12).
   // Sauf le Flash fermeture (Léo 22/12), qui garde ses 2 boutons.
   const enchaine = avant && IPHONE && partageFichiers(ph);
-  photosParties = false;
+  photosParties = false; arreterEnchaine();
+  $("#envoyer-photo").classList.replace("sec", "wa");
   const unClic = enchaine || (n > 0 && !IPHONE && msg.length <= LEGENDE_MAX && partageTout(ph, msg));
   // Un seul bouton quand le téléphone sait partager photos + message d'un coup ; sinon envoi en 2 fois
   $("#tout").hidden = !unClic;
@@ -186,7 +187,7 @@ $("#valider").addEventListener("click", () => {
   if (unClic && ANDROID && n > 1) preparerMontage(ph).catch(() => {});
   $("#tout").disabled = false;
   if (enchaine){
-    $("#rappel").textContent = `📸 Un seul bouton : choisis le groupe pour ${n > 1 ? "les photos" : "la photo"}, puis WhatsApp s'ouvre avec le message. Choisis le même groupe.`;
+    $("#rappel").textContent = `📸 Un seul bouton : choisis le groupe pour ${n > 1 ? "les photos" : "la photo"}, puis reviens ici quelques secondes : WhatsApp s'ouvre avec le message. Choisis le même groupe.`;
     if (n > 1){   // le partage doit partir tout de suite au clic : les photos sont groupées avant
       const pret = () => { if ($("#apercu").textContent === msg) $("#tout").disabled = false; };
       $("#tout").disabled = true;
