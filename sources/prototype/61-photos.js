@@ -187,7 +187,7 @@ $("#valider").addEventListener("click", () => {
   if (unClic && ANDROID && n > 1) preparerMontage(ph).catch(() => {});
   $("#tout").disabled = false;
   if (enchaine){
-    $("#rappel").textContent = `📸 Un seul bouton : choisis le groupe pour ${n > 1 ? "les photos" : "la photo"}, puis reviens ici quelques secondes : WhatsApp s'ouvre avec le message. Choisis le même groupe.`;
+    $("#rappel").textContent = `📸 Un seul bouton : choisis le groupe pour ${n > 1 ? "les photos" : "la photo"}, puis WhatsApp s'ouvre avec le message. Choisis le même groupe.`;
     if (n > 1){   // le partage doit partir tout de suite au clic : les photos sont groupées avant
       const pret = () => { if ($("#apercu").textContent === msg) $("#tout").disabled = false; };
       $("#tout").disabled = true;
