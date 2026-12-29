@@ -42,9 +42,13 @@ $("#vue-comme").addEventListener("change", e => { const x = e.target.value;
   vueComme = x; accueil(); });
 const bandeauVue = () => { const qui = vueQui ? vueQui.nom : verrouille() ? "" : vueComme;
   return qui ? `<div class="apercu-vue"><span>👁️ Aperçu : comme ${esc(qui)}</span><button type="button" id="fin-apercu">Revenir à ma vue</button></div>` : ""; };
+/* Bouton retour en haut de l'aperçu, comme sur les autres écrans : vers la liste d'où l'on vient (siège) ou vers ses restaurants (associé). false = pas d'aperçu */
+const catRetour = () => vueQui.cat !== "siege" ? vueQui.cat : catVue || "restaurant";
+const retourVue = () => vueQui ? "← " + CATS_VUE[catRetour()].titre : !verrouille() && vueComme ? "← Mes restaurants" : false;
+function quitterApercu(){ if (vueQui) return ecranQui(catRetour()); vueComme = ""; accueil(); }
 function brancherApercu(){
   if ($("#fin-apercu")) $("#fin-apercu").addEventListener("click", () => { vueComme = ""; vueQui = null; accueil(); });
-  if ($("#autre-qui")) $("#autre-qui").addEventListener("click", () => ecranQui(vueQui.cat === "siege" ? "restaurant" : vueQui.cat));
+  if ($("#autre-qui")) $("#autre-qui").addEventListener("click", quitterApercu);
 }
 async function chargerUtilisateurs(){
   const c = session.c, r = await fetch(CONFIG.urlEstime, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"utilisateurs", code: c})}).then(x => x.json());
@@ -138,7 +142,7 @@ function carteQui(){
 }
 function accueilBureauApercu(){   // les tuiles de bureau/ (code personnel) ; un clic ouvre l'espace Bureau de cette personne, en lecture
   document.documentElement.style.setProperty("--c", "#212221");
-  enTete("Flash JBG · Bureau", vueQui.nom, "Mon espace", false); selecteurVue();
+  enTete("Flash JBG · Bureau", vueQui.nom, "Mon espace", retourVue()); selecteurVue();
   document.body.classList.add("siege-accueil");
   app.innerHTML = carteQui() + `<div class="apps">
       <button type="button" class="appli" data-b><span class="ic">✅</span><b>To-do</b></button>

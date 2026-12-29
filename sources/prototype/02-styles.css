@@ -12,6 +12,7 @@ header{background:var(--c);color:#fff;padding:26px 18px 54px;transition:backgrou
 header h1{margin:2px 0 0;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
 header h1 .logo-titre{display:block;height:64px;width:auto;max-width:min(300px,85%);object-fit:contain;margin:6px auto 2px}
 header.avec-logo .hd-in{text-align:center}
+header.avec-logo .retour:not([hidden]){display:block}   /* logo centré, bouton retour à gauche comme sur les autres écrans */
 /* Sélecteur « Voir comme » du siège (15/12/2026) */
 .hd-in{position:relative}header.avec-vue{padding-top:62px}
 #vue-comme{position:absolute;top:-46px;right:0;max-width:56%;min-height:36px;border:0;border-radius:99px;padding:0 34px 0 14px;font:inherit;font-size:14px;font-weight:700;color:#fff;cursor:pointer;

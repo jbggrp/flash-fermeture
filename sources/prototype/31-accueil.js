@@ -16,7 +16,7 @@ function accueil(){
   if (vueQui && vueQui.cat === "bureau") return accueilBureauApercu();
   const resto = verrouille() ? session.resto : vue;
   document.documentElement.style.setProperty("--c", couleur(resto || directeur()));   // directeur : logo et couleur de son restaurant
-  enTete("Flash JBG", resto || directeur() || (associe() ? nomAssocie() : "Groupe JBG"), dateLongue(dateParDefaut()), false, true);
+  enTete("Flash JBG", resto || directeur() || (associe() ? nomAssocie() : "Groupe JBG"), dateLongue(dateParDefaut()), retourVue(), true);
   if (estSiege) selecteurVue();
   const {tuiles, pages, siege} = tuilesAccueil(resto, !!vue);
   if (!vue && accueilVide()) return ecranRecaps(true);   // seulement « Flash » : on ouvre directement le choix du récap
