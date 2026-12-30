@@ -7,7 +7,7 @@ function msgStart(v){
   return [...entete(v, "🚀", "Let's start"), L,
     `🎯 CA TTC du jour : ${eur(v.objectif)}`,
     `🎯 MS du jour (manager) : ${pct(v.obj_ms_jour)}`,
-    `🎯 MS du mois : ${pct(v.obj_ms)}`].join("\n");
+    ...(sansPlafondMs(v) ? [] : [`🎯 MS du mois : ${pct(v.obj_ms)}`])].join("\n");
 }
 function msgMidi(v){
   return [...entete(v, "☀️", "Avant midi"), L,
@@ -38,7 +38,7 @@ function msgFermeture(v, c){
     ...(c.ecart < 0 ? [`❓ Pourquoi : ${v.obj_pourquoi}`] : []),
     ...(apo(v) ? [] : [`📊 CA cumulé du mois TTC : ${eur(v.ca_cumul)} / 🎯 ${eur(v.obj_cumul)} → ${c.ecartCumul >= 0 ? "✅" : "❌"} (écart ${signe(c.ecartCumul)} €)`]),
     `➗ MS : ${pct(v.ms)}`,
-    `🎯 MS : ${pct(v.obj_ms)}`,
+    ...(sansPlafondMs(v) ? [] : [`🎯 MS : ${pct(v.obj_ms)}`]),
     ``,
     `👥 Couverts : ${c.cv} (midi ${v.cv_midi} / soir ${v.cv_soir})`,
     `🥄 CM TTC : midi ${eur(v.cm_midi, 2)} / soir ${eur(v.cm_soir, 2)}`,
