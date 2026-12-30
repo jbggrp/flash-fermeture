@@ -63,5 +63,5 @@ $("#valider").addEventListener("click", async () => {
     b.disabled = false; afficherStatut(""); rendu(); scrollTo(0, 0);
   } catch(e) { afficherStatut("⚠️ Pas enregistré (" + (e.message || "connexion") + "). Réessaie.", "ko"); b.disabled = false; }
 });
-$("#retour").addEventListener("click", () => ecran === "visite" ? location.replace("../") : ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : ecran === "evals" || ecran === "todo" ? accueil() : evaluations());
+$("#retour").addEventListener("click", () => ecran === "visite" ? location.replace("../") : ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : ecran === "evals" || ecran === "todo" || ecran.startsWith("achat") ? accueil() : evaluations());
 
