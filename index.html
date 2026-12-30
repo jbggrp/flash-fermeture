@@ -2371,11 +2371,14 @@ let fichesRecap = null, ongletRecap = "objectif", filtreRecapResto = "", moisRec
 const TYPES_RECAP = [{id:"objectif", titre:"Objectifs", emoji:"🎯"}, {id:"hebdo", titre:"Hebdo", emoji:"📅"}, {id:"analyse", titre:"Analyses", emoji:"📈"}];
 const MOIS_FR = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 const libMois = m => { const [a, n] = m.split("-"); return MOIS_FR[+n - 1] + " " + a; };
-/* Publication (Léo 30/12), objectifs et analyses mensuels seulement (les points hebdo partent tout seuls) : une nouvelle fiche arrive « en attente » (f.attente), visible du siège seulement (code siège et Victor).
+/* Publication (Léo 30/12), objectifs et analyses mensuels seulement (les points hebdo partent tout seuls) : une nouvelle fiche arrive « en attente » (f.attente), visible du siège seulement (code siège et Victor), et de l'associé chargé de ce restaurant.
    Le bouton « Publier » la rend visible au restaurant et fait partir sa notification. Le script ne renvoie jamais une fiche en attente aux autres codes. */
-const peutPublier = () => siegeReel() && !associe() && !restoVu();
-const fichesVues = () => (fichesRecap || []).filter(f => !f.attente || peutPublier());
+const siegePublie = () => siegeReel() && !associe() && !restoVu();
+/* Associé (Léo 30/12) : il publie lui-même les fiches de ses restaurants. Le script met son nom dans f.par ; le siège garde la main en secours. */
+const peutPublier = f => siegePublie() || (associe() && !restoVu() && !!f.par && f.par === nomAssocie());
+const fichesVues = () => (fichesRecap || []).filter(f => !f.attente || peutPublier(f));
 const nomFiche = f => f.type === "hebdo" ? "📅 Semaine " + f.semaine : f.type === "objectif" ? "🎯 Objectifs" : "📈 Analyse du mois";
+const attendAssocie = f => siegePublie() && !!f.par;   // vue siège : fiche laissée à l'associé, jamais dans « Publier tout »
 let messagePubli = null;   // résultat de la dernière publication : {ok, texte}
 async function pageRecap(p){
   messagePubli = null;
@@ -2416,7 +2419,7 @@ function afficherRecap(p){
 }
 /* Récapitulatif, vue siège (Léo 15/12) : on choisit le mois, et on voit toutes les fiches de tous les restaurants de ce mois */
 function afficherRecapSiege(p){
-  const miennes = fichesVues().filter(f => mesRestos().some(r => r.nom === f.resto)), attente = miennes.filter(f => f.attente);
+  const miennes = fichesVues().filter(f => !estRetire(f.resto)), attente = miennes.filter(f => f.attente);
   const toutes = miennes.filter(f => !f.attente), mois = [...new Set(toutes.map(f => f.mois))].sort().reverse();
   if (!mois.includes(moisRecap)) moisRecap = mois[0] || "";
   const duMois = toutes.filter(f => f.mois === moisRecap);
@@ -2433,27 +2436,32 @@ function afficherRecapSiege(p){
       ${mois.length && sans.length ? `<p class="aide" style="text-align:center;margin:4px 8px 12px">Aucune fiche ce mois-ci : ${sans.map(esc).join(", ")}</p>` : ""}</div>`;
   if ($("#recap-mois")) $("#recap-mois").addEventListener("change", e => { moisRecap = e.target.value; afficherRecapSiege(p); });
   app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirPdfRecap(b)));
-  app.querySelectorAll("[data-publier]").forEach(b => b.addEventListener("click", () => publierFiches(p, b, attente.filter(f => b.dataset.publier === "*" || f.id === b.dataset.publier))));
+  app.querySelectorAll("[data-publier]").forEach(b => b.addEventListener("click", () => publierFiches(p, b, attente.filter(f => b.dataset.publier === "*" ? !attendAssocie(f) : f.id === b.dataset.publier))));
   if ($("#essai-publi")) $("#essai-publi").addEventListener("click", e => recommencerEssai(p, e.currentTarget));
   scrollTo(0,0);
   prechargerPdfs([...attente, ...duMois]);
 }
 function blocPublication(attente){
-  if (!peutPublier() || !fichesRecap) return "";
+  if (!fichesRecap) return "";
   const message = messagePubli ? `<div class="statut ${messagePubli.ok ? "ok" : "ko"}">${esc(messagePubli.texte)}</div>` : "";
-  const essai = CONFIG.essaiPublication ? `<p class="aide" style="margin:0 0 12px">🧪 Essai du prototype : les équipes ne voient aucun changement et ne reçoivent rien. La notification arrive seulement sur les téléphones du siège.</p>` : "";
-  if (!attente.length) return message || essai ? `<section class="card"><h2>⏳ À publier</h2>${message}${essai}<p class="aide" style="margin:0">Rien en attente.</p>
+  const essai = CONFIG.essaiPublication && siegePublie() ? `<p class="aide" style="margin:0 0 12px">🧪 Essai du prototype : les équipes ne voient aucun changement et ne reçoivent rien. La notification arrive seulement sur les téléphones du siège.</p>` : "";
+  const ligne = f => `<div class="fiche" style="--t:${couleur(f.resto)}"><div><b>${esc(f.resto)}</b><small>${nomFiche(f)} · ${esc(libMois(f.mois))}</small>
+        <span class="publi-actions"><button type="button" class="ouvrir" data-pdf="${esc(f.id)}" data-nom="${esc(f.nom)}">Ouvrir</button><button type="button" data-publier="${esc(f.id)}">Publier</button></span></div></div>`;
+  const miennes = attente.filter(f => !attendAssocie(f)), noms = [...new Set(attente.filter(attendAssocie).map(f => f.par))], n = miennes.length;
+  const carte = n ? `<section class="card a-publier"><h2>⏳ À publier (${n})</h2>${message}${essai}
+      <p class="aide" style="margin:0 0 12px">Objectifs et analyses du mois, pas encore visibles du restaurant. Les points hebdo sont envoyés automatiquement.</p>
+      <div class="fiches">${miennes.map(ligne).join("")}</div>
+      ${n > 1 ? `<button type="button" class="btn" data-publier="*" style="margin-top:12px">Publier les ${n} auprès des équipes</button>` : ""}</section>`
+    : message || essai ? `<section class="card"><h2>⏳ À publier</h2>${message}${essai}<p class="aide" style="margin:0">Rien en attente.</p>
       ${essai ? `<button type="button" class="btn sec" id="essai-publi" style="margin-top:12px">Recommencer l'essai</button>` : ""}</section>` : "";
-  const n = attente.length;
-  return `<section class="card a-publier"><h2>⏳ À publier (${n})</h2>${message}${essai}
-      <p class="aide" style="margin:0 0 12px">Objectifs et analyses du mois : visibles du siège seulement jusqu'à leur publication. Les points hebdo sont envoyés automatiquement.</p>
-      <div class="fiches">${attente.map(f => `<div class="fiche" style="--t:${couleur(f.resto)}"><div><b>${esc(f.resto)}</b><small>${nomFiche(f)} · ${esc(libMois(f.mois))}</small>
-        <span class="publi-actions"><button type="button" class="ouvrir" data-pdf="${esc(f.id)}" data-nom="${esc(f.nom)}">Ouvrir</button><button type="button" data-publier="${esc(f.id)}">Publier</button></span></div></div>`).join("")}</div>
-      ${n > 1 ? `<button type="button" class="btn" data-publier="*" style="margin-top:12px">Publier les ${n} auprès des équipes</button>` : ""}</section>`;
+  return carte + noms.map(nom => { const l = attente.filter(f => attendAssocie(f) && f.par === nom);
+    return `<section class="card attend-associe"><h2>🤝 À publier par ${esc(nom)} (${l.length})</h2>
+      <p class="aide" style="margin:0 0 12px">${esc(nom)} publie les fiches de ses restaurants. Le siège peut le faire à sa place si besoin.</p>
+      <div class="fiches">${l.map(ligne).join("")}</div></section>`; }).join("");
 }
 const urlPubli = q => `${CONFIG.urlRecaps}?code=${encodeURIComponent(session.c)}${CONFIG.essaiPublication ? "&essai=1" : ""}${q}`;
 async function publierFiches(p, b, fiches){
-  if (!peutPublier() || !fiches.length) return;
+  if (!fiches.length || !fiches.every(peutPublier)) return;
   const restos = [...new Set(fiches.map(f => f.resto))].join(", ");
   if (!confirm(`Publier ${fiches.length > 1 ? "ces " + fiches.length + " fiches" : "cette fiche"} auprès des équipes ?\n\n${restos}\n\nLa notification part tout de suite.`)) return;
   await envoyerPubli(p, b, "&publier=" + encodeURIComponent(fiches.map(f => f.id).join(",")), r => {
