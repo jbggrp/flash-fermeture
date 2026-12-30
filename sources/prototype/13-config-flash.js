@@ -13,7 +13,7 @@
       /* 🎯 = objectif (le mot « objectif » n'est plus écrit). D'abord CA du jour et MS du jour, la MS du mois en dessous */
       {titre:"🎯 Cibles du jour", champs:[
         {id:"objectif", label:"🎯 CA TTC du jour", type:"nombre", unite:"€", demi:true},
-        {id:"obj_ms_jour", label:"🎯 MS du jour", type:"nombre", unite:"%", max:100, demi:true, aide:"C'est toi qui la fixes"},
+        {id:"obj_ms_jour", label:"🎯 MS du jour", type:"nombre", unite:"%", max:100, demi:true, aide:"Pensez à vérifier sur Combo le CA à réaliser pour atteindre cet objectif."},
         {id:"obj_ms", label:"🎯 MS du mois", type:"nombre", unite:"%", max:100}
       ]},
       {titre:"📸 Photos", champs:[
