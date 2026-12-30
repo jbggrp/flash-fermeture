@@ -1,7 +1,7 @@
   /* Demande de groupe : s'ajoute en bas du fichier « Demandes Groupes – <restaurant> » (colonnes A à L).
      restaurants : ceux concernés (les autres ne voient pas la tuile). */
   groupe: {titre:"Demande groupe", emoji:"👥", message: msgGroupe, fichier:"Demandes Groupes",
-    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes"],
+    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","Union Square"],
     infos: [
       {id:"restaurant", label:"Restaurant", type:"liste"},
       {id:"date", label:"Date de la demande", type:"date"}
@@ -27,7 +27,7 @@
   /* Demande d'achat (produit) : s'ajoute en bas du fichier « Demandes Produits – <restaurant> » (colonnes B à I ;
      le N° en colonne A se met tout seul ; les colonnes « achats » J à L sont remplies par le siège). */
   achat: {titre:"Demande d'achat", emoji:"🛒", message: msgAchat, fichier:"Demandes Produits",
-    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes"],
+    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","Union Square"],
     infos: [
       {id:"restaurant", label:"Restaurant", type:"liste"},
       {id:"date", label:"Date de la demande", type:"date"}
