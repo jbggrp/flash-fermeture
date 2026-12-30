@@ -8,6 +8,7 @@ function ecranPage(k){
   enTete(`${p.emoji} ${p.titre}`, resto || "Groupe JBG", "", p.parent ? "← " + CONFIG.pages[p.parent].titre : "← Accueil");
   if (p.versions) return pageEtapes(p);
   if (p.dossiers) return pageAdministratif(p);
+  if (p.videos) return pageTutoriel(p);
   if (p.fiches) return pagePostes(p);
   if (p.controles) return pageControle(p);
   if (k === "affichages") return pageAffichages(p);

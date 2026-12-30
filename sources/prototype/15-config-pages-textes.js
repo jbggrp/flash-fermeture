@@ -29,7 +29,13 @@
     ]},
     /* Administratif (15/12/2026) : 2 dossiers, Fiches de poste et Hygiène. Contenu envoyé par Léo (6 fiches Word + 2 tableaux Excel), fautes corrigées. */
     recap: {titre:"Objectif/Analyse", emoji:"📚", resume:"Objectifs, hebdo, analyses"},   /* Léo 15/12 : « Récapitulatif » renommé */
-    administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["annuaire", "etapes", "postes", "affichages", "controle"]},
+    administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["tutoriel", "annuaire", "etapes", "postes", "affichages", "controle"]},
+    /* Tutoriels vidéo (30/12/2026) : où trouver chaque chiffre des Flash. envoi = le Flash concerné (clé de CONFIG.envois) ; un restaurant ne voit que ses Flash.
+       Fichiers dans tutoriels/ : <fichier>.mp4 + <fichier>.jpg (image d'attente). Dépôt public : aucun vrai chiffre dans les vidéos. */
+    tutoriel: {titre:"Tutoriel", emoji:"🎬", parent:"administratif", resume:"Où trouver les chiffres des Flash", videos:[
+      {envoi:"start", titre:"MS du jour", resume:"Où la trouver sur Combo", duree:"29 s", fichier:"lets-start-ms-du-jour"},
+      {envoi:"midi", titre:"Avant midi en entier", resume:"CA de 7h à 12h sur Cashpad, photo de l'ardoise", duree:"27 s", fichier:"avant-midi"}
+    ]},
     /* CA TTC estimé (Léo 23/12/2026) : la direction estime le CA de la semaine suivante, jour par jour. perso:1 = jamais avec le code du restaurant
        (accès personnels et siège seulement) ; le script décide qui peut saisir, les autres lisent. */
     estime: {titre:"CA TTC estimé", emoji:"📈", resume:"Semaine prochaine, jour par jour", perso:1},

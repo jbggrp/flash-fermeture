@@ -224,6 +224,11 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 .notif-bloc b{font-size:15px}.notif-bloc small{grid-column:1;color:var(--mute);font-size:13px;line-height:1.35}
 .notif-bloc button{grid-column:2;grid-row:1 / span 2;border:0;border-radius:12px;background:var(--c);color:#fff;font-weight:700;padding:10px 14px;font-size:14px;cursor:pointer;min-height:42px}
 .notif-bloc.ok b{color:var(--ok)}.notif-bloc.ok button{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+/* Tutoriels vidéo (30/12/2026) */
+.tuto{background:var(--champ);border-radius:14px;padding:12px 14px}.tuto+.tuto{margin-top:10px}
+.tuto summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:14px;min-height:50px}.tuto summary::-webkit-details-marker{display:none}
+.tuto summary i{flex:none;width:44px;height:44px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-style:normal;font-size:16px;padding-left:3px}
+.tuto b{display:block;font-size:16px}.tuto small{color:var(--mute);font-size:13.5px}.tuto video{display:block;width:100%;aspect-ratio:4/5;border-radius:12px;margin-top:12px;background:#212221}
 /* Administratif (15/12/2026) */
 .ad-info{margin:0 0 6px;font-size:14.5px}.ad-info span{display:block;color:var(--mute);font-size:12.5px}
 .ad-piliers{display:flex;flex-wrap:wrap;gap:6px}.ad-piliers span{background:var(--c);color:#fff;border-radius:999px;padding:6px 11px;font-size:13.5px;font-weight:700}
