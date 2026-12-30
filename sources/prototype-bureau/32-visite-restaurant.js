@@ -1,7 +1,7 @@
 /* ---------- Visite restaurant : checklist état du restaurant (Léo seulement, demande 18/12) ---------- */
 const VIS = {
   retires: ["Les Parisiennes", "Le Grand Bleu", "Chez Lulu"],   // retirés pour l'instant (28/12), comme CONFIG.restaurantsRetires de l'accueil
-  restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","L'Apostrophe","Le Grand Bleu","Chez Lulu"],
+  restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","L'Apostrophe","Le Grand Bleu","Chez Lulu","Union Square"],
   points: ["Rangement général", "État des toilettes", "État du bar", "État de la cuisine et de la salle", "Éclairage", "Dressage des tables", "Lancement des horaires de service"],
   notes: [["✅", "Bien", "v1"], ["〰️", "Moyen", "v2"], ["❌", "Non", "v3"]]
 };

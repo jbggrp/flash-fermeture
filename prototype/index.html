@@ -434,13 +434,14 @@ const CONFIG = {
     {nom:"Les Parisiennes", couleur:"#005E78", logo:"logos/les-parisiennes.png"},
     {nom:"L'Apostrophe", couleur:"#191D25", logo:"logos/l-apostrophe.png"},
     {nom:"Le Grand Bleu", couleur:"#07133B"},
-    {nom:"Chez Lulu", couleur:"#075373"}
+    {nom:"Chez Lulu", couleur:"#075373"},
+    {nom:"Union Square", couleur:"#183833", logo:"logos/union-square.png"}
   ],
 
   /* Demande de groupe : s'ajoute en bas du fichier « Demandes Groupes – <restaurant> » (colonnes A à L).
      restaurants : ceux concernés (les autres ne voient pas la tuile). */
   groupe: {titre:"Demande groupe", emoji:"👥", message: msgGroupe, fichier:"Demandes Groupes",
-    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes"],
+    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","Union Square"],
     infos: [
       {id:"restaurant", label:"Restaurant", type:"liste"},
       {id:"date", label:"Date de la demande", type:"date"}
@@ -466,7 +467,7 @@ const CONFIG = {
   /* Demande d'achat (produit) : s'ajoute en bas du fichier « Demandes Produits – <restaurant> » (colonnes B à I ;
      le N° en colonne A se met tout seul ; les colonnes « achats » J à L sont remplies par le siège). */
   achat: {titre:"Demande d'achat", emoji:"🛒", message: msgAchat, fichier:"Demandes Produits",
-    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes"],
+    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","Union Square"],
     infos: [
       {id:"restaurant", label:"Restaurant", type:"liste"},
       {id:"date", label:"Date de la demande", type:"date"}
@@ -487,7 +488,7 @@ const CONFIG = {
   /* Point hebdo : le directeur remplit la fiche « Point hebdo » et l'appli en fait un PDF
      (même mise en page que la fiche Word). Rien n'est envoyé : le PDF est partagé ou téléchargé. */
   hebdo: {titre:"Point hebdo", emoji:"📋", message: msgHebdo,
-    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","L'Apostrophe","Le Grand Bleu","Chez Lulu"],   /* tous les restaurants (Léo 9/12) ; CA cumulé du mois sous le plan d'action : L'Apostrophe seulement */
+    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","L'Apostrophe","Le Grand Bleu","Chez Lulu","Union Square"],   /* tous les restaurants (Léo 9/12) ; CA cumulé du mois sous le plan d'action : L'Apostrophe seulement */
     infos: [
       {id:"restaurant", label:"Restaurant", type:"liste"},
       {id:"debut", label:"Du", type:"dateLibre", demi:true},

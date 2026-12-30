@@ -75,6 +75,7 @@ const CONFIG = {
     {nom:"Les Parisiennes", couleur:"#005E78", logo:"logos/les-parisiennes.png"},
     {nom:"L'Apostrophe", couleur:"#191D25", logo:"logos/l-apostrophe.png"},
     {nom:"Le Grand Bleu", couleur:"#07133B"},
-    {nom:"Chez Lulu", couleur:"#075373"}
+    {nom:"Chez Lulu", couleur:"#075373"},
+    {nom:"Union Square", couleur:"#183833", logo:"logos/union-square.png"}
   ],
 
