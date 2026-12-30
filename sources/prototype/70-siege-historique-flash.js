@@ -21,7 +21,8 @@ const coches = nom => [...document.querySelectorAll(`input[name="${nom}"]:checke
 $("#ouvrir-siege").addEventListener("click", () => {
   if (!CONFIG.urlScript){ alerteCode("L'historique n'est pas encore branché (urlScript vide dans la configuration)."); $("#modal-code").classList.add("open"); return; }
   // accès siège : le code de connexion suffit (pas besoin de le retaper)
-  if (!codeSiege && session && !verrouille()) codeSiege = session.c;
+  // toujours celui de la session : un ancien code gardé sur l'appareil bloquait les directeurs (30/12)
+  if (session && !verrouille()) codeSiege = session.c;
   if (codeSiege) chargerHistorique(true); else { $("#code-err").hidden = true; $("#modal-code").classList.add("open"); $("#code").focus(); }
 });
 $("#annuler-code").addEventListener("click", () => $("#modal-code").classList.remove("open"));
@@ -54,14 +55,14 @@ function lireHistoriqueScript(c){
 }
 // Accueil siège : l'historique est préparé en fond (au plus 1 fois par minute, comme les autres listes)
 function prechargerHistorique(){
-  const c = codeSiege || (session && !verrouille() ? session.c : "");
+  const c = session && !verrouille() ? session.c : codeSiege;
   if (CONFIG.urlScript && c) lireHistoriqueScript(c).catch(() => {});
 }
 function ouvrirEcranSiege(ouvrirSiege){
   $("#modal-code").classList.remove("open"); $("#code").value = ""; pucesRestos();
   document.body.className = "mode-siege"; if (ouvrirSiege) scrollTo(0,0);
   document.documentElement.style.setProperty("--c", "#212221");
-  enTete("Accès siège", "Historique", "Groupe JBG", "← Historique");   // Léo 18/12 : bouton retour vers le dossier Historique
+  enTete(associe() ? "Historique" : "Accès siège", associe() ? "Flash" : "Historique", directeur() || (associe() ? nomAssocie() : "Groupe JBG"), "← Historique");   // Léo 18/12 : bouton retour vers le dossier Historique
 }
 async function chargerHistorique(ouvrirSiege){
   if (!$("#h-du").value){ const d = new Date(); d.setDate(d.getDate()-6); $("#h-du").value = iso(d); $("#h-au").value = iso(new Date()); }
