@@ -76,11 +76,11 @@ function prechargerPdfs(liste){
 // Fiches d'Objectif/Analyse à préparer : un restaurant = ses fiches des 2 derniers mois ; le siège = le mois affiché (à l'ouverture de la page)
 function pdfsAPrecharger(){
   const resto = restoVu(); if (!resto || !fichesRecap) return [];
-  const siennes = fichesRecap.filter(f => f.resto === resto), mois = [...new Set(siennes.map(f => f.mois))].sort().reverse().slice(0, 2);
+  const siennes = fichesVues().filter(f => f.resto === resto), mois = [...new Set(siennes.map(f => f.mois))].sort().reverse().slice(0, 2);
   return siennes.filter(f => mois.includes(f.mois));
 }
 async function rafraichirRecap(){
-  const r = await appelListe("recap", `${CONFIG.urlRecaps}?code=${encodeURIComponent(session.c)}`);
+  const r = await appelListe("recap", urlPubli(""));
   const neuf = r.fiches || [], change = JSON.stringify(neuf) !== JSON.stringify(fichesRecap);
   fichesRecap = neuf; garderListe("recap", neuf); return change;
 }

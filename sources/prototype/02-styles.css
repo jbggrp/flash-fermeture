@@ -217,6 +217,7 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 .etapes .phr{margin:6px 0 0;font-size:14px;line-height:1.35;background:#fff;border-radius:10px;padding:7px 10px;display:grid;grid-template-columns:22px 1fr;gap:6px}
 .etapes .phr[lang=en]{color:var(--mute);font-style:italic}.etapes .phr i{font-style:normal}
 .seg-etapes button{font-size:14px;line-height:1.2}
+.publi-actions{display:flex;gap:8px;margin-top:10px}.publi-actions button{flex:1}.fiche .publi-actions .ouvrir{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
 .n-recap{font-size:12px;opacity:.6;font-weight:700}
 /* Notifications (15/12/2026) */
 .notif-bloc{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;background:var(--card);border-radius:18px;padding:14px 16px;margin-top:14px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px rgba(0,0,0,.06)}
