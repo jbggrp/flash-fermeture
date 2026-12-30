@@ -37,7 +37,7 @@ function rcListe(p){
   const liste = recettesCache.filter(f => (!resto || f.resto === resto || f.resto === RC_TOUS) && (!mot || (f.nom + " " + f.ingr.map(i => i.n).join(" ")).toLowerCase().includes(mot)))
     .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   const cats = RC_CATS.map(c => c[0]).filter(c => liste.some(f => f.cat === c));
-  app.innerHTML = `${vueComme && !verrouille() ? bandeauApercu(vueComme) : ""}${choix}
+  app.innerHTML = `${bandeauVue()}${choix}
     <button type="button" class="btn" id="rc-nouvelle" style="margin-bottom:12px">➕ Créer une fiche technique</button>
     ${recettesCache.length ? `<div class="rc-outils"><input type="text" id="rc-cherche" placeholder="🔍 Chercher un plat ou un ingrédient" value="${esc(chercheRec)}"></div>` : ""}
     ${cats.map(c => `<section class="card"><h2>${rcEmoji(c)} ${esc(c)}<span class="cpt">${liste.filter(f => f.cat === c).length}</span></h2><div class="rc-liste">${liste.filter(f => f.cat === c).map(f =>

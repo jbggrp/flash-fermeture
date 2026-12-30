@@ -12,6 +12,7 @@ header{background:var(--c);color:#fff;padding:26px 18px 54px;transition:backgrou
 header h1{margin:2px 0 0;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
 header h1 .logo-titre{display:block;height:64px;width:auto;max-width:min(300px,85%);object-fit:contain;margin:6px auto 2px}
 header.avec-logo .hd-in{text-align:center}
+header.avec-logo .retour:not([hidden]){display:block}   /* logo centré, bouton retour à gauche comme sur les autres écrans */
 /* Sélecteur « Voir comme » du siège (15/12/2026) */
 .hd-in{position:relative}header.avec-vue{padding-top:62px}
 #vue-comme{position:absolute;top:-46px;right:0;max-width:56%;min-height:36px;border:0;border-radius:99px;padding:0 34px 0 14px;font:inherit;font-size:14px;font-weight:700;color:#fff;cursor:pointer;
@@ -22,6 +23,10 @@ header.avec-logo .hd-in{text-align:center}
 #bascule-site .sw{position:relative;width:40px;height:24px;border-radius:99px;background:rgba(255,255,255,.35);transition:background .2s;flex:none}
 #bascule-site .sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
 #bascule-site[aria-checked="true"] .sw{background:#34c759}#bascule-site[aria-checked="true"] .sw::after{transform:translateX(16px)}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cats button{min-height:46px;border:0;border-radius:12px;background:var(--champ);color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer}.cats button.large{grid-column:1/-1}.cats button.on{background:var(--c);color:#fff}
+.quis{display:grid;gap:8px}.quis h3{font-size:14px;margin:10px 0 0}.quis .aide{margin:0}
+.qui{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;border:0;border-left:5px solid var(--t);border-radius:12px;background:var(--champ);color:var(--ink);font:inherit;text-align:left;padding:8px 14px;cursor:pointer}.qui small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.qui i{font-style:normal;font-size:22px;color:var(--mute)}
+.carte-qui h2{margin-bottom:4px}.carte-qui h3{font-size:14px;margin:12px 0 4px}.carte-qui ul{margin:0;padding-left:20px;font-size:14.5px;line-height:1.45}.carte-qui .aide{margin:0}.carte-qui .deux{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.carte-qui .btn{font-size:14px;padding:10px 8px}
 .apercu-vue{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff5dc;border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:14px;font-weight:600}
 .apercu-vue button{flex:none;border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;text-decoration:underline;cursor:pointer;color:var(--ink)}
 #sub{margin:6px 0 0;font-size:15px;opacity:.85}#sub::first-letter{text-transform:uppercase}

@@ -20,13 +20,14 @@ if (!session || !session.c || !session.resto || accesRetire(session.resto)) sess
 /* Accès associé (Léo 21/12) : un code personnel qui fait « comme le siège », mais seulement pour ses restaurants.
    Le script principal renvoie alors restaurant = "@Nom:Resto 1|Resto 2|…" (les autres scripts filtrent de la même façon). */
 const siegeReel = () => !!session && session.resto === "*";
-const associe = () => !!session && String(session.resto).charAt(0) === "@";
-const nomAssocie = () => associe() ? String(session.resto).slice(1).split(":")[0] : "";
-const mesRestos = () => !associe() ? CONFIG.restaurants : CONFIG.restaurants.filter(r => String(session.resto).slice(String(session.resto).indexOf(":") + 1).split("|").includes(r.nom));
+const acces = () => siegeReel() && vueQui && vueQui.acces ? vueQui.acces : String(session.resto);   // siège : accès de l'associé regardé dans « Voir comme »
+const associe = () => !!session && acces().charAt(0) === "@";
+const nomAssocie = () => associe() ? acces().slice(1).split(":")[0] : "";
+const mesRestos = () => !associe() ? CONFIG.restaurants : CONFIG.restaurants.filter(r => acces().slice(acces().indexOf(":") + 1).split("|").includes(r.nom));
 /* Directeur (28/12) : code personnel d'un seul restaurant. Son restaurant est choisi d'office partout. "" = pas un directeur. */
 const directeur = () => associe() && mesRestos().length === 1 ? mesRestos()[0].nom : "";
 const prototypeOuvert = () => !directeur() || CONFIG.directeursPrototype.includes(directeur());
 const verrouille = () => session && session.resto !== "*" && !associe();
 /* Restaurant « vu » : celui du code, ou celui choisi par le siège dans « Voir comme » (Léo 18/12 : tout s'ouvre alors comme avec le code du restaurant). "" = vue siège. */
-const restoVu = () => !session ? "" : verrouille() ? session.resto : (vueComme && vueComme !== "bureau" ? vueComme : directeur());
+const restoVu = () => !session ? "" : verrouille() ? session.resto : vueComme || directeur();
 

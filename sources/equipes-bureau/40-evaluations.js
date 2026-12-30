@@ -3,22 +3,23 @@ function evaluations(sansAppel){
   if (!session) return deconnecter();
   ecran = "evals"; barre(false); cible = null; modif = false; afficherStatut("");
   if (session.depuisSiege) { document.querySelector('meta[name=theme-color]').content = "#212221"; document.documentElement.style.setProperty("--c", "#212221"); }
-  if (session.depuisSiege) enTete("📝 Évaluations mensuelles", "Groupe JBG", "Fiches mensuelles du bureau", "← Bureau");
+  if (session.comme) enTete("📝 Évaluations mensuelles", session.comme.nom, "Aperçu · consultation seulement", "← Bureau");
+  else if (session.depuisSiege) enTete("📝 Évaluations mensuelles", "Groupe JBG", "Fiches mensuelles du bureau", "← Bureau");
   else enTete("📝 Évaluations mensuelles", session.nom, "Mon dossier", "← Bureau");
-  const equipe = session.equipe || [];
+  const m0 = profil(), equipe = m0.equipe || [];
   let h = `<section class="card"><h2>Mois</h2><div class="mois">${listeMois().map(m => `<button type="button" data-m="${m}" class="${m===mois?"on":""}">${libelleMois(m)}</button>`).join("")}</div></section>`;
-  if (session.fiche) h += `<section class="card"><h2>📝 Ma fiche mensuelle</h2><p class="intro">Remplis ta partie, puis envoie-la à ${esc(session.responsable || "ton responsable")}. Il complète la sienne et le PDF final est créé.</p>
-      <div class="tuiles"><button type="button" class="tuile" data-p="${esc(session.nom)}"><span><b>${esc(libelleMois(mois))}</b><small>${esc(titreFiche(session.fiche))}</small></span><span class="avance" data-etat="${esc(session.nom)}">…</span></button></div></section>`;
-  if (equipe.length) h += `<section class="card"><h2>👥 ${session.siege ? "Toutes les fiches" : "Mon équipe"}</h2><p class="intro">${session.siege ? "Consultation seulement : ouvre une fiche pour la lire ou récupérer son PDF." : "Quand une personne a envoyé sa partie, ouvre sa fiche pour compléter la tienne et créer le PDF."}</p>
-      <div class="tuiles">${equipe.map(a => `<button type="button" class="tuile" data-p="${esc(a.nom)}"><span><b>${esc(a.nom)}</b><small>${esc(titreFiche(a.fiche))}${a.responsable && session.siege ? " · resp. " + esc(a.responsable) : ""}</small></span><span class="avance" data-etat="${esc(a.nom)}">…</span></button>`).join("")}</div></section>`;
-  if (session.siege) h += `<section class="card"><h2>🗂️ Historique des fiches</h2><p class="intro">Choisis une personne pour voir toutes ses fiches.</p>
+  if (m0.fiche) h += `<section class="card"><h2>📝 Ma fiche mensuelle</h2><p class="intro">Remplis ta partie, puis envoie-la à ${esc(m0.responsable || "ton responsable")}. Il complète la sienne et le PDF final est créé.</p>
+      <div class="tuiles"><button type="button" class="tuile" data-p="${esc(m0.nom)}"><span><b>${esc(libelleMois(mois))}</b><small>${esc(titreFiche(m0.fiche))}</small></span><span class="avance" data-etat="${esc(m0.nom)}">…</span></button></div></section>`;
+  if (equipe.length) h += `<section class="card"><h2>👥 ${m0.siege ? "Toutes les fiches" : "Mon équipe"}</h2><p class="intro">${m0.siege ? "Consultation seulement : ouvre une fiche pour la lire ou récupérer son PDF." : "Quand une personne a envoyé sa partie, ouvre sa fiche pour compléter la tienne et créer le PDF."}</p>
+      <div class="tuiles">${equipe.map(a => `<button type="button" class="tuile" data-p="${esc(a.nom)}"><span><b>${esc(a.nom)}</b><small>${esc(titreFiche(a.fiche))}${a.responsable && m0.siege ? " · resp. " + esc(a.responsable) : ""}</small></span><span class="avance" data-etat="${esc(a.nom)}">…</span></button>`).join("")}</div></section>`;
+  if (m0.siege) h += `<section class="card"><h2>🗂️ Historique des fiches</h2><p class="intro">Choisis une personne pour voir toutes ses fiches.</p>
       <div class="tuiles"><button type="button" class="tuile" id="histo"><span><b>Historique par personne</b><small>${equipe.length} personne${equipe.length > 1 ? "s" : ""}</small></span><span class="etat">›</span></button></div></section>`;
   h = `<section class="card retard" id="retard" hidden></section>` + h;
-  if (!session.fiche && !equipe.length) h += `<section class="card"><p class="intro" style="margin:0">${session.charge ? "Aucune fiche à remplir pour l'instant." : "Chargement…"}</p></section>`;
+  if (!m0.fiche && !equipe.length) h += `<section class="card"><p class="intro" style="margin:0">${session.charge ? "Aucune fiche à remplir pour l'instant." : "Chargement…"}</p></section>`;
   app.innerHTML = h;
   app.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { mois = b.dataset.m; evaluations(); }));
   app.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
-    const n = b.dataset.p; cible = n === session.nom ? {nom: n, fiche: session.fiche} : equipe.find(a => a.nom === n); ouvrirFiche(); }));
+    const n = b.dataset.p; cible = n === m0.nom ? {nom: n, fiche: m0.fiche} : equipe.find(a => a.nom === n); ouvrirFiche(); }));
   if ($("#histo")) $("#histo").addEventListener("click", ecranHisto);
   scrollTo(0, 0);
   if (session.retard) blocRetard(session.retard);
@@ -37,7 +38,7 @@ function evaluations(sansAppel){
   }).catch(() => app.querySelectorAll("[data-etat]").forEach(e => e.textContent = ""));
 }
 function etatsAccueil(etats){
-  app.querySelectorAll("[data-etat]").forEach(e => { e.innerHTML = pastilleEtat((etats || {})[e.dataset.etat] || "", e.dataset.etat === session.nom); });
+  app.querySelectorAll("[data-etat]").forEach(e => { e.innerHTML = pastilleEtat((etats || {})[e.dataset.etat] || "", e.dataset.etat === profil().nom); });
 }
 
 /* ---------- Fiches des mois passés pas encore finalisées (ex. novembre, même pas commencée) ---------- */
@@ -51,15 +52,15 @@ function chargerRetard(){
 }
 function blocRetard(parMois){
   const el = $("#retard"); if (!el) return;
-  const gens = [...(session.fiche ? [{nom: session.nom, fiche: session.fiche}] : []), ...(session.equipe || [])];
+  const gens = [...(profil().fiche ? [{nom: profil().nom, fiche: profil().fiche}] : []), ...(profil().equipe || [])];
   const items = [];
   moisPasses().forEach(m => { const etats = parMois[m]; if (!etats) return;
     gens.forEach(a => { const st = etats[a.nom] || ""; if (st !== "finalisée") items.push({m, a, st}); }); });
   if (!items.length){ el.hidden = true; el.innerHTML = ""; return; }
   el.hidden = false;
-  el.innerHTML = `<h2>⏰ Mois passés à terminer <span class="etat en">${items.length}</span></h2><p class="intro">${session.siege ? "Fiches des mois précédents pas encore finalisées (consultation)." : "Fiches des mois précédents pas encore finalisées, même si elles n'ont pas été commencées."}</p>
+  el.innerHTML = `<h2>⏰ Mois passés à terminer <span class="etat en">${items.length}</span></h2><p class="intro">${profil().siege ? "Fiches des mois précédents pas encore finalisées (consultation)." : "Fiches des mois précédents pas encore finalisées, même si elles n'ont pas été commencées."}</p>
     <div class="tuiles">${items.map(({m, a, st}) => {
-      return `<button type="button" class="tuile" data-rm="${esc(m)}" data-rp="${esc(a.nom)}"><span><b>${esc(a.nom === session.nom ? "Ma fiche" : a.nom)} · ${esc(libelleMois(m))}</b><small>${esc(titreFiche(a.fiche))}</small></span><span class="avance">${pastilleEtat(st, a.nom === session.nom)}</span></button>`; }).join("")}</div>`;
+      return `<button type="button" class="tuile" data-rm="${esc(m)}" data-rp="${esc(a.nom)}"><span><b>${esc(a.nom === profil().nom ? "Ma fiche" : a.nom)} · ${esc(libelleMois(m))}</b><small>${esc(titreFiche(a.fiche))}</small></span><span class="avance">${pastilleEtat(st, a.nom === profil().nom)}</span></button>`; }).join("")}</div>`;
   el.querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", () => {
     const n = b.dataset.rp; mois = b.dataset.rm; cible = gens.find(a => a.nom === n); ouvrirFiche(); }));
 }
@@ -87,4 +88,5 @@ async function histoPersonne(a){
   app.querySelectorAll("[data-hm]").forEach(l => l.addEventListener("click", e => { e.preventDefault(); mois = l.dataset.hm; ouvrirFiche(); }));
   scrollTo(0, 0);
 }
+
 

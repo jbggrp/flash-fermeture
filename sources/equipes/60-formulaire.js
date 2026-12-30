@@ -5,7 +5,7 @@ function ecranRecaps(seul){
   type = null; ecran = seul ? "accueil" : "recaps"; document.body.className = "choix-recap";
   const resto = restoVu();
   document.documentElement.style.setProperty("--c", couleur(resto));
-  if (seul) enTete("⚡ Flash", resto || "Groupe JBG", dateLongue(dateParDefaut()), false, true);   // accueil réduit à « Flash »
+  if (seul) enTete("⚡ Flash", resto || "Groupe JBG", dateLongue(dateParDefaut()), retourVue(), true);   // accueil réduit à « Flash »
   else enTete("⚡ Flash", resto || "Groupe JBG", dateLongue(dateParDefaut()), "← Accueil");
   app.innerHTML = `<section class="card"><h2>Que veux-tu envoyer ?</h2><div class="envois">
     ${envoisVisibles().map(([k,e]) => `<button type="button" class="envoi" data-envoi="${k}">
@@ -23,7 +23,7 @@ function ouvrir(t){
   majDate();
   const autres = Object.values(brouillons);
   if (!v.manager){ const m = autres.find(b => b && b.manager); if (m) v.manager = m.manager; }
-  if (restoVu()) v.restaurant = restoVu();   // code du restaurant, ou « Voir comme » du siège
+  if (restoVu()) v.restaurant = restoVu();   // code du restaurant, directeur, ou « Voir comme » du siège
   else if (!v.restaurant){ const r = autres.find(b => b && b.restaurant); if (r) v.restaurant = r.restaurant; }
   if (estAppli(t) && v.restaurant && !demandeOuverte(t, v.restaurant)) v.restaurant = "";
   if (t === "hebdo"){

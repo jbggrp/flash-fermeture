@@ -3,17 +3,18 @@ const ETATS = {"": ["À remplir", ""], "brouillon": ["En cours", "en"], "envoyé
 // Avancement : 2 parties par fiche (la personne, puis son responsable) → 0/2, 1/2, 2/2
 const partiesFaites = st => (st === "finalisée" ? 2 : st === "envoyée" ? 1 : 0) + "/2";
 const pastilleEtat = (st, moi) => { const [t, c] = etatPour(st, moi); return `<span class="etat ${c}">${partiesFaites(st)}</span><small>${esc(t)}</small>`; };
-const etatPour = (st, moi) => st === "envoyée" && !moi ? (session && session.siege ? ["Chez le responsable", "en"] : ["À compléter par toi", "en"]) : st === "envoyée" ? ["Envoyée ✓", "ok"] : (ETATS[st] || ETATS[""]);
+const etatPour = (st, moi) => st === "envoyée" && !moi ? (session && profil().siege ? ["Chez le responsable", "en"] : ["À compléter par toi", "en"]) : st === "envoyée" ? ["Envoyée ✓", "ok"] : (ETATS[st] || ETATS[""]);
 /* ---------- Accueil Bureau : 2 tuiles (To-do, Évaluations mensuelles) ---------- */
 function accueil(){
   if (!session) return deconnecter();
   ecran = "accueil"; barre(false); cible = null; modif = false; afficherStatut("");
   if (session.depuisSiege) { document.querySelector('meta[name=theme-color]').content = "#212221"; document.documentElement.style.setProperty("--c", "#212221"); }
-  if (session.depuisSiege) enTete("🏢 Bureau", "Groupe JBG", "Espace bureau", "← Accueil");
+  if (session.comme) enTete("👁️ Aperçu · Bureau", session.comme.nom, "Consultation seulement", "← Accueil");
+  else if (session.depuisSiege) enTete("🏢 Bureau", "Groupe JBG", "Espace bureau", "← Accueil");
   else enTete("Flash JBG · Bureau", session.nom, "Mon espace", false);
-  const reste = todos().filter(x => !x.fait).length;
+  const reste = session.comme ? 0 : todos().filter(x => !x.fait).length;
   app.innerHTML = `<div class="apps">
-      <button type="button" class="appli" id="t-todo"><span class="ic">✅</span><b>To-do</b><small>${reste ? reste + " à faire" : "Rien en attente"}</small></button>
+      <button type="button" class="appli" id="t-todo"><span class="ic">✅</span><b>To-do</b><small>${session.comme ? "Sa liste personnelle" : reste ? reste + " à faire" : "Rien en attente"}</small></button>
       <button type="button" class="appli" id="t-evals"><span class="ic">📝</span><b>Évaluations mensuelles</b></button>
     </div>${session.depuisSiege ? "" : `<button type="button" class="lien" id="deco">Se déconnecter</button>`}`;
   $("#t-todo").addEventListener("click", ecranTodo);

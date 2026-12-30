@@ -5,6 +5,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt
 const CLE_SESSION = "flash-jbg-bureau";
 let session = null;  // {c, nom, fiche, responsable, siege, equipe:[{nom, fiche}]}
 try { session = JSON.parse(localStorage.getItem(CLE_SESSION)); } catch(e) {}
+const profil = () => session.comme || session;   // siège, « Voir comme » : la personne regardée {nom, fiche, responsable, equipe}, en lecture seule
 let ecran = null, cible = null, mois = moisParDefaut(), fiche = null, statut = "", historique = [], modif = false;
 const sig = {apprenti: null, tuteur: null};
 const lecture = () => !!session && !!session.siege && !!cible && cible.nom !== session.nom;   // siège : consultation seulement, jamais de modification

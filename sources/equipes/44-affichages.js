@@ -127,7 +127,7 @@ function pageAffichages(p){
       <div class="af-actions"><label class="af-coche"><input type="checkbox" data-c="oui"${e === "oui" ? " checked" : ""}><span>${e === "oui" ? `${a.m === "classeur" ? "Dans le classeur" : a.m === "carte" ? "Sur la carte" : "Affiché"}${c.d ? " · coché le " + dateFr(c.d) : ""}` : (a.m === "classeur" ? "Dans le classeur" : a.m === "carte" ? "Sur la carte" : "Affiché dans le restaurant")}</span></label>
         ${a.si ? `<button type="button" class="af-nc${e === "nc" ? " on" : ""}" data-c="nc">${e === "nc" ? "✓ Non concerné" : "Non concerné"}</button>` : ""}</div></div>`; };
   const pct = Math.round((tous.length - aFaire) / tous.length * 100);
-  app.innerHTML = `${vueComme && !verrouille() ? bandeauApercu(vueComme) : ""}${choix}
+  app.innerHTML = `${bandeauVue()}${choix}
     <section class="card"><h2>✅ Contrôle des affichages</h2><p class="aide" style="margin:-6px 0 12px">${esc(resto)} · ${tous.length} affichages à vérifier. Ouvrez chaque ligne pour voir l'exemple, puis cochez quand l'affichage est en place.</p>
       <div class="ad-compte"><div class="ok"><b>${n("oui")}</b><small>✅ En place</small></div><div class="ko"><b>${aFaire}</b><small>❌ Pas encore</small></div><div class="bl"><b>${n("nc")}</b><small>➖ Non concernés</small></div></div>
       <div class="af-barre"><i style="width:${pct}%"></i></div><p class="aide" style="margin:6px 0 0;text-align:right">${pct} % fait</p></section>

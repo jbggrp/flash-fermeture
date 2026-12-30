@@ -2,7 +2,12 @@
 const cleTodo = () => "flash-jbg-todo-" + (session ? session.nom : "");
 function todos(){ try { return JSON.parse(localStorage.getItem(cleTodo())) || []; } catch(e) { return []; } }
 function sauverTodos(l){ try { localStorage.setItem(cleTodo(), JSON.stringify(l)); } catch(e) {} }
+function ecranPrive(titre, quoi){   // « Voir comme » : ce qui reste sur le téléphone de la personne
+  ecran = "todo"; barre(false); enTete(titre, session.comme.nom, "Consultation seulement", "← Bureau");
+  app.innerHTML = `<section class="card"><p class="intro" style="margin:0">📱 ${quoi} sont gardées sur son propre téléphone : le siège ne peut pas les lire d'ici.</p></section>`; scrollTo(0, 0);
+}
 function ecranTodo(){
+  if (session.comme) return ecranPrive("✅ To-do", "Ses tâches");
   ecran = "todo"; barre(false);
   enTete("✅ To-do", session.nom, "Ma liste de choses à faire", "← Bureau");
   const l = todos(), a = l.filter(x => !x.fait), f = l.filter(x => x.fait);

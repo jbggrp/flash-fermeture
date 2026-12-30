@@ -22,6 +22,9 @@ function ouvrirBureau(vers){   // vers : "visite" (checklist) ou "visites" (hist
   let bs = null; try { bs = JSON.parse(localStorage.getItem("flash-jbg-bureau")); } catch(e) {}
   if (!bs || bs.c !== session.c) bs = {c: session.c, nom: "Siège", fiche: "", siege: true, equipe: []};
   bs.depuisSiege = true;
+  const b = !vers && vueQui && vueQui.bureau;   // « Voir comme » : l'espace Bureau s'ouvre comme chez cette personne, en lecture
+  bs.comme = b ? {...b, equipe: equipeBureau(b.nom)} : null;
+  try { if (vueQui) sessionStorage.setItem("flash-jbg-vue-qui", JSON.stringify(vueQui)); } catch(e) {}
   try { localStorage.setItem("flash-jbg-bureau", JSON.stringify(bs)); } catch(e) {}
   location.href = "bureau/" + (typeof vers === "string" && vers ? "#" + vers : "");
 }
