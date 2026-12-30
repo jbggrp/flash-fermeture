@@ -5,7 +5,7 @@ let fichesRecap = null, ongletRecap = "objectif", filtreRecapResto = "", moisRec
 const TYPES_RECAP = [{id:"objectif", titre:"Objectifs", emoji:"🎯"}, {id:"hebdo", titre:"Hebdo", emoji:"📅"}, {id:"analyse", titre:"Analyses", emoji:"📈"}];
 const MOIS_FR = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 const libMois = m => { const [a, n] = m.split("-"); return MOIS_FR[+n - 1] + " " + a; };
-/* Publication (Léo 30/12) : une nouvelle fiche arrive « en attente » (f.attente), visible du siège seulement (code siège et Victor).
+/* Publication (Léo 30/12), objectifs et analyses mensuels seulement (les points hebdo partent tout seuls) : une nouvelle fiche arrive « en attente » (f.attente), visible du siège seulement (code siège et Victor).
    Le bouton « Publier » la rend visible au restaurant et fait partir sa notification. Le script ne renvoie jamais une fiche en attente aux autres codes. */
 const peutPublier = () => siegeReel() && !associe() && !restoVu();
 const fichesVues = () => (fichesRecap || []).filter(f => !f.attente || peutPublier());
@@ -80,7 +80,7 @@ function blocPublication(attente){
       ${essai ? `<button type="button" class="btn sec" id="essai-publi" style="margin-top:12px">Recommencer l'essai</button>` : ""}</section>` : "";
   const n = attente.length;
   return `<section class="card a-publier"><h2>⏳ À publier (${n})</h2>${message}${essai}
-      <p class="aide" style="margin:0 0 12px">Visible du siège seulement. Le restaurant voit la fiche et reçoit la notification après publication.</p>
+      <p class="aide" style="margin:0 0 12px">Objectifs et analyses du mois : visibles du siège seulement jusqu'à leur publication. Les points hebdo sont envoyés automatiquement.</p>
       <div class="fiches">${attente.map(f => `<div class="fiche" style="--t:${couleur(f.resto)}"><div><b>${esc(f.resto)}</b><small>${nomFiche(f)} · ${esc(libMois(f.mois))}</small>
         <span class="publi-actions"><button type="button" class="ouvrir" data-pdf="${esc(f.id)}" data-nom="${esc(f.nom)}">Ouvrir</button><button type="button" data-publier="${esc(f.id)}">Publier</button></span></div></div>`).join("")}</div>
       ${n > 1 ? `<button type="button" class="btn" data-publier="*" style="margin-top:12px">Publier les ${n} auprès des équipes</button>` : ""}</section>`;
