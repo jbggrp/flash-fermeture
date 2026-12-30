@@ -1,7 +1,7 @@
   /* Point hebdo : le directeur remplit la fiche « Point hebdo » et l'appli en fait un PDF
      (même mise en page que la fiche Word). Rien n'est envoyé : le PDF est partagé ou téléchargé. */
   hebdo: {titre:"Point hebdo", emoji:"📋", message: msgHebdo,
-    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","L'Apostrophe","Le Grand Bleu","Chez Lulu"],   /* tous les restaurants (Léo 9/12) ; CA cumulé du mois sous le plan d'action : L'Apostrophe seulement */
+    restaurants: ["Les Romantiques","Maison Saint-Honoré","Les Turbines","La Java","Féria Café","Le Marguerite","La Casa di Alfio","Le Soleil d'Or","Café Ribe","Les Parisiennes","L'Apostrophe","Le Grand Bleu","Chez Lulu","Union Square"],   /* tous les restaurants (Léo 9/12) ; CA cumulé du mois sous le plan d'action : L'Apostrophe seulement */
     infos: [
       {id:"restaurant", label:"Restaurant", type:"liste"},
       {id:"debut", label:"Du", type:"dateLibre", demi:true},

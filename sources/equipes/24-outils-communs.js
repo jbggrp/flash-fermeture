@@ -4,11 +4,13 @@ function objectifDuJour(){
   const mois = String(v.date).slice(0, 7), cumul = Object.keys(o.jours).filter(d => d.slice(0, 7) === mois && d <= v.date).reduce((s, d) => s + (+o.jours[d] || 0), 0);
   return {ca, ms:o.ms, cumul};
 }
+/* Objectif de CA prévu ce jour-là mais plafond de MS laissé vide dans le Sheet (le script renvoie 0) : pas de 🎯 MS, ni au formulaire ni dans le message */
+function sansPlafondMs(x){ const o = objectifs && objectifs[x.restaurant]; return !!(o && o.jours[x.date] && !o.ms); }
 const avecObjectif = () => type === "fermeture" || type === "start";
 function appliquerObjectif(){
   if (!avecObjectif()) return;
   const o = objectifDuJour();
-  if (o){ v.objectif = String(o.ca); v.obj_ms = String(o.ms); if (type === "fermeture") v.obj_cumul = String(o.cumul); v.objAuto = true; }
+  if (o){ v.objectif = String(o.ca); v.obj_ms = o.ms ? String(o.ms) : ""; if (type === "fermeture") v.obj_cumul = String(o.cumul); v.objAuto = true; }
   else if (v.objAuto){ v.objectif = ""; v.obj_ms = ""; v.obj_cumul = ""; v.objAuto = false; }   // pas d'objectif prévu ce jour-là : à saisir
 }
 const fixe = id => (avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour()) || (id === "ca_cumul" && cumulAuto() && !apo(v)) || ((id === "g_nb" || id === "g_note") && avisAuto());
