@@ -32,5 +32,5 @@ function ecranConnexion(msg){
     accueil(); chargerObjectifs(); chargerCumul(); chargerEstimeHebdo();
   });
 }
-function deconnecter(){ vueComme = ""; vueQui = null; utilisateursVus = null; contactsControle = null; estimes = {}; estimesDemandes = {}; estimeChoix = ""; session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); localStorage.removeItem("flash-jbg-proto-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} oublierListes(); cacheVider(); historique = []; contactsAnnuaire = null; fichesHebdo = null; fichesRecap = null; type = null; ecranConnexion(); }
+function deconnecter(){ codeSiege = ""; try { localStorage.removeItem("flash-jbg-proto-code"); } catch(e) {} vueComme = ""; vueQui = null; utilisateursVus = null; contactsControle = null; estimes = {}; estimesDemandes = {}; estimeChoix = ""; session = null; objectifs = null; caJours = null; try { localStorage.removeItem("flash-jbg-proto-objectifs"); localStorage.removeItem("flash-jbg-proto-cajours"); } catch(e) {} try { localStorage.removeItem("flash-jbg-proto-session"); } catch(e) {} oublierListes(); cacheVider(); historique = []; contactsAnnuaire = null; fichesHebdo = null; fichesRecap = null; type = null; ecranConnexion(); }
 
