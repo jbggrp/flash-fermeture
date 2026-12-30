@@ -7,7 +7,7 @@ const notifEtat = () => { try { const x = JSON.parse(localStorage.getItem(KEY_NO
 const notifPossible = () => !!(CONFIG.notif && "serviceWorker" in navigator && "Notification" in window && "PushManager" in window);
 const iosHorsEcran = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
 function blocNotif(){
-  if (!CONFIG.notif || vueComme) return "";
+  if (!CONFIG.notif || vueComme || vueQui) return "";
   if (iosHorsEcran()) return `<div class="notif-bloc"><b>🔔 Notifications</b><small>Sur iPhone : touche Partager <span style="font-size:16px">⬆️</span> puis « Sur l'écran d'accueil », et ouvre l'appli depuis l'écran d'accueil pour pouvoir les activer.</small></div>`;
   if (!notifPossible()) return "";
   if (notifEtat() && Notification.permission === "granted") return `<div class="notif-bloc ok"><b>🔔 Notifications activées</b><small>Tu es prévenu des nouvelles fiches.</small><button type="button" id="notif-test">Tester</button></div>`;

@@ -1,10 +1,14 @@
 const chargerEstimeHebdo = () => chargerEstime(estimeResto()).then(() => { if (type === "hebdo") maj(); }).catch(() => {});
 rendu(); chargerObjectifs(); chargerCumul(); chargerEstimeHebdo(); photosReprendre();
 if (session && new URLSearchParams(location.search).get("ouvrir") === "recap"){ history.replaceState(null, "", location.pathname); ecranPage("recap"); }   // clic sur une notification de fiche
+try { const q = JSON.parse(sessionStorage.getItem("flash-jbg-vue-qui")); sessionStorage.removeItem("flash-jbg-vue-qui");   // retour de l'espace Bureau : on garde la personne regardée
+  if (q && siegeReel()){ utilisateursVus = lireListe("utilisateurs"); voirComme(q); } } catch(e) {}
 if (session && !verrouille() && location.hash === "#historique"){ history.replaceState(null, "", location.pathname); ecranDossierHisto(); }   // retour depuis Visites restaurant
 if (session) rafraichirJetonNotif();
 { const vu = new URLSearchParams(location.search).get("vue");   // arrivée par l'interrupteur Prototype / Équipes
-  if (vu !== null){ history.replaceState(null, "", location.pathname); if (session && !verrouille() && !directeur() && ((vu === "bureau" && !associe()) || mesRestos().some(r => r.nom === vu))){ vueComme = vu; accueil(); } } }
+  if (vu !== null){ history.replaceState(null, "", location.pathname);
+    if (siegeReel() && vu === "bureau") ecranQui("bureau");
+    else if (session && !verrouille() && !directeur() && mesRestos().some(r => r.nom === vu)){ if (siegeReel()) voirComme({cat: "restaurant", nom: vu, resto: vu}); else { vueComme = vu; accueil(); } } } }
 }
 
 function iso(d){ const p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }

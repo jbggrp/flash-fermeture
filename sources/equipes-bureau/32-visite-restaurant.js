@@ -5,7 +5,7 @@ const VIS = {
   points: ["Rangement général", "État des toilettes", "État du bar", "État de la cuisine et de la salle", "Éclairage", "Dressage des tables", "Lancement des horaires de service"],
   notes: [["✅", "Bien", "v1"], ["〰️", "Moyen", "v2"], ["❌", "Non", "v3"]]
 };
-const voitVisite = () => !!session && !!session.depuisSiege;   // site des équipes : accès siège seulement (Léo 18/12)
+const voitVisite = () => !!session && !!session.depuisSiege && !session.comme;   // site des équipes : accès siège seulement (Léo 18/12)
 const quiVisite = () => session.depuisSiege ? "Groupe JBG" : session.nom;
 let visiteDepuis = "";   // "visites" : ouverte depuis la liste ; "siege" : ouverte directement depuis l'accueil siège
 const cleVis = () => "flash-jbg-visites";

@@ -13,15 +13,15 @@ function accueil(){
   if (!session) return ecranConnexion();
   type = null; ecran = "accueil"; document.body.className = "accueil";
   const estSiege = !verrouille(), vue = estSiege ? vueComme : "";
-  if (vue === "bureau") return accueilBureauApercu();
+  if (vueQui && vueQui.cat === "bureau") return accueilBureauApercu();
   const resto = verrouille() ? session.resto : vue;
   document.documentElement.style.setProperty("--c", couleur(resto || directeur()));   // directeur : logo et couleur de son restaurant
-  enTete("Flash JBG", resto || directeur() || (associe() ? nomAssocie() : "Groupe JBG"), dateLongue(dateParDefaut()), false, true);
+  enTete("Flash JBG", resto || directeur() || (associe() ? nomAssocie() : "Groupe JBG"), dateLongue(dateParDefaut()), retourVue(), true);
   if (estSiege) selecteurVue();
   const {tuiles, pages, siege} = tuilesAccueil(resto, !!vue);
   if (!vue && accueilVide()) return ecranRecaps(true);   // seulement « Flash » : on ouvre directement le choix du récap
   const large = pages.includes("recap") ? CONFIG.pages.recap : null;   // Léo 18/12 : partie Objectif tout en haut, en longueur
-  app.innerHTML = `${vue ? bandeauApercu(vue) : ""}<div class="apps">
+  app.innerHTML = `${vueQui ? carteQui() : bandeauVue()}<div class="apps">
       ${large ? `<button type="button" class="appli large" data-page="recap"><span class="ic">${large.emoji}</span><span><b>${esc(large.titre)}</b>${large.resume ? `<small>${esc(large.resume)}</small>` : ""}</span></button>` : ""}
       <button type="button" class="appli" id="t-recap"><span class="ic">⚡</span><b>Flash</b></button>
       ${tuiles.map(t => `<button type="button" class="appli" id="t-${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>`).join("")}
