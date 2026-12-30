@@ -65,5 +65,5 @@ $("#valider").addEventListener("click", async () => {
 });
 $("#retour").addEventListener("click", () => ecran === "visite" && visiteDepuis === "visites" ? ecranVisites()
   : (ecran === "visite" && visiteDepuis === "siege") || (ecran === "visites" && session.depuisSiege && location.hash) ? location.replace(ecran === "visites" ? "../#historique" : "../")
-  : ecran === "visites" ? accueil() : ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : ecran === "evals" || ecran === "todo" || ecran === "visite" ? accueil() : evaluations());
+  : ecran === "visites" ? accueil() : ecran === "histo-p" ? ecranHisto() : ecran === "accueil" ? deconnecter() : ecran === "evals" || ecran === "todo" || ecran === "visite" || ecran.startsWith("achat") ? accueil() : evaluations());
 

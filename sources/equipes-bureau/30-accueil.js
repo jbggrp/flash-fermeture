@@ -16,9 +16,11 @@ function accueil(){
   app.innerHTML = `<div class="apps">
       <button type="button" class="appli" id="t-todo"><span class="ic">✅</span><b>To-do</b><small>${session.comme ? "Sa liste personnelle" : reste ? reste + " à faire" : "Rien en attente"}</small></button>
       <button type="button" class="appli" id="t-evals"><span class="ic">📝</span><b>Évaluations mensuelles</b></button>
+      ${voitAchat() ? `<button type="button" class="appli" id="t-achat"><span class="ic">🛒</span><b>Demande d'achat</b><small>Tous les restaurants</small></button>` : ""}
     </div>${session.depuisSiege ? "" : `<button type="button" class="lien" id="deco">Se déconnecter</button>`}`;
   $("#t-todo").addEventListener("click", ecranTodo);
   $("#t-evals").addEventListener("click", () => evaluations());
+  if ($("#t-achat")) $("#t-achat").addEventListener("click", ecranAchat);
   if ($("#deco")) $("#deco").addEventListener("click", deconnecter);
   scrollTo(0, 0);
 }
