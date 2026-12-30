@@ -4,6 +4,9 @@ const ETATS = {"": ["À remplir", ""], "brouillon": ["En cours", "en"], "envoyé
 const partiesFaites = st => (st === "finalisée" ? 2 : st === "envoyée" ? 1 : 0) + "/2";
 const pastilleEtat = (st, moi) => { const [t, c] = etatPour(st, moi); return `<span class="etat ${c}">${partiesFaites(st)}</span><small>${esc(t)}</small>`; };
 const etatPour = (st, moi) => st === "envoyée" && !moi ? (session && profil().siege ? ["Chez le responsable", "en"] : ["À compléter par toi", "en"]) : st === "envoyée" ? ["Envoyée ✓", "ok"] : (ETATS[st] || ETATS[""]);
+// Évaluations mensuelles pas encore ouvertes pour ces postes : la tuile revient toute seule à cette date (heure de Paris). Même liste dans 32-voir-comme.js
+const EVALS_DES = {"sal-chef": "2027-01-20"};
+const voitEvals = () => aujourdhuiParis() >= (EVALS_DES[profil().fiche] || "");
 /* ---------- Accueil Bureau : 2 tuiles (To-do, Évaluations mensuelles) ---------- */
 function accueil(){
   if (!session) return deconnecter();
@@ -15,12 +18,12 @@ function accueil(){
   const reste = session.comme ? 0 : todos().filter(x => !x.fait).length;
   app.innerHTML = `<div class="apps">
       <button type="button" class="appli" id="t-todo"><span class="ic">✅</span><b>To-do</b><small>${session.comme ? "Sa liste personnelle" : reste ? reste + " à faire" : "Rien en attente"}</small></button>
-      <button type="button" class="appli" id="t-evals"><span class="ic">📝</span><b>Évaluations mensuelles</b></button>
+      ${voitEvals() ? `<button type="button" class="appli" id="t-evals"><span class="ic">📝</span><b>Évaluations mensuelles</b></button>` : ""}
       ${voitAchat() ? `<button type="button" class="appli" id="t-achat"><span class="ic">🛒</span><b>Demande d'achat</b><small>Tous les restaurants</small></button>` : ""}
       ${voitVisite() ? `<button type="button" class="appli" id="t-vis"><span class="ic">🔍</span><b>Visite restaurant</b><small>Checklist état du restaurant</small></button>` : ""}
     </div>${session.depuisSiege ? "" : `<button type="button" class="lien" id="deco">Se déconnecter</button>`}`;
   $("#t-todo").addEventListener("click", ecranTodo);
-  $("#t-evals").addEventListener("click", () => evaluations());
+  if ($("#t-evals")) $("#t-evals").addEventListener("click", () => evaluations());
   if ($("#t-achat")) $("#t-achat").addEventListener("click", ecranAchat);
   if ($("#t-vis")) $("#t-vis").addEventListener("click", () => { if (session.comme) return ecranPrive("🔍 Visite restaurant", "Ses checklists de visite"); visite = null; visiteDepuis = ""; ecranVisite(); });
   if ($("#deco")) $("#deco").addEventListener("click", deconnecter);
