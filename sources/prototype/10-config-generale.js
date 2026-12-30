@@ -60,6 +60,8 @@ const CONFIG = {
   /* Codes d'accès : vérifiés par le script Google (onglet du script « CODES_RESTO »), plus rien ici. */
   /* Restaurants retirés de l'appli pour l'instant (28/12) : leur code n'ouvre plus rien et ils n'apparaissent plus dans aucune liste.
      Rien n'est effacé (historique, fichiers, codes) : pour en remettre un, enlever son nom ici et dans VIS.retires (sources/…-bureau/32). */
+  /* Nouveaux restaurants : pas encore de 🎯 MS du siège (Léo 30/12). Champ grisé et vide, rien dans WhatsApp ; se remplit tout seul dès que la MS est dans l'onglet « Objectifs ». */
+  sansObjectifMs: ["Union Square"],
   restaurantsRetires: ["Les Parisiennes", "Le Grand Bleu", "Chez Lulu"],
   restaurants: [
     /* logo : image blanche détourée (dossier logos/), affichée à la place du nom en haut de l'accueil seulement ; sans logo = nom écrit */

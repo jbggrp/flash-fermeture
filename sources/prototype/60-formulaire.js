@@ -117,7 +117,7 @@ function champ(f){
     const inp = `<input id="${f.id}" data-id="${f.id}" type="${t}" placeholder="${esc(f.placeholder||"")}" value="${esc(val)}"${fixe(f.id) ? " readonly" : ""}>`;
     html = f.unite ? `<div class="u">${inp}<span>${esc(f.unite)}</span></div>` : inp;
   }
-  const marque = f.optionnel ? `<span class="opt">(facultatif)</span>` : `<span class="req">*</span>`;
+  const marque = f.id === "obj_ms" && sansObjMs(v) ? "" : f.optionnel && f.id !== "obj_ms" ? `<span class="opt">(facultatif)</span>` : `<span class="req">*</span>`;
   return `<div class="f${f.demi?" demi":""}${visible(f)?"":" cache"}" id="f-${f.id}"><label class="l" ${f.type==="liste"||f.type==="boutons"?"":`for="${f.id}"`}>${esc(f.label)} ${marque}</label>${html}${aideDe(f)?`<div class="aide">${esc(aideDe(f))}</div>`:""}<div class="miss">À remplir</div></div>${f.id === "g_note" ? blocAvis() : ""}`;
 }
 
@@ -129,6 +129,7 @@ function aideDe(f){
   if (f.id === "g_nb" && avisAuto()) return "Automatique (Google) : reçus depuis 6h";
   if (f.id === "g_note" && avisAuto()) return "Automatique (Google)";
   if (f.id === "ca_cumul" && cumulAuto()) return `Auto : ${eur(cumulVeille())} jusqu'à hier + CA du jour`;
+  if (f.id === "obj_ms" && sansObjMs(v)) return "";
   if (fixe(f.id) && f.id !== "objectif") return type === "start" && f.id === "obj_ms" ? "Fixé par le siège pour le mois" : "Fixé par le siège pour ce jour";
   return f.aide;
 }

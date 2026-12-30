@@ -14,7 +14,7 @@
       {titre:"🎯 Cibles du jour", champs:[
         {id:"objectif", label:"🎯 CA TTC du jour", type:"nombre", unite:"€", demi:true},
         {id:"obj_ms_jour", label:"🎯 MS du jour", type:"nombre", unite:"%", max:100, demi:true, aide:"Pensez à vérifier sur Combo le CA à réaliser pour atteindre cet objectif."},
-        {id:"obj_ms", label:"🎯 MS du mois", type:"nombre", unite:"%", max:100}
+        {id:"obj_ms", label:"🎯 MS du mois", type:"nombre", unite:"%", max:100, optionnel: v => sansObjMs(v)}
       ]},
       {titre:"📸 Photos", champs:[
         {id:"ph_match", label:"Feuille de match", type:"photo"},
@@ -59,7 +59,7 @@
         {id:"ca_cumul", label:"CA cumulé du mois TTC", type:"nombre", unite:"€", demi:true, aide:"Du 1er à aujourd'hui inclus (Cashpad)", si: v => !apo(v)},
         {id:"ms", label:"MS", type:"nombre", unite:"%", max:100, demi:true},
         {id:"obj_cumul", label:"🎯 CA cumulé du mois TTC", type:"nombre", unite:"€", demi:true, si: v => !apo(v)},
-        {id:"obj_ms", label:"🎯 MS", type:"nombre", unite:"%", max:100, demi:true},
+        {id:"obj_ms", label:"🎯 MS", type:"nombre", unite:"%", max:100, demi:true, optionnel: v => sansObjMs(v)},
         {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
         {id:"cv_soir", label:"Couverts soir", type:"nombre", demi:true},
         {id:"cm_midi", label:"CM midi TTC", type:"nombre", unite:"€", demi:true, aide:"Couvert moyen (Cashpad)"},
