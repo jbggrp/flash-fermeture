@@ -243,6 +243,11 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 .notif-bloc b{font-size:15px}.notif-bloc small{grid-column:1;color:var(--mute);font-size:13px;line-height:1.35}
 .notif-bloc button{grid-column:2;grid-row:1 / span 2;border:0;border-radius:12px;background:var(--c);color:#fff;font-weight:700;padding:10px 14px;font-size:14px;cursor:pointer;min-height:42px}
 .notif-bloc.ok b{color:var(--ok)}.notif-bloc.ok button{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+/* Tutoriels vidéo (30/12/2026) */
+.tuto{background:var(--champ);border-radius:14px;padding:12px 14px}.tuto+.tuto{margin-top:10px}
+.tuto summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:14px;min-height:50px}.tuto summary::-webkit-details-marker{display:none}
+.tuto summary i{flex:none;width:44px;height:44px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-style:normal;font-size:16px;padding-left:3px}
+.tuto b{display:block;font-size:16px}.tuto small{color:var(--mute);font-size:13.5px}.tuto video{display:block;width:100%;aspect-ratio:4/5;border-radius:12px;margin-top:12px;background:#212221}
 /* Administratif (15/12/2026) */
 .ad-info{margin:0 0 6px;font-size:14.5px}.ad-info span{display:block;color:var(--mute);font-size:12.5px}
 .ad-piliers{display:flex;flex-wrap:wrap;gap:6px}.ad-piliers span{background:var(--c);color:#fff;border-radius:999px;padding:6px 11px;font-size:13.5px;font-weight:700}
@@ -762,7 +767,13 @@ const CONFIG = {
     ]},
     /* Administratif (15/12/2026) : 2 dossiers, Fiches de poste et Hygiène. Contenu envoyé par Léo (6 fiches Word + 2 tableaux Excel), fautes corrigées. */
     recap: {titre:"Objectif/Analyse", emoji:"📚", resume:"Objectifs, hebdo, analyses"},   /* Léo 15/12 : « Récapitulatif » renommé */
-    administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["annuaire", "etapes", "postes", "affichages", "controle"]},
+    administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["tutoriel", "annuaire", "etapes", "postes", "affichages", "controle"]},
+    /* Tutoriels vidéo (30/12/2026) : où trouver chaque chiffre des Flash. envoi = le Flash concerné (clé de CONFIG.envois) ; un restaurant ne voit que ses Flash.
+       Fichiers dans tutoriels/ : <fichier>.mp4 + <fichier>.jpg (image d'attente). Dépôt public : aucun vrai chiffre dans les vidéos. */
+    tutoriel: {titre:"Tutoriel", emoji:"🎬", parent:"administratif", resume:"Où trouver les chiffres des Flash", videos:[
+      {envoi:"start", titre:"MS du jour", resume:"Où la trouver sur Combo", duree:"29 s", fichier:"lets-start-ms-du-jour"},
+      {envoi:"midi", titre:"Avant midi en entier", resume:"CA de 7h à 12h sur Cashpad, photo de l'ardoise", duree:"27 s", fichier:"avant-midi"}
+    ]},
     /* CA TTC estimé (Léo 23/12/2026) : la direction estime le CA de la semaine suivante, jour par jour. perso:1 = jamais avec le code du restaurant
        (accès personnels et siège seulement) ; le script décide qui peut saisir, les autres lisent. */
     estime: {titre:"CA TTC estimé", emoji:"📈", resume:"Semaine prochaine, jour par jour", perso:1},
@@ -1642,6 +1653,7 @@ function ecranPage(k){
   enTete(`${p.emoji} ${p.titre}`, resto || "Groupe JBG", "", p.parent ? "← " + CONFIG.pages[p.parent].titre : "← Accueil");
   if (p.versions) return pageEtapes(p);
   if (p.dossiers) return pageAdministratif(p);
+  if (p.videos) return pageTutoriel(p);
   if (p.fiches) return pagePostes(p);
   if (p.controles) return pageControle(p);
   if (k === "affichages") return pageAffichages(p);
@@ -2225,6 +2237,20 @@ function pageEtapes(p){
       ${p.versions.length > 1 ? `<div class="seg seg-etapes" style="margin-bottom:14px">${p.versions.map(x => `<button type="button" data-v="${x.id}" class="${x.id === v.id ? "on" : ""}">${esc(x.titre)}</button>`).join("")}</div>` : ""}
       <ol class="etapes">${v.etapes.map(e => `<li><b>${ins(e.t)}</b><div>${e.note ? `<p class="note">${ins(e.note)}</p>` : ""}${phrase("🇫🇷", e.fr, "fr")}${phrase("🇬🇧", e.en, "en")}</div></li>`).join("")}</ol></section>`;
   app.querySelectorAll(".seg-etapes button").forEach(bt => bt.addEventListener("click", () => { versionEtapes = bt.dataset.v; pageEtapes(p); }));
+  scrollTo(0,0);
+}
+
+/* ---------- Tutoriels vidéo des Flash (30/12/2026) : une carte par Flash, la vidéo se charge et démarre seulement quand on l'ouvre ---------- */
+function pageTutoriel(p){
+  app.innerHTML = envoisVisibles().map(([k, e]) => { const l = p.videos.filter(x => x.envoi === k);
+    return `<section class="card"><h2>${e.emoji} ${esc(e.titre)}</h2>${l.length ? l.map(x => `<details class="tuto"><summary><i>▶</i><span><b>${esc(x.titre)}</b><small>${esc(x.resume)} · ${esc(x.duree)}</small></span></summary>
+      <video controls playsinline muted preload="none" poster="tutoriels/${x.fichier}.jpg" src="tutoriels/${x.fichier}.mp4"></video></details>`).join("") : `<p class="aide" style="margin:0">Vidéo à venir.</p>`}</section>`; }).join("");
+  app.querySelectorAll(".tuto").forEach(d => d.addEventListener("toggle", () => {
+    const film = d.querySelector("video");
+    if (!d.open) return film.pause();
+    app.querySelectorAll(".tuto[open]").forEach(o => { if (o !== d) o.open = false; });   // une seule vidéo à la fois
+    film.currentTime = 0; film.play().catch(() => {});   // lecture refusée par le téléphone : il reste le bouton du lecteur
+  }));
   scrollTo(0,0);
 }
 
