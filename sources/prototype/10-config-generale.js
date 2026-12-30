@@ -43,7 +43,10 @@ const CONFIG = {
   /* Notifications (projet Firebase « JBG Groupe ») : clés publiques de l'appli web, rien de secret. null = bouton caché. */
   notif: {firebase: {apiKey: "AIzaSyD5v8RXGIR6EE3Jbo_kwgkzRA-I1FZ3n3c", authDomain: "jbg-groupe.firebaseapp.com", projectId: "jbg-groupe", storageBucket: "jbg-groupe.firebasestorage.app", messagingSenderId: "893659947205", appId: "1:893659947205:web:31bcea0b6d74a29df8d0ac"},
     vapid: "BB2Ae8_RPAYgF1OrjSNLGtAB2jWmlqZdFKu6poHC9Ht8OdSLRQj6hX4Yo235tkxa_00BkMGAHzTNFkHQQEGtfD4"},
-  urlRecaps: "https://script.google.com/macros/s/AKfycbyOegGjQSqU8D7ebSA8xq-Aj2KFgpCbQQT14o_i5oFEjjNJuX4u5IJ4K5n9k6MiwZ_v8w/exec",
+  urlRecaps: "https://script.google.com/macros/s/AKfycbzesAMpFK5JmXrILDOp3qTG5ONAPpdtvWPWTa9E1ENpyDIflO1fsBRbrmwtCIN-0KTvYg/exec",
+  /* Publication des fiches par le siège (Léo 30/12). true = essai : quelques vraies fiches affichées « à publier » au siège seulement, notification aux téléphones du siège seulement.
+     Mise en service : false ici, mettre à jour le déploiement des équipes, puis lancer activerPublication() dans le script. */
+  essaiPublication: true,
   /* Tuiles de l'accueil en plus de « Flash », dans l'ordre. Sur le site des équipes : seulement ce qui est validé.
      applis = formulaires (hebdo, groupe, achat, caisse) ; pages = pages d'info (etapes, annuaire, technique).
      Les tuiles siège « Fiches hebdo » / « Fiches bureau » et le code Bureau n'existent que si urlGroupes est rempli. */

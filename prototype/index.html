@@ -235,6 +235,7 @@ body.connexion .bar,body.accueil .bar,body.choix-recap .bar{display:none}
 .etapes .phr{margin:6px 0 0;font-size:14px;line-height:1.35;background:#fff;border-radius:10px;padding:7px 10px;display:grid;grid-template-columns:22px 1fr;gap:6px}
 .etapes .phr[lang=en]{color:var(--mute);font-style:italic}.etapes .phr i{font-style:normal}
 .seg-etapes button{font-size:14px;line-height:1.2}
+.publi-actions{display:flex;gap:8px;margin-top:10px}.publi-actions button{flex:1}.fiche .publi-actions .ouvrir{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
 .n-recap{font-size:12px;opacity:.6;font-weight:700}
 /* Notifications (15/12/2026) */
 .notif-bloc{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;background:var(--card);border-radius:18px;padding:14px 16px;margin-top:14px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px rgba(0,0,0,.06)}
@@ -415,7 +416,10 @@ const CONFIG = {
   /* Notifications (projet Firebase « JBG Groupe ») : clés publiques de l'appli web, rien de secret. null = bouton caché. */
   notif: {firebase: {apiKey: "AIzaSyD5v8RXGIR6EE3Jbo_kwgkzRA-I1FZ3n3c", authDomain: "jbg-groupe.firebaseapp.com", projectId: "jbg-groupe", storageBucket: "jbg-groupe.firebasestorage.app", messagingSenderId: "893659947205", appId: "1:893659947205:web:31bcea0b6d74a29df8d0ac"},
     vapid: "BB2Ae8_RPAYgF1OrjSNLGtAB2jWmlqZdFKu6poHC9Ht8OdSLRQj6hX4Yo235tkxa_00BkMGAHzTNFkHQQEGtfD4"},
-  urlRecaps: "https://script.google.com/macros/s/AKfycbyOegGjQSqU8D7ebSA8xq-Aj2KFgpCbQQT14o_i5oFEjjNJuX4u5IJ4K5n9k6MiwZ_v8w/exec",
+  urlRecaps: "https://script.google.com/macros/s/AKfycbzesAMpFK5JmXrILDOp3qTG5ONAPpdtvWPWTa9E1ENpyDIflO1fsBRbrmwtCIN-0KTvYg/exec",
+  /* Publication des fiches par le siège (Léo 30/12). true = essai : quelques vraies fiches affichées « à publier » au siège seulement, notification aux téléphones du siège seulement.
+     Mise en service : false ici, mettre à jour le déploiement des équipes, puis lancer activerPublication() dans le script. */
+  essaiPublication: true,
   /* Tuiles de l'accueil en plus de « Flash », dans l'ordre. Sur le site des équipes : seulement ce qui est validé.
      applis = formulaires (hebdo, groupe, achat, caisse) ; pages = pages d'info (etapes, annuaire, technique).
      Les tuiles siège « Fiches hebdo » / « Fiches bureau » et le code Bureau n'existent que si urlGroupes est rempli. */
@@ -1463,7 +1467,7 @@ function accueilBureauApercu(){   // les tuiles de bureau/ (code personnel) ; un
 
 /* ---------- Notifications (15/12/2026) : Firebase Cloud Messaging ----------
    Le téléphone s'abonne avec le code du restaurant (script urlRecaps) ; le script envoie une notification
-   à chaque nouvelle fiche (au restaurant concerné + siège). Pas de notification pour les mises à jour de l'appli.
+   au siège à chaque nouvelle fiche, puis au restaurant concerné quand le siège la publie (Léo 30/12). Pas de notification pour les mises à jour de l'appli.
    Le SDK Firebase n'est chargé qu'au clic sur « Activer » : l'accueil reste instantané. */
 const KEY_NOTIF = "flash-jbg-proto-notif";
 const notifEtat = () => { try { const x = JSON.parse(localStorage.getItem(KEY_NOTIF)); return x && session && x.c === session.c ? x : null; } catch(e) { return null; } };
@@ -1612,11 +1616,11 @@ function prechargerPdfs(liste){
 // Fiches d'Objectif/Analyse à préparer : un restaurant = ses fiches des 2 derniers mois ; le siège = le mois affiché (à l'ouverture de la page)
 function pdfsAPrecharger(){
   const resto = restoVu(); if (!resto || !fichesRecap) return [];
-  const siennes = fichesRecap.filter(f => f.resto === resto), mois = [...new Set(siennes.map(f => f.mois))].sort().reverse().slice(0, 2);
+  const siennes = fichesVues().filter(f => f.resto === resto), mois = [...new Set(siennes.map(f => f.mois))].sort().reverse().slice(0, 2);
   return siennes.filter(f => mois.includes(f.mois));
 }
 async function rafraichirRecap(){
-  const r = await appelListe("recap", `${CONFIG.urlRecaps}?code=${encodeURIComponent(session.c)}`);
+  const r = await appelListe("recap", urlPubli(""));
   const neuf = r.fiches || [], change = JSON.stringify(neuf) !== JSON.stringify(fichesRecap);
   fichesRecap = neuf; garderListe("recap", neuf); return change;
 }
@@ -2242,7 +2246,14 @@ let fichesRecap = null, ongletRecap = "objectif", filtreRecapResto = "", moisRec
 const TYPES_RECAP = [{id:"objectif", titre:"Objectifs", emoji:"🎯"}, {id:"hebdo", titre:"Hebdo", emoji:"📅"}, {id:"analyse", titre:"Analyses", emoji:"📈"}];
 const MOIS_FR = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 const libMois = m => { const [a, n] = m.split("-"); return MOIS_FR[+n - 1] + " " + a; };
+/* Publication (Léo 30/12) : une nouvelle fiche arrive « en attente » (f.attente), visible du siège seulement (code siège et Victor).
+   Le bouton « Publier » la rend visible au restaurant et fait partir sa notification. Le script ne renvoie jamais une fiche en attente aux autres codes. */
+const peutPublier = () => siegeReel() && !associe() && !restoVu();
+const fichesVues = () => (fichesRecap || []).filter(f => !f.attente || peutPublier());
+const nomFiche = f => f.type === "hebdo" ? "📅 Semaine " + f.semaine : f.type === "objectif" ? "🎯 Objectifs" : "📈 Analyse du mois";
+let messagePubli = null;   // résultat de la dernière publication : {ok, texte}
 async function pageRecap(p){
+  messagePubli = null;
   if (!fichesRecap) fichesRecap = lireListe("recap");
   const ici = () => pageOuverte === "recap" && ecran === "page";
   const vide = !fichesRecap;   // « Chargement » affiché : la liste peut arriver par le préchargement, il faut alors réafficher
@@ -2260,7 +2271,7 @@ function afficherRecap(p){
   const siege = !restoVu();
   if (siege && CONFIG.urlRecaps) return afficherRecapSiege(p);
   if (!CONFIG.urlRecaps){ app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 Bientôt ici : toutes les fiches objectifs, points hebdo et analyses du restaurant, sans chercher dans WhatsApp.</div></section>`; return scrollTo(0,0); }
-  const toutes = (fichesRecap || []).filter(f => siege || f.resto === restoVu()), restos = [...new Set(toutes.map(f => f.resto))];   // Léo 18/12 : un restaurant ne voit que ses propres fiches
+  const toutes = fichesVues().filter(f => siege || f.resto === restoVu()), restos = [...new Set(toutes.map(f => f.resto))];   // Léo 18/12 : un restaurant ne voit que ses propres fiches
   if (filtreRecapResto && !restos.includes(filtreRecapResto)) filtreRecapResto = "";
   const vues = toutes.filter(f => f.type === ongletRecap && (!siege || !filtreRecapResto || f.resto === filtreRecapResto));
   const parMois = {}; vues.forEach(f => (parMois[f.mois] = parMois[f.mois] || []).push(f));
@@ -2280,27 +2291,69 @@ function afficherRecap(p){
 }
 /* Récapitulatif, vue siège (Léo 15/12) : on choisit le mois, et on voit toutes les fiches de tous les restaurants de ce mois */
 function afficherRecapSiege(p){
-  const toutes = (fichesRecap || []).filter(f => mesRestos().some(r => r.nom === f.resto)), mois = [...new Set(toutes.map(f => f.mois))].sort().reverse();
+  const miennes = fichesVues().filter(f => mesRestos().some(r => r.nom === f.resto)), attente = miennes.filter(f => f.attente);
+  const toutes = miennes.filter(f => !f.attente), mois = [...new Set(toutes.map(f => f.mois))].sort().reverse();
   if (!mois.includes(moisRecap)) moisRecap = mois[0] || "";
   const duMois = toutes.filter(f => f.mois === moisRecap);
   const ordre = f => f.type === "objectif" ? 0 : f.type === "hebdo" ? f.semaine : 9;
-  const nomFiche = f => f.type === "hebdo" ? "📅 Semaine " + f.semaine : f.type === "objectif" ? "🎯 Objectifs" : "📈 Analyse du mois";
   const restos = mesRestos().map(r => r.nom), avec = restos.filter(r => duMois.some(f => f.resto === r)), sans = restos.filter(r => !avec.includes(r));
   app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2>
       ${mois.length ? `<select id="recap-mois" style="width:100%;font:inherit;font-size:16px;font-weight:700;padding:10px 12px;border:0;border-radius:12px;background:var(--champ);min-height:46px">
         ${mois.map(m => `<option value="${m}" ${m === moisRecap ? "selected" : ""}>${esc(libMois(m).replace(/^./, c => c.toUpperCase()))} · ${toutes.filter(f => f.mois === m).length} fiches</option>`).join("")}</select>` : ""}
       ${!fichesRecap ? `<div class="statut" style="margin:12px 0 0">⏳ Chargement des fiches…</div>` : !mois.length ? `<div class="statut" style="margin:12px 0 0">Aucune fiche pour l'instant.</div>` : ""}</section>
+    ${blocPublication(attente)}
     <div id="recap-liste">${avec.map(r => `<section class="card"><h2><span class="pastille" style="background:${couleur(r)}"></span>${esc(r)}</h2><div class="fiches">
       ${duMois.filter(f => f.resto === r).sort((a, b) => ordre(a) - ordre(b)).map(f => `<div class="fiche" style="--t:${couleur(r)}"><div><b>${nomFiche(f)}</b><small>${esc(f.nom)}</small></div>
         <button type="button" data-pdf="${esc(f.id)}" data-nom="${esc(f.nom)}">Ouvrir</button></div>`).join("")}</div></section>`).join("")}
       ${mois.length && sans.length ? `<p class="aide" style="text-align:center;margin:4px 8px 12px">Aucune fiche ce mois-ci : ${sans.map(esc).join(", ")}</p>` : ""}</div>`;
   if ($("#recap-mois")) $("#recap-mois").addEventListener("change", e => { moisRecap = e.target.value; afficherRecapSiege(p); });
   app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", () => ouvrirPdfRecap(b)));
+  app.querySelectorAll("[data-publier]").forEach(b => b.addEventListener("click", () => publierFiches(p, b, attente.filter(f => b.dataset.publier === "*" || f.id === b.dataset.publier))));
+  if ($("#essai-publi")) $("#essai-publi").addEventListener("click", e => recommencerEssai(p, e.currentTarget));
   scrollTo(0,0);
-  prechargerPdfs(duMois);
+  prechargerPdfs([...attente, ...duMois]);
+}
+function blocPublication(attente){
+  if (!peutPublier() || !fichesRecap) return "";
+  const message = messagePubli ? `<div class="statut ${messagePubli.ok ? "ok" : "ko"}">${esc(messagePubli.texte)}</div>` : "";
+  const essai = CONFIG.essaiPublication ? `<p class="aide" style="margin:0 0 12px">🧪 Essai du prototype : les équipes ne voient aucun changement et ne reçoivent rien. La notification arrive seulement sur les téléphones du siège.</p>` : "";
+  if (!attente.length) return message || essai ? `<section class="card"><h2>⏳ À publier</h2>${message}${essai}<p class="aide" style="margin:0">Rien en attente.</p>
+      ${essai ? `<button type="button" class="btn sec" id="essai-publi" style="margin-top:12px">Recommencer l'essai</button>` : ""}</section>` : "";
+  const n = attente.length;
+  return `<section class="card a-publier"><h2>⏳ À publier (${n})</h2>${message}${essai}
+      <p class="aide" style="margin:0 0 12px">Visible du siège seulement. Le restaurant voit la fiche et reçoit la notification après publication.</p>
+      <div class="fiches">${attente.map(f => `<div class="fiche" style="--t:${couleur(f.resto)}"><div><b>${esc(f.resto)}</b><small>${nomFiche(f)} · ${esc(libMois(f.mois))}</small>
+        <span class="publi-actions"><button type="button" class="ouvrir" data-pdf="${esc(f.id)}" data-nom="${esc(f.nom)}">Ouvrir</button><button type="button" data-publier="${esc(f.id)}">Publier</button></span></div></div>`).join("")}</div>
+      ${n > 1 ? `<button type="button" class="btn" data-publier="*" style="margin-top:12px">Publier les ${n} auprès des équipes</button>` : ""}</section>`;
+}
+const urlPubli = q => `${CONFIG.urlRecaps}?code=${encodeURIComponent(session.c)}${CONFIG.essaiPublication ? "&essai=1" : ""}${q}`;
+async function publierFiches(p, b, fiches){
+  if (!peutPublier() || !fiches.length) return;
+  const restos = [...new Set(fiches.map(f => f.resto))].join(", ");
+  if (!confirm(`Publier ${fiches.length > 1 ? "ces " + fiches.length + " fiches" : "cette fiche"} auprès des équipes ?\n\n${restos}\n\nLa notification part tout de suite.`)) return;
+  await envoyerPubli(p, b, "&publier=" + encodeURIComponent(fiches.map(f => f.id).join(",")), r => {
+    const n = (r.publiees || []).length;
+    return n ? `✅ ${n > 1 ? n + " fiches publiées" : "Fiche publiée"}. ${r.telephones ? `Notification envoyée à ${r.telephones} téléphone${r.telephones > 1 ? "s" : ""}.` : "Aucun téléphone abonné aux notifications : prévenir le restaurant."}` : "Déjà publié : aucune nouvelle notification."; });
+}
+const recommencerEssai = (p, b) => envoyerPubli(p, b, "&recommencer=1", () => "");
+async function envoyerPubli(p, b, q, texte){
+  const c = session.c;
+  app.querySelectorAll("[data-publier]").forEach(x => { x.disabled = true; }); b.disabled = true; b.textContent = "⏳";
+  try {
+    const r = await fetch(urlPubli(q)).then(x => x.json());
+    if (!r.ok) throw new Error(r.erreur || "refus");
+    if (!session || session.c !== c) return;
+    fichesRecap = r.fiches || []; garderListe("recap", fichesRecap);
+    const t = texte(r); messagePubli = t ? {ok: true, texte: t} : null;
+  } catch(e) {   // réponse perdue : la liste relue dit ce qui est vraiment publié ; publier deux fois n'envoie jamais deux notifications
+    if (!session || session.c !== c) return;
+    await rafraichirRecap().catch(() => {});
+    messagePubli = {ok: false, texte: "⚠️ Pas de confirmation du serveur. Les fiches encore affichées ici ne sont pas publiées : réessayer."};
+  }
+  if (session && session.c === c && pageOuverte === "recap" && ecran === "page") afficherRecap(p);
 }
 async function ouvrirPdfRecap(b){
-  if (restoVu() && !(fichesRecap || []).some(f => f.id === b.dataset.pdf && f.resto === restoVu())) return;   // fiche d'un autre restaurant : refusée
+  if (restoVu() && !fichesVues().some(f => f.id === b.dataset.pdf && f.resto === restoVu())) return;   // fiche d'un autre restaurant : refusée
   const fen = window.open("", "_blank");   // ouverte tout de suite (sinon le navigateur bloque la fenêtre)
   const texte = "Ouvrir"; b.disabled = true; b.textContent = "⏳";
   try {

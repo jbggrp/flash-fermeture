@@ -1,6 +1,6 @@
 /* ---------- Notifications (15/12/2026) : Firebase Cloud Messaging ----------
    Le téléphone s'abonne avec le code du restaurant (script urlRecaps) ; le script envoie une notification
-   à chaque nouvelle fiche (au restaurant concerné + siège). Pas de notification pour les mises à jour de l'appli.
+   au siège à chaque nouvelle fiche, puis au restaurant concerné quand le siège la publie (Léo 30/12). Pas de notification pour les mises à jour de l'appli.
    Le SDK Firebase n'est chargé qu'au clic sur « Activer » : l'accueil reste instantané. */
 const KEY_NOTIF = "flash-jbg-proto-notif";
 const notifEtat = () => { try { const x = JSON.parse(localStorage.getItem(KEY_NOTIF)); return x && session && x.c === session.c ? x : null; } catch(e) { return null; } };
