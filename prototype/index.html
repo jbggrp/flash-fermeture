@@ -419,6 +419,8 @@ const CONFIG = {
   /* Codes d'accès : vérifiés par le script Google (onglet du script « CODES_RESTO »), plus rien ici. */
   /* Restaurants retirés de l'appli pour l'instant (28/12) : leur code n'ouvre plus rien et ils n'apparaissent plus dans aucune liste.
      Rien n'est effacé (historique, fichiers, codes) : pour en remettre un, enlever son nom ici et dans VIS.retires (sources/…-bureau/32). */
+  /* Nouveaux restaurants : pas encore de 🎯 MS du siège (Léo 30/12). Champ grisé et vide, rien dans WhatsApp ; se remplit tout seul dès que la MS est dans l'onglet « Objectifs ». */
+  sansObjectifMs: ["Union Square"],
   restaurantsRetires: ["Les Parisiennes", "Le Grand Bleu", "Chez Lulu"],
   restaurants: [
     /* logo : image blanche détourée (dossier logos/), affichée à la place du nom en haut de l'accueil seulement ; sans logo = nom écrit */
@@ -565,7 +567,7 @@ const CONFIG = {
       {titre:"🎯 Cibles du jour", champs:[
         {id:"objectif", label:"🎯 CA TTC du jour", type:"nombre", unite:"€", demi:true},
         {id:"obj_ms_jour", label:"🎯 MS du jour", type:"nombre", unite:"%", max:100, demi:true, aide:"Pensez à vérifier sur Combo le CA à réaliser pour atteindre cet objectif."},
-        {id:"obj_ms", label:"🎯 MS du mois", type:"nombre", unite:"%", max:100}
+        {id:"obj_ms", label:"🎯 MS du mois", type:"nombre", unite:"%", max:100, optionnel: v => sansObjMs(v)}
       ]},
       {titre:"📸 Photos", champs:[
         {id:"ph_match", label:"Feuille de match", type:"photo"},
@@ -610,7 +612,7 @@ const CONFIG = {
         {id:"ca_cumul", label:"CA cumulé du mois TTC", type:"nombre", unite:"€", demi:true, aide:"Du 1er à aujourd'hui inclus (Cashpad)", si: v => !apo(v)},
         {id:"ms", label:"MS", type:"nombre", unite:"%", max:100, demi:true},
         {id:"obj_cumul", label:"🎯 CA cumulé du mois TTC", type:"nombre", unite:"€", demi:true, si: v => !apo(v)},
-        {id:"obj_ms", label:"🎯 MS", type:"nombre", unite:"%", max:100, demi:true},
+        {id:"obj_ms", label:"🎯 MS", type:"nombre", unite:"%", max:100, demi:true, optionnel: v => sansObjMs(v)},
         {id:"cv_midi", label:"Couverts midi", type:"nombre", demi:true},
         {id:"cv_soir", label:"Couverts soir", type:"nombre", demi:true},
         {id:"cm_midi", label:"CM midi TTC", type:"nombre", unite:"€", demi:true, aide:"Couvert moyen (Cashpad)"},
@@ -895,7 +897,7 @@ function msgStart(v){
   return [...entete(v, "🚀", "Let's start"), L,
     `🎯 CA TTC du jour : ${eur(v.objectif)}`,
     `🎯 MS du jour (manager) : ${pct(v.obj_ms_jour)}`,
-    `🎯 MS du mois : ${pct(v.obj_ms)}`].join("\n");
+    ...(sansObjMs(v) ? [] : [`🎯 MS du mois : ${pct(v.obj_ms)}`])].join("\n");
 }
 function msgMidi(v){
   return [...entete(v, "☀️", "Avant midi"), L,
@@ -926,7 +928,7 @@ function msgFermeture(v, c){
     ...(c.ecart < 0 ? [`❓ Pourquoi : ${v.obj_pourquoi}`] : []),
     ...(apo(v) ? [] : [`📊 CA cumulé du mois TTC : ${eur(v.ca_cumul)} / 🎯 ${eur(v.obj_cumul)} → ${c.ecartCumul >= 0 ? "✅" : "❌"} (écart ${signe(c.ecartCumul)} €)`]),
     `➗ MS : ${pct(v.ms)}`,
-    `🎯 MS : ${pct(v.obj_ms)}`,
+    ...(sansObjMs(v) ? [] : [`🎯 MS : ${pct(v.obj_ms)}`]),
     ``,
     `👥 Couverts : ${c.cv} (midi ${v.cv_midi} / soir ${v.cv_soir})`,
     `🥄 CM TTC : midi ${eur(v.cm_midi, 2)} / soir ${eur(v.cm_soir, 2)}`,
@@ -1178,14 +1180,20 @@ function objectifDuJour(){
   const mois = String(v.date).slice(0, 7), cumul = Object.keys(o.jours).filter(d => d.slice(0, 7) === mois && d <= v.date).reduce((s, d) => s + (+o.jours[d] || 0), 0);
   return {ca, ms:o.ms, cumul};
 }
+// 🎯 MS laissé vide et grisé : nouveau restaurant sans objectif de MS du siège
+function sansObjMs(x){
+  const o = objectifs && objectifs[x.restaurant];
+  return CONFIG.sansObjectifMs.includes(x.restaurant) && !(o && o.jours[x.date] && +o.ms);
+}
 const avecObjectif = () => type === "fermeture" || type === "start";
 function appliquerObjectif(){
   if (!avecObjectif()) return;
   const o = objectifDuJour();
   if (o){ v.objectif = String(o.ca); v.obj_ms = String(o.ms); if (type === "fermeture") v.obj_cumul = String(o.cumul); v.objAuto = true; }
   else if (v.objAuto){ v.objectif = ""; v.obj_ms = ""; v.obj_cumul = ""; v.objAuto = false; }   // pas d'objectif prévu ce jour-là : à saisir
+  if (sansObjMs(v)) v.obj_ms = "";
 }
-const fixe = id => (avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour()) || (id === "ca_cumul" && cumulAuto() && !apo(v)) || ((id === "g_nb" || id === "g_note") && avisAuto());
+const fixe = id => (avecObjectif() && id === "obj_ms" && sansObjMs(v)) || (avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour()) || (id === "ca_cumul" && cumulAuto() && !apo(v)) || ((id === "g_nb" || id === "g_note") && avisAuto());
 const DEMANDES = ["groupe", "achat"];   // formulaires qui s'enregistrent dans un fichier (pas de WhatsApp)
 const estDemande = (t = type) => DEMANDES.includes(t);
 const APPLIS = ["hebdo", ...DEMANDES];   /* Léo 18/12 : feuille de caisse supprimée (code dans l'historique git) */   // tuiles-formulaires de l'accueil, dans l'ordre (en plus de Flash) ; Point hebdo juste après Flash
@@ -2461,7 +2469,7 @@ function champ(f){
     const inp = `<input id="${f.id}" data-id="${f.id}" type="${t}" placeholder="${esc(f.placeholder||"")}" value="${esc(val)}"${fixe(f.id) ? " readonly" : ""}>`;
     html = f.unite ? `<div class="u">${inp}<span>${esc(f.unite)}</span></div>` : inp;
   }
-  const marque = f.optionnel ? `<span class="opt">(facultatif)</span>` : `<span class="req">*</span>`;
+  const marque = f.id === "obj_ms" && sansObjMs(v) ? "" : f.optionnel && f.id !== "obj_ms" ? `<span class="opt">(facultatif)</span>` : `<span class="req">*</span>`;
   return `<div class="f${f.demi?" demi":""}${visible(f)?"":" cache"}" id="f-${f.id}"><label class="l" ${f.type==="liste"||f.type==="boutons"?"":`for="${f.id}"`}>${esc(f.label)} ${marque}</label>${html}${aideDe(f)?`<div class="aide">${esc(aideDe(f))}</div>`:""}<div class="miss">À remplir</div></div>${f.id === "g_note" ? blocAvis() : ""}`;
 }
 
@@ -2473,6 +2481,7 @@ function aideDe(f){
   if (f.id === "g_nb" && avisAuto()) return "Automatique (Google) : reçus depuis 6h";
   if (f.id === "g_note" && avisAuto()) return "Automatique (Google)";
   if (f.id === "ca_cumul" && cumulAuto()) return `Auto : ${eur(cumulVeille())} jusqu'à hier + CA du jour`;
+  if (f.id === "obj_ms" && sansObjMs(v)) return "";
   if (fixe(f.id) && f.id !== "objectif") return type === "start" && f.id === "obj_ms" ? "Fixé par le siège pour le mois" : "Fixé par le siège pour ce jour";
   return f.aide;
 }

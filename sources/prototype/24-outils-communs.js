@@ -4,14 +4,20 @@ function objectifDuJour(){
   const mois = String(v.date).slice(0, 7), cumul = Object.keys(o.jours).filter(d => d.slice(0, 7) === mois && d <= v.date).reduce((s, d) => s + (+o.jours[d] || 0), 0);
   return {ca, ms:o.ms, cumul};
 }
+// 🎯 MS laissé vide et grisé : nouveau restaurant sans objectif de MS du siège
+function sansObjMs(x){
+  const o = objectifs && objectifs[x.restaurant];
+  return CONFIG.sansObjectifMs.includes(x.restaurant) && !(o && o.jours[x.date] && +o.ms);
+}
 const avecObjectif = () => type === "fermeture" || type === "start";
 function appliquerObjectif(){
   if (!avecObjectif()) return;
   const o = objectifDuJour();
   if (o){ v.objectif = String(o.ca); v.obj_ms = String(o.ms); if (type === "fermeture") v.obj_cumul = String(o.cumul); v.objAuto = true; }
   else if (v.objAuto){ v.objectif = ""; v.obj_ms = ""; v.obj_cumul = ""; v.objAuto = false; }   // pas d'objectif prévu ce jour-là : à saisir
+  if (sansObjMs(v)) v.obj_ms = "";
 }
-const fixe = id => (avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour()) || (id === "ca_cumul" && cumulAuto() && !apo(v)) || ((id === "g_nb" || id === "g_note") && avisAuto());
+const fixe = id => (avecObjectif() && id === "obj_ms" && sansObjMs(v)) || (avecObjectif() && (id === "objectif" || id === "obj_ms" || id === "obj_cumul") && !!objectifDuJour()) || (id === "ca_cumul" && cumulAuto() && !apo(v)) || ((id === "g_nb" || id === "g_note") && avisAuto());
 const DEMANDES = ["groupe", "achat"];   // formulaires qui s'enregistrent dans un fichier (pas de WhatsApp)
 const estDemande = (t = type) => DEMANDES.includes(t);
 const APPLIS = ["hebdo", ...DEMANDES];   /* Léo 18/12 : feuille de caisse supprimée (code dans l'historique git) */   // tuiles-formulaires de l'accueil, dans l'ordre (en plus de Flash) ; Point hebdo juste après Flash
