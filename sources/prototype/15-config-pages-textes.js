@@ -29,7 +29,7 @@
     ]},
     /* Administratif (15/12/2026) : 2 dossiers, Fiches de poste et Hygiène. Contenu envoyé par Léo (6 fiches Word + 2 tableaux Excel), fautes corrigées. */
     recap: {titre:"Objectif/Analyse", emoji:"📚", resume:"Objectifs, hebdo, analyses"},   /* Léo 15/12 : « Récapitulatif » renommé */
-    administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["tutoriel", "annuaire", "etapes", "postes", "affichages", "controle"]},
+    administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["tutoriel", "annuaire", "etapes", "postes", "affichages", "controle", "codes"]},
     /* Tutoriels vidéo (30/12/2026) : où trouver chaque chiffre des Flash. envoi = le Flash concerné (clé de CONFIG.envois) ; un restaurant ne voit que ses Flash.
        Fichiers dans tutoriels/ : <fichier>.mp4 + <fichier>.jpg (image d'attente). Dépôt public : aucun vrai chiffre dans les vidéos. */
     tutoriel: {titre:"Tutoriel", emoji:"🎬", parent:"administratif", resume:"Où trouver les chiffres des Flash", videos:[
@@ -133,6 +133,7 @@
         ]}
       ]
     },
+    codes: {titre:"Codes d'accès", emoji:"🔑", parent:"administratif", resume:"Siège et direction d'exploitation", siege:true},   /* 31/12 : siège et direction d'exploitation seulement, voir 45-codes-acces.js */
     annuaire: {titre:"Annuaire", emoji:"📇", parent:"administratif", vide:"Les contacts utiles (siège, directeurs, restaurants, fournisseurs) arrivent bientôt ici."},
     /* Affichages obligatoires (Léo 17/12/2026) : tiré de son fichier « Audit affichage obligatoire brasserie Paris » (Obligatoire + Conditionnel).
        zones → l : id, t (nom), ou (emplacement), d (contenu exigé), f (forme), si (condition, si « Conditionnel »), x/p (dessin d'exemple, voir svgAff), min:50 = seulement les restaurants de 50 salariés et plus (liste plus50), min:11 = sauf les restaurants de moins de 11 salariés (liste moins11). Effectifs CDI donnés par Léo le 17/12. A-05 « tarifs de nuit » retiré (Léo 17/12 : pas de majoration de prix). S-09 « couvert / menu enfant » retiré (Léo 17/12 : pas de menu enfant). I-07 « défibrillateur » retiré (Léo 17/12 : pas de DAE). P-06 « horaires collectifs » et P-07 « aménagement du temps de travail » retirés (Léo 17/12 : gérés dans le logiciel RH Combo). seul:[restos] = affichage réservé à ces restaurants (S-10 vente à emporter : Turbines et Java seulement, Léo 17/12). kind:"ex" = image d'exemple (pas un modèle officiel), achat = lien où l'acheter. */

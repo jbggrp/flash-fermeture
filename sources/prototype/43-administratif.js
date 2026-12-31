@@ -5,7 +5,7 @@ function pageAdministratif(p){
   const appliOk = t => CONFIG[t] && (!resto || demandeOuverte(t, resto));
   app.innerHTML = `${bandeauVue()}<div class="apps">${p.dossiers.map(k => {
       if (k.startsWith("app:")){ const t = k.slice(4); return appliOk(t) ? `<button type="button" class="appli" data-app="${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>` : ""; }
-      const d = CONFIG.pages[k]; return d ? `<button type="button" class="appli" data-page="${k}"><span class="ic">${d.emoji}</span><b>${esc(d.titre)}</b>${d.resume ? `<small>${esc(d.resume)}</small>` : ""}</button>` : "";
+      const d = CONFIG.pages[k]; return d && (!d.siege || voitCodes()) ? `<button type="button" class="appli" data-page="${k}"><span class="ic">${d.emoji}</span><b>${esc(d.titre)}</b>${d.resume ? `<small>${esc(d.resume)}</small>` : ""}</button>` : "";
     }).join("")}</div>`;
   brancherApercu();
   app.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => { ficheOuverte = ""; controleOuvert = ""; ecranPage(b.dataset.page); }));

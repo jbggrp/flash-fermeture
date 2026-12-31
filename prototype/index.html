@@ -770,7 +770,7 @@ const CONFIG = {
     ]},
     /* Administratif (15/12/2026) : 2 dossiers, Fiches de poste et Hygiène. Contenu envoyé par Léo (6 fiches Word + 2 tableaux Excel), fautes corrigées. */
     recap: {titre:"Objectif/Analyse", emoji:"📚", resume:"Objectifs, hebdo, analyses"},   /* Léo 15/12 : « Récapitulatif » renommé */
-    administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["tutoriel", "annuaire", "etapes", "postes", "affichages", "controle"]},
+    administratif: {titre:"Administratif", emoji:"🗄️", dossiers:["tutoriel", "annuaire", "etapes", "postes", "affichages", "controle", "codes"]},
     /* Tutoriels vidéo (30/12/2026) : où trouver chaque chiffre des Flash. envoi = le Flash concerné (clé de CONFIG.envois) ; un restaurant ne voit que ses Flash.
        Fichiers dans tutoriels/ : <fichier>.mp4 + <fichier>.jpg (image d'attente). Dépôt public : aucun vrai chiffre dans les vidéos. */
     tutoriel: {titre:"Tutoriel", emoji:"🎬", parent:"administratif", resume:"Où trouver les chiffres des Flash", videos:[
@@ -874,6 +874,7 @@ const CONFIG = {
         ]}
       ]
     },
+    codes: {titre:"Codes d'accès", emoji:"🔑", parent:"administratif", resume:"Siège et direction d'exploitation", siege:true},   /* 31/12 : siège et direction d'exploitation seulement, voir 45-codes-acces.js */
     annuaire: {titre:"Annuaire", emoji:"📇", parent:"administratif", vide:"Les contacts utiles (siège, directeurs, restaurants, fournisseurs) arrivent bientôt ici."},
     /* Affichages obligatoires (Léo 17/12/2026) : tiré de son fichier « Audit affichage obligatoire brasserie Paris » (Obligatoire + Conditionnel).
        zones → l : id, t (nom), ou (emplacement), d (contenu exigé), f (forme), si (condition, si « Conditionnel »), x/p (dessin d'exemple, voir svgAff), min:50 = seulement les restaurants de 50 salariés et plus (liste plus50), min:11 = sauf les restaurants de moins de 11 salariés (liste moins11). Effectifs CDI donnés par Léo le 17/12. A-05 « tarifs de nuit » retiré (Léo 17/12 : pas de majoration de prix). S-09 « couvert / menu enfant » retiré (Léo 17/12 : pas de menu enfant). I-07 « défibrillateur » retiré (Léo 17/12 : pas de DAE). P-06 « horaires collectifs » et P-07 « aménagement du temps de travail » retirés (Léo 17/12 : gérés dans le logiciel RH Combo). seul:[restos] = affichage réservé à ces restaurants (S-10 vente à emporter : Turbines et Java seulement, Léo 17/12). kind:"ex" = image d'exemple (pas un modèle officiel), achat = lien où l'acheter. */
@@ -1437,7 +1438,7 @@ function droitsQui(){
   if (q.acces) return {est: cat === "associe" ? "Associé" : "Direction · " + mesRestos().map(r => r.nom).join(", "), acces: "Code personnel", voit: [(cat === "associe" ? "Ses restaurants : " : "Son restaurant : ") + et(mesRestos().map(r => r.nom)), lecture, (cat === "associe" ? "L'historique de ses restaurants" : "L'historique de son restaurant") + " (Flash et points hebdo)"],
     fait: [...fait, q.estime && "Saisir le CA TTC estimé de la semaine suivante", cat !== "associe" && (contactsControle || lireListe("contacts-controle") || {})[mesRestos()[0].nom] && "Prévenir l'associé en cas de contrôle (tuile Contrôle)"], non: ["Les autres restaurants", "Le bureau et les évaluations", "Les visites restaurant", !prototypeOuvert() && "Le prototype"]};
   if (cat === "siege" || q.tout){ const eq = equipeBureau(q.nom);
-    return {est: q.tout ? "Associé" : "Compte siège", acces: q.tout ? "Code personnel, accès complet comme le siège" : "Accès siège complet", voit: ["Tous les restaurants", lecture, "Tout l'historique : Flash, points hebdo, visites", eq.length && "Les fiches mensuelles de son équipe : " + et(eq.map(u => u.nom)), !q.tout && "Toutes les fiches du bureau, en lecture"],
+    return {est: q.tout ? "Associé" : "Compte siège", acces: q.tout ? "Code personnel, accès complet comme le siège" : "Accès siège complet", voit: ["Tous les restaurants", lecture, "Tout l'historique : Flash, points hebdo, visites", "Tous les codes d'accès (Administratif)", eq.length && "Les fiches mensuelles de son équipe : " + et(eq.map(u => u.nom)), !q.tout && "Toutes les fiches du bureau, en lecture"],
       fait: [...fait, "Saisir et modifier le CA TTC estimé", "Faire une visite restaurant", "Voir l'appli comme chaque utilisateur", eq.length && "Avec son code dans l'espace Bureau : compléter et signer les fiches de son équipe"], non: [!q.tout && "Modifier une fiche du bureau"]}; }
   return {est: (cat === "direction" ? "Directeur · " : cat === "manager" ? "Manager · " : cat === "salarie" ? "Salarié · " : "Équipe · ") + q.resto, acces: cat === "salarie" ? "Aucun accès prévu ; voici ce qu'ouvre le code du restaurant" : cat === "direction" ? "Pas de code personnel : code du restaurant, partagé par l'équipe" : "Code du restaurant, partagé par l'équipe",
     voit: ["Son restaurant seulement", lecture], fait, non: ["Les autres restaurants", "L'historique des envois", "Le bureau et les visites"]};
@@ -1670,6 +1671,7 @@ function ecranPage(k){
   if (p.controles) return pageControle(p);
   if (k === "affichages") return pageAffichages(p);
   if (k === "annuaire") return pageAnnuaire(p);
+  if (k === "codes") return pageCodes(p);
   if (k === "recap") return pageRecap(p);
   if (k === "estime") return pageEstime(p);
   app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 ${esc(p.vide)}</div></section>`;
@@ -1869,7 +1871,7 @@ function pageAdministratif(p){
   const appliOk = t => CONFIG[t] && (!resto || demandeOuverte(t, resto));
   app.innerHTML = `${bandeauVue()}<div class="apps">${p.dossiers.map(k => {
       if (k.startsWith("app:")){ const t = k.slice(4); return appliOk(t) ? `<button type="button" class="appli" data-app="${t}"><span class="ic">${CONFIG[t].emoji}</span><b>${esc(CONFIG[t].titre)}</b></button>` : ""; }
-      const d = CONFIG.pages[k]; return d ? `<button type="button" class="appli" data-page="${k}"><span class="ic">${d.emoji}</span><b>${esc(d.titre)}</b>${d.resume ? `<small>${esc(d.resume)}</small>` : ""}</button>` : "";
+      const d = CONFIG.pages[k]; return d && (!d.siege || voitCodes()) ? `<button type="button" class="appli" data-page="${k}"><span class="ic">${d.emoji}</span><b>${esc(d.titre)}</b>${d.resume ? `<small>${esc(d.resume)}</small>` : ""}</button>` : "";
     }).join("")}</div>`;
   brancherApercu();
   app.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => { ficheOuverte = ""; controleOuvert = ""; ecranPage(b.dataset.page); }));
@@ -2102,6 +2104,39 @@ function brancherAff(p){
   scrollTo(0, 0);
 }
 
+
+/* ---------- Codes d'accès (31/12/2026) : tuile d'Administratif, siège et direction d'exploitation seulement ----------
+   Dépôt public : aucun code ici. Le script vérifie le code siège, puis envoie le document à jour rangé dans le Drive.
+   Rien n'est gardé sur l'appareil : le document est relu à chaque ouverture. */
+const voitCodes = () => siegePublie();
+function pageCodes(p){
+  if (!voitCodes()) return accueil();
+  app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2>
+      <p class="aide" style="margin:0 0 12px">Restaurants, direction, associé, siège et bureau : tous les codes dans un seul document, toujours la dernière version du Drive. Visible du siège et du directeur d'exploitation seulement.</p>
+      <div class="statut" id="codes-statut" hidden></div>
+      <button type="button" class="btn" id="codes-ouvrir">Ouvrir les codes</button></section>`;
+  $("#codes-ouvrir").addEventListener("click", e => ouvrirCodes(e.currentTarget));
+  scrollTo(0,0);
+}
+async function ouvrirCodes(b){
+  const fen = window.open("", "_blank"), c = session.c, st = $("#codes-statut");   // fenêtre ouverte tout de suite (sinon le navigateur la bloque)
+  const dire = (texte, ko) => { st.hidden = false; st.className = "statut" + (ko ? " ko" : ""); st.textContent = texte; };
+  b.disabled = true; dire("⏳ Ouverture du document…");
+  try {
+    const r = await fetch(CONFIG.urlContacts, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"codes", code: c})}).then(x => x.json());
+    if (!r.ok) throw new Error(r.erreur || "refus");
+    if (!session || session.c !== c) throw new Error("code");
+    const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.pdf), x => x.charCodeAt(0))], {type: "application/pdf"}));
+    if (fen) fen.location.href = url;
+    else { const a = document.createElement("a"); a.href = url; a.download = r.nom; a.click(); }
+    setTimeout(() => URL.revokeObjectURL(url), 60e3);
+    dire("Document du " + r.date);
+  } catch(e) {
+    if (fen) fen.close();
+    dire(e.message === "code" ? "⚠️ Accès refusé : réservé au siège." : e.message === "document" ? "⚠️ Document des codes introuvable dans le dossier ADMIN du Drive." : "⚠️ Document indisponible (connexion ?). Réessayer.", true);
+  }
+  b.disabled = false;
+}
 /* ---------- Récapitulatif (15/12/2026) : historique des fiches objectifs, points hebdo et analyses mensuelles (PDF) ----------
    Liste lue sur le script urlRecaps (un restaurant ne reçoit que ses fiches, le siège toutes). Copie gardée sur l'appareil :
    la page s'ouvre tout de suite, puis se met à jour en silence. Le PDF est envoyé par le script (aucun lien public). */
