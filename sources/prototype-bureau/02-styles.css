@@ -52,6 +52,10 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--c);backg
 .mois{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .mois button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:0 14px;min-height:40px;font-weight:600;font-size:14px;cursor:pointer}
 .mois button.on{background:var(--c);border-color:var(--c);color:#fff}
+/* Mois d'une personne : rouge 0/2, orange 1/2, vert 2/2 (fond plein = mois affiché) */
+.mois.tous{flex-wrap:wrap}
+.mois .p0{background:var(--kof);border-color:var(--ko);color:var(--ko)}.mois .p1{background:#ffe2c2;border-color:#b85a00;color:#9c4a00}.mois .p2{background:var(--okf);border-color:var(--ok);color:var(--ok)}
+.mois .p0.on{background:var(--ko);border-color:var(--ko)}.mois .p1.on{background:#b85a00;border-color:#b85a00}.mois .p2.on{background:var(--ok);border-color:var(--ok)}
 .sig{position:relative;border:1.5px dashed #c9c6bf;border-radius:12px;background:#fff;height:160px;touch-action:none}
 .sig canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:12px}
 .sig .ph{position:absolute;inset:0;display:grid;place-items:center;color:#b4b1aa;font-size:14px;pointer-events:none}

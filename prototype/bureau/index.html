@@ -69,6 +69,10 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--c);backg
 .mois{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .mois button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:0 14px;min-height:40px;font-weight:600;font-size:14px;cursor:pointer}
 .mois button.on{background:var(--c);border-color:var(--c);color:#fff}
+/* Mois d'une personne : rouge 0/2, orange 1/2, vert 2/2 (fond plein = mois affiché) */
+.mois.tous{flex-wrap:wrap}
+.mois .p0{background:var(--kof);border-color:var(--ko);color:var(--ko)}.mois .p1{background:#ffe2c2;border-color:#b85a00;color:#9c4a00}.mois .p2{background:var(--okf);border-color:var(--ok);color:var(--ok)}
+.mois .p0.on{background:var(--ko);border-color:var(--ko)}.mois .p1.on{background:#b85a00;border-color:#b85a00}.mois .p2.on{background:var(--ok);border-color:var(--ok)}
 .sig{position:relative;border:1.5px dashed #c9c6bf;border-radius:12px;background:#fff;height:160px;touch-action:none}
 .sig canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:12px}
 .sig .ph{position:absolute;inset:0;display:grid;place-items:center;color:#b4b1aa;font-size:14px;pointer-events:none}
@@ -309,8 +313,8 @@ function deconnecter(){ try { localStorage.removeItem(CLE_SESSION); } catch(e) {
 const ETATS = {"": ["À remplir", ""], "brouillon": ["En cours", "en"], "envoyée": ["Prête pour le responsable", "en"], "finalisée": ["✓ PDF créé", "ok"]};
 // Avancement : 2 parties par fiche (la personne, puis son responsable) → 0/2, 1/2, 2/2
 const partiesFaites = st => (st === "finalisée" ? 2 : st === "envoyée" ? 1 : 0) + "/2";
-const pastille = st => `<span class="etat p${partiesFaites(st)[0]}">${partiesFaites(st)}</span>`;   // rouge 0/2, orange 1/2, vert 2/2
-const pastilleEtat = (st, moi) => `${pastille(st)}<small>${esc(etatPour(st, moi)[0])}</small>`;
+const pastille = st => `<span class="etat p${partiesFaites(st)[0]}">${partiesFaites(st)}</span>`;   // en couleur : seulement pour les mois d'une personne (rouge 0/2, orange 1/2, vert 2/2)
+const pastilleEtat = (st, moi) => { const [t, c] = etatPour(st, moi); return `<span class="etat ${c}">${partiesFaites(st)}</span><small>${esc(t)}</small>`; };
 const etatPour = (st, moi) => st === "envoyée" && !moi ? (session && profil().siege ? ["Chez le responsable", "en"] : ["À compléter par toi", "en"]) : st === "envoyée" ? ["Envoyée ✓", "ok"] : (ETATS[st] || ETATS[""]);
 // Évaluations mensuelles pas encore ouvertes pour ces postes : la tuile revient toute seule à cette date (heure de Paris). Même liste dans 32-voir-comme.js
 const EVALS_DES = {"sal-chef": "2027-01-20"};
@@ -648,9 +652,9 @@ const cleLocale = () => `flash-jbg-proto-bureau-${session.nom}-${cible.nom}-${mo
 function sauverLocal(){ if (lecture()) return; try { localStorage.setItem(cleLocale(), JSON.stringify(resp() ? {tuteur: fiche.tuteur} : {apprenti: fiche.apprenti})); } catch(e) {} }
 
 function blocMois(){
-  return `<section class="card"><h2>Mois</h2><div class="mois">${listeMois().map(m => {
-      const h = historique.find(x => x.mois === m);
-      return `<button type="button" data-m="${m}" class="${m===mois?"on":""}">${libelleMois(m)}${h && h.statut === "finalisée" ? " ✓" : ""}</button>`; }).join("")}</div></section>`;
+  return `<section class="card"><h2>Mois</h2><div class="mois tous">${listeMois().map(m => {
+      const h = historique.find(x => x.mois === m), n = partiesFaites(m === mois ? statut : h ? h.statut : "");
+      return `<button type="button" data-m="${m}" class="p${n[0]}${m===mois?" on":""}">${libelleMois(m)} · ${n}</button>`; }).join("")}</div></section>`;
 }
 function blocHistorique(){
   const fin = historique.filter(h => h.statut === "finalisée" && h.mois !== mois);
@@ -721,7 +725,7 @@ function rendu(){
 // Vue siège : tout est affiché, rien n'est modifiable
 function ficheLecture(objs, A, T, fini){
   const lu = (label, v) => v ? `<div class="f"><label class="l">${label}</label><div class="lu">${esc(v)}</div></div>` : "";
-  const etat = fini ? "" : `<section class="card"><div class="statut">👁️ Consultation seulement · ${pastille(statut)} : ${statut === "envoyée" ? esc(cible.nom) + " a envoyé sa partie, " + esc(cible.responsable || "le responsable") + " doit compléter la sienne." : statut === "brouillon" ? "fiche en cours de remplissage." : "fiche pas encore commencée."}</div></section>`;
+  const etat = fini ? "" : `<section class="card"><div class="statut">👁️ Consultation seulement · <b>${partiesFaites(statut)}</b> : ${statut === "envoyée" ? esc(cible.nom) + " a envoyé sa partie, " + esc(cible.responsable || "le responsable") + " doit compléter la sienne." : statut === "brouillon" ? "fiche en cours de remplissage." : "fiche pas encore commencée."}</div></section>`;
   if (!statut) return etat;
   const notes = T.notes || {};
   return etat + `<section class="card"><h2>🎯 Objectifs</h2>${objs.map(o => { const n = notes[o.n] || {}, a = A.auto[o.n];
