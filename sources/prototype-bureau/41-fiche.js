@@ -90,7 +90,7 @@ function rendu(){
 // Vue siège : tout est affiché, rien n'est modifiable
 function ficheLecture(objs, A, T, fini){
   const lu = (label, v) => v ? `<div class="f"><label class="l">${label}</label><div class="lu">${esc(v)}</div></div>` : "";
-  const etat = fini ? "" : `<section class="card"><div class="statut">👁️ Consultation seulement · <b>${partiesFaites(statut)}</b> : ${statut === "envoyée" ? esc(cible.nom) + " a envoyé sa partie, " + esc(cible.responsable || "le responsable") + " doit compléter la sienne." : statut === "brouillon" ? "fiche en cours de remplissage." : "fiche pas encore commencée."}</div></section>`;
+  const etat = fini ? "" : `<section class="card"><div class="statut">👁️ Consultation seulement · ${pastille(statut)} : ${statut === "envoyée" ? esc(cible.nom) + " a envoyé sa partie, " + esc(cible.responsable || "le responsable") + " doit compléter la sienne." : statut === "brouillon" ? "fiche en cours de remplissage." : "fiche pas encore commencée."}</div></section>`;
   if (!statut) return etat;
   const notes = T.notes || {};
   return etat + `<section class="card"><h2>🎯 Objectifs</h2>${objs.map(o => { const n = notes[o.n] || {}, a = A.auto[o.n];

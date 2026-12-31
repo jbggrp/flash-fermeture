@@ -45,6 +45,9 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--c);backg
 .tuile b{display:block;font-size:16px}.tuile small{color:var(--mute);font-size:13px}
 .etat{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;background:#fff;color:var(--mute)}
 .avance{flex:none;display:grid;justify-items:center;gap:3px;max-width:104px;text-align:center}.avance .etat{font-size:15px;padding:3px 12px}.tuile .avance small{font-size:12px;line-height:1.25}
+/* Avancement d'une évaluation : rouge 0/2, orange 1/2, vert 2/2 */
+.etat.p0{background:var(--kof);color:var(--ko)}.etat.p1{background:#ffe2c2;color:#9c4a00}.etat.p2{background:var(--okf);color:var(--ok)}
+.hist a .droite{display:flex;align-items:center;justify-content:flex-end;gap:8px;text-align:right}.hist a .etat{font-size:14px}.hist a .etat.p0{color:var(--ko)}.hist a .etat.p1{color:#9c4a00}.hist a .etat.p2{color:var(--ok)}
 .etat.ok{background:var(--okf);color:var(--ok)}.etat.en{background:var(--midf);color:var(--mid)}
 .mois{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .mois button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:0 14px;min-height:40px;font-weight:600;font-size:14px;cursor:pointer}

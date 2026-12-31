@@ -90,7 +90,7 @@ async function histoPersonne(a){
   [moisParDefaut(), ...moisPasses()].forEach(m => { if (m >= DEBUT_FICHES && !h.some(x => x.mois === m)) h.push({mois: m, statut: ""}); });
   h.sort((x, y) => x.mois < y.mois ? 1 : -1);
   app.innerHTML = `<section class="card"><h2>🗂️ Fiches de ${esc(a.nom)}</h2>${h.length ? `<div class="hist">${h.map(x => { const [t] = etatPour(x.statut, false);
-      return `<a href="#" data-hm="${esc(x.mois)}">${esc(libelleMois(x.mois))}<span>${x.statut === "finalisée" ? partiesFaites(x.statut) + " · Voir / envoyer le PDF ›" : partiesFaites(x.statut) + " · " + esc(t) + " ›"}</span></a>`; }).join("")}</div>` : `<p class="intro" style="margin:0">Aucune fiche pour l'instant.</p>`}</section>`;
+      return `<a href="#" data-hm="${esc(x.mois)}">${esc(libelleMois(x.mois))}<span class="droite">${pastille(x.statut)}${x.statut === "finalisée" ? "Voir / envoyer le PDF ›" : esc(t) + " ›"}</span></a>`; }).join("")}</div>` : `<p class="intro" style="margin:0">Aucune fiche pour l'instant.</p>`}</section>`;
   app.querySelectorAll("[data-hm]").forEach(l => l.addEventListener("click", e => { e.preventDefault(); mois = l.dataset.hm; ouvrirFiche(); }));
   scrollTo(0, 0);
 }
