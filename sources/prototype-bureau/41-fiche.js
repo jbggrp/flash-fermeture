@@ -17,9 +17,9 @@ const cleLocale = () => `flash-jbg-proto-bureau-${session.nom}-${cible.nom}-${mo
 function sauverLocal(){ if (lecture()) return; try { localStorage.setItem(cleLocale(), JSON.stringify(resp() ? {tuteur: fiche.tuteur} : {apprenti: fiche.apprenti})); } catch(e) {} }
 
 function blocMois(){
-  return `<section class="card"><h2>Mois</h2><div class="mois">${listeMois().map(m => {
-      const h = historique.find(x => x.mois === m);
-      return `<button type="button" data-m="${m}" class="${m===mois?"on":""}">${libelleMois(m)}${h && h.statut === "finalisée" ? " ✓" : ""}</button>`; }).join("")}</div></section>`;
+  return `<section class="card"><h2>Mois</h2><div class="mois tous">${listeMois().map(m => {
+      const h = historique.find(x => x.mois === m), n = partiesFaites(m === mois ? statut : h ? h.statut : "");
+      return `<button type="button" data-m="${m}" class="p${n[0]}${m===mois?" on":""}">${libelleMois(m)} · ${n}</button>`; }).join("")}</div></section>`;
 }
 function blocHistorique(){
   const fin = historique.filter(h => h.statut === "finalisée" && h.mois !== mois);
@@ -90,7 +90,7 @@ function rendu(){
 // Vue siège : tout est affiché, rien n'est modifiable
 function ficheLecture(objs, A, T, fini){
   const lu = (label, v) => v ? `<div class="f"><label class="l">${label}</label><div class="lu">${esc(v)}</div></div>` : "";
-  const etat = fini ? "" : `<section class="card"><div class="statut">👁️ Consultation seulement · ${pastille(statut)} : ${statut === "envoyée" ? esc(cible.nom) + " a envoyé sa partie, " + esc(cible.responsable || "le responsable") + " doit compléter la sienne." : statut === "brouillon" ? "fiche en cours de remplissage." : "fiche pas encore commencée."}</div></section>`;
+  const etat = fini ? "" : `<section class="card"><div class="statut">👁️ Consultation seulement · <b>${partiesFaites(statut)}</b> : ${statut === "envoyée" ? esc(cible.nom) + " a envoyé sa partie, " + esc(cible.responsable || "le responsable") + " doit compléter la sienne." : statut === "brouillon" ? "fiche en cours de remplissage." : "fiche pas encore commencée."}</div></section>`;
   if (!statut) return etat;
   const notes = T.notes || {};
   return etat + `<section class="card"><h2>🎯 Objectifs</h2>${objs.map(o => { const n = notes[o.n] || {}, a = A.auto[o.n];
