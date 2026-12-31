@@ -62,6 +62,9 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--c);backg
 .tuile b{display:block;font-size:16px}.tuile small{color:var(--mute);font-size:13px}
 .etat{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;background:#fff;color:var(--mute)}
 .avance{flex:none;display:grid;justify-items:center;gap:3px;max-width:104px;text-align:center}.avance .etat{font-size:15px;padding:3px 12px}.tuile .avance small{font-size:12px;line-height:1.25}
+/* Avancement d'une évaluation : rouge 0/2, orange 1/2, vert 2/2 */
+.etat.p0{background:var(--kof);color:var(--ko)}.etat.p1{background:#ffe2c2;color:#9c4a00}.etat.p2{background:var(--okf);color:var(--ok)}
+.hist a .droite{display:flex;align-items:center;justify-content:flex-end;gap:8px;text-align:right}.hist a .etat{font-size:14px}.hist a .etat.p0{color:var(--ko)}.hist a .etat.p1{color:#9c4a00}.hist a .etat.p2{color:var(--ok)}
 .etat.ok{background:var(--okf);color:var(--ok)}.etat.en{background:var(--midf);color:var(--mid)}
 .mois{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .mois button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:0 14px;min-height:40px;font-weight:600;font-size:14px;cursor:pointer}
@@ -306,7 +309,8 @@ function deconnecter(){ try { localStorage.removeItem(CLE_SESSION); } catch(e) {
 const ETATS = {"": ["À remplir", ""], "brouillon": ["En cours", "en"], "envoyée": ["Prête pour le responsable", "en"], "finalisée": ["✓ PDF créé", "ok"]};
 // Avancement : 2 parties par fiche (la personne, puis son responsable) → 0/2, 1/2, 2/2
 const partiesFaites = st => (st === "finalisée" ? 2 : st === "envoyée" ? 1 : 0) + "/2";
-const pastilleEtat = (st, moi) => { const [t, c] = etatPour(st, moi); return `<span class="etat ${c}">${partiesFaites(st)}</span><small>${esc(t)}</small>`; };
+const pastille = st => `<span class="etat p${partiesFaites(st)[0]}">${partiesFaites(st)}</span>`;   // rouge 0/2, orange 1/2, vert 2/2
+const pastilleEtat = (st, moi) => `${pastille(st)}<small>${esc(etatPour(st, moi)[0])}</small>`;
 const etatPour = (st, moi) => st === "envoyée" && !moi ? (session && profil().siege ? ["Chez le responsable", "en"] : ["À compléter par toi", "en"]) : st === "envoyée" ? ["Envoyée ✓", "ok"] : (ETATS[st] || ETATS[""]);
 // Évaluations mensuelles pas encore ouvertes pour ces postes : la tuile revient toute seule à cette date (heure de Paris). Même liste dans 32-voir-comme.js
 const EVALS_DES = {"sal-chef": "2027-01-20"};
@@ -619,7 +623,7 @@ async function histoPersonne(a){
   [moisParDefaut(), ...moisPasses()].forEach(m => { if (m >= DEBUT_FICHES && !h.some(x => x.mois === m)) h.push({mois: m, statut: ""}); });
   h.sort((x, y) => x.mois < y.mois ? 1 : -1);
   app.innerHTML = `<section class="card"><h2>🗂️ Fiches de ${esc(a.nom)}</h2>${h.length ? `<div class="hist">${h.map(x => { const [t] = etatPour(x.statut, false);
-      return `<a href="#" data-hm="${esc(x.mois)}">${esc(libelleMois(x.mois))}<span>${x.statut === "finalisée" ? partiesFaites(x.statut) + " · Voir / envoyer le PDF ›" : partiesFaites(x.statut) + " · " + esc(t) + " ›"}</span></a>`; }).join("")}</div>` : `<p class="intro" style="margin:0">Aucune fiche pour l'instant.</p>`}</section>`;
+      return `<a href="#" data-hm="${esc(x.mois)}">${esc(libelleMois(x.mois))}<span class="droite">${pastille(x.statut)}${x.statut === "finalisée" ? "Voir / envoyer le PDF ›" : esc(t) + " ›"}</span></a>`; }).join("")}</div>` : `<p class="intro" style="margin:0">Aucune fiche pour l'instant.</p>`}</section>`;
   app.querySelectorAll("[data-hm]").forEach(l => l.addEventListener("click", e => { e.preventDefault(); mois = l.dataset.hm; ouvrirFiche(); }));
   scrollTo(0, 0);
 }
@@ -717,7 +721,7 @@ function rendu(){
 // Vue siège : tout est affiché, rien n'est modifiable
 function ficheLecture(objs, A, T, fini){
   const lu = (label, v) => v ? `<div class="f"><label class="l">${label}</label><div class="lu">${esc(v)}</div></div>` : "";
-  const etat = fini ? "" : `<section class="card"><div class="statut">👁️ Consultation seulement · <b>${partiesFaites(statut)}</b> : ${statut === "envoyée" ? esc(cible.nom) + " a envoyé sa partie, " + esc(cible.responsable || "le responsable") + " doit compléter la sienne." : statut === "brouillon" ? "fiche en cours de remplissage." : "fiche pas encore commencée."}</div></section>`;
+  const etat = fini ? "" : `<section class="card"><div class="statut">👁️ Consultation seulement · ${pastille(statut)} : ${statut === "envoyée" ? esc(cible.nom) + " a envoyé sa partie, " + esc(cible.responsable || "le responsable") + " doit compléter la sienne." : statut === "brouillon" ? "fiche en cours de remplissage." : "fiche pas encore commencée."}</div></section>`;
   if (!statut) return etat;
   const notes = T.notes || {};
   return etat + `<section class="card"><h2>🎯 Objectifs</h2>${objs.map(o => { const n = notes[o.n] || {}, a = A.auto[o.n];
