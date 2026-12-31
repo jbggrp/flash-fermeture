@@ -13,6 +13,7 @@ function ecranPage(k){
   if (p.controles) return pageControle(p);
   if (k === "affichages") return pageAffichages(p);
   if (k === "annuaire") return pageAnnuaire(p);
+  if (k === "codes") return pageCodes(p);
   if (k === "recap") return pageRecap(p);
   if (k === "estime") return pageEstime(p);
   app.innerHTML = `<section class="card"><h2>${esc(p.emoji + " " + p.titre)}</h2><div class="statut">🚧 ${esc(p.vide)}</div></section>`;
