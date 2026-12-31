@@ -17,9 +17,9 @@ const cleLocale = () => `flash-jbg-bureau-${session.nom}-${cible.nom}-${mois}`;
 function sauverLocal(){ if (lecture()) return; try { localStorage.setItem(cleLocale(), JSON.stringify(resp() ? {tuteur: fiche.tuteur} : {apprenti: fiche.apprenti})); } catch(e) {} }
 
 function blocMois(){
-  return `<section class="card"><h2>Mois</h2><div class="mois">${listeMois().map(m => {
-      const h = historique.find(x => x.mois === m);
-      return `<button type="button" data-m="${m}" class="${m===mois?"on":""}">${libelleMois(m)}${h && h.statut === "finalisée" ? " ✓" : ""}</button>`; }).join("")}</div></section>`;
+  return `<section class="card"><h2>Mois</h2><div class="mois tous">${listeMois().map(m => {
+      const h = historique.find(x => x.mois === m), n = partiesFaites(m === mois ? statut : h ? h.statut : "");
+      return `<button type="button" data-m="${m}" class="p${n[0]}${m===mois?" on":""}">${libelleMois(m)} · ${n}</button>`; }).join("")}</div></section>`;
 }
 function blocHistorique(){
   const fin = historique.filter(h => h.statut === "finalisée" && h.mois !== mois);
