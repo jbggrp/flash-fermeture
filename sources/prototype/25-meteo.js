@@ -13,7 +13,8 @@ function cielMeteo(code){
   if (c.includes("sleet")) return ["🌨️", "neige fondue"];
   if (c.includes("snow")) return ["❄️", "neige"];
   if (c.includes("rain")){ const a = c.includes("showers"); return c.startsWith("light") ? ["🌦️", a ? "petites averses" : "pluie faible"] : c.startsWith("heavy") ? ["🌧️", a ? "fortes averses" : "forte pluie"] : ["🌧️", a ? "averses" : "pluie"]; }
-  return {clearsky: ["☀️", "ciel dégagé"], fair: ["🌤️", "peu nuageux"], partlycloudy: ["⛅", "nuages et éclaircies"], cloudy: ["☁️", "couvert"], fog: ["🌫️", "brouillard"]}[c] || null;
+  const nuit = String(code).endsWith("_night");   // pas de soleil le soir
+  return {clearsky: [nuit ? "🌙" : "☀️", "ciel dégagé"], fair: [nuit ? "🌙" : "🌤️", "peu nuageux"], partlycloudy: ["⛅", "nuages et éclaircies"], cloudy: ["☁️", "couvert"], fog: ["🌫️", "brouillard"]}[c] || null;
 }
 function resumerMeteo(series, date, heures){
   const f = new Intl.DateTimeFormat("en-CA", {timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23"});
