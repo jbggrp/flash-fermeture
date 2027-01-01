@@ -76,13 +76,14 @@ function rendu(){
   if (!session) return ecranConnexion();
   if (!type) return ecran === "recaps" ? ecranRecaps() : ecran === "page" ? ecranPage(pageOuverte) : accueil();
   document.body.className = "formulaire";
-  appliquerObjectif(); appliquerCaMidi(); appliquerCumul(); appliquerAvis();
+  appliquerObjectif(); appliquerCaMidi(); appliquerCumul(); appliquerAvis(); appliquerMeteo();
   const y = scrollY;
   sections = [{titre:"🍽️ Infos", champs: envoi().infos || CONFIG.infos}, ...envoi().sections.map(s => s.ventes ? {...s, champs: champsVentes(v.restaurant)} : s)];
   champs = sections.flatMap(s => s.champs);
   app.innerHTML = sections.map((s,i) => `
     <section class="card"><h2>${esc(s.titre)}<span class="cpt" id="cpt-${i}"></span></h2>
       <div class="grid">${s.champs.map(champ).join("")}</div>
+      ${i === 0 && type === "start" ? `<div id="meteo">${blocMeteo()}</div>` : ""}
       ${s.calc || s.groupe ? `<div class="calc" id="calc"></div>` : ""}
       ${s.cumul && apo(v) ? `<div class="calc" id="calc-cumul"></div><p class="cumul-note" id="cumul-note"></p>` : ""}${s.cumul && accesEstime() ? `<div id="ref-hebdo"></div>` : ""}
     </section>`).join("");
