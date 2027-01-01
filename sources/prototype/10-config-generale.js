@@ -57,6 +57,8 @@ const CONFIG = {
   /* Avis Google lus tout seuls (API Google Business Profile, fiches dont le siège est administrateur ; Léo 17/12) : Flash fermeture */
   avisGoogleAuto: ["Les Turbines", "La Java", "Café Ribe", "Les Romantiques", "Le Soleil d'Or", "Maison Saint-Honoré", "L'Apostrophe"],   /* Romantiques et Soleil d'Or ajoutés le 18/12, Maison Saint-Honoré le 23/12 (Léo) */
   urlAvis: "https://script.google.com/macros/s/AKfycbykkoy9ddxtOolBvOSR9JckK4GCxTQOnLegr2T1EnrxDKikzl7gz8AAO3di-dtzHqlV/exec",   /* script Google « JBG avis » (compte siège, projet Cloud JBG avis) ; vide = saisie à la main partout */
+  /* Météo du jour du Let's start (automatique) : Paris pour tous, sauf les restaurants listés dans « lieux » (latitude,longitude) */
+  meteo: {url: "https://api.met.no/weatherapi/locationforecast/2.0/compact", defaut: "48.86,2.34", lieux: {"L'Apostrophe": "49.25,4.03"}},
   /* Codes d'accès : vérifiés par le script Google (onglet du script « CODES_RESTO »), plus rien ici. */
   /* Restaurants retirés de l'appli pour l'instant (28/12) : leur code n'ouvre plus rien et ils n'apparaissent plus dans aucune liste.
      Rien n'est effacé (historique, fichiers, codes) : pour en remettre un, enlever son nom ici et dans VIS.retires (sources/…-bureau/32). */
