@@ -52,6 +52,7 @@ main{max-width:640px;margin:-34px auto 0;padding:0 12px 170px;position:relative}
 label.l,span.l{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
 label.l .req{color:var(--ko);white-space:nowrap}
 .aide{font-size:12.5px;color:var(--mute);margin-top:5px}
+.meteo-note{margin:8px 0 0;font-size:12px;color:var(--mute)}.meteo-note a{color:inherit}
 
 /* Champs */
 input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],input[type=tel],input[type=email],select,textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid transparent;border-radius:12px;background:var(--champ);color:var(--ink);min-height:48px;transition:border-color .15s,background .15s}

@@ -4,7 +4,8 @@ function entete(v, emoji, titre){
   return [`${emoji} *${titre.toUpperCase()} – ${v.restaurant.toUpperCase()}*`, `📆 Date : ${dateLongue(v.date)}`, `👤 Manager : ${v.manager}`];
 }
 function msgStart(v){
-  return [...entete(v, "🚀", "Let's start"), L,
+  return [...entete(v, "🚀", "Let's start"),
+    ...(v.meteo ? [`🌡️ Météo : ${v.meteo}`] : []), L,
     `🎯 CA TTC du jour : ${eur(v.objectif)}`,
     `🎯 MS du jour (manager) : ${pct(v.obj_ms_jour)}`,
     ...(sansPlafondMs(v) ? [] : [`🎯 MS du mois : ${pct(v.obj_ms)}`])].join("\n");
